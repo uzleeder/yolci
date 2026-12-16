@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/*
+ * TGO admin design tokens (the app's palette: mobile/src/theme.ts). Light only: an operations
+ * tool used in offices. Roles: navy = page text accents, surface = cards, blue = primary action.
+ */
+@theme {
+  --color-navy: #102a56;
+  --color-page: #f5f8fc;
+  --color-surface: #ffffff;
+  --color-surface-2: #eaf3ff;
+  --color-card: #ffffff;
+  --color-line: #dce5f1;
+  --color-blue: #1769e8;
+  --color-blue-hover: #0f57c6;
+  --color-sky: #318bff;
+  --color-gold: #f0a12b;
+  --color-ink: #172033;
+  --color-muted: #5f6f86;
+  --color-danger: #d94b4b;
+  --color-success: #16a36a;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --radius-xl: 0.9rem;
+  --radius-2xl: 1.2rem;
+  --radius-3xl: 1.5rem;
+  --shadow-soft: 0 1px 2px rgb(16 42 86 / 0.06), 0 8px 24px -12px rgb(16 42 86 / 0.18);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* i18n: <T> renders every language; only the one matching <html lang> is shown (lib/i18n.ts). */
+[data-l] { display: none; }
+:root[lang="en"] [data-l="en"],
+:root[lang="uz"] [data-l="uz"],
+:root[lang="ru"] [data-l="ru"] { display: contents; }

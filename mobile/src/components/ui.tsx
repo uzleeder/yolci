@@ -1,0 +1,638 @@
+/**
+ * TGO interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
+ * Text always comes from the translation table (lib/strings.ts) via useApp().t.
+ */
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ApiError } from "@/lib/api";
+import { useApp } from "@/lib/state";
+import { TX, type TxKey } from "@/lib/strings";
+import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
+import { color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+
+export function Screen({
+  children,
+  scroll = true,
+  onRefresh,
+  refreshing,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+}) {
+  const body = <View style={styles.screenBody}>{children}</View>;
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <View style={styles.glow} pointerEvents="none" />
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
+          {onRefresh && (
+            <Pressable onPress={onRefresh} accessibilityRole="button" style={styles.refresh}>
+              {refreshing ? <ActivityIndicator color={color.primary} /> : <Text style={styles.refreshText}>↻</Text>}
+            </Pressable>
+          )}
+          {body}
+        </ScrollView>
+      ) : (
+        body
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function Title({ children }: { children: ReactNode }) {
+  return (
+    <Text style={font.title} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+export function H2({ children }: { children: ReactNode }) {
+  return (
+    <Text style={[font.h2, { marginTop: space.sm }]} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+export function Small({ children, style }: { children: ReactNode; style?: object }) {
+  return <Text style={[font.small, style]}>{children}</Text>;
+}
+
+export function Button({
+  label,
+  onPress,
+  kind = "primary",
+  disabled,
+  busy,
+  style,
+  icon,
+}: {
+  label: string;
+  icon?: IconName;
+  onPress: () => void;
+  kind?: "primary" | "secondary" | "danger";
+  disabled?: boolean;
+  busy?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const k = kind === "primary" ? styles.btnPrimary : kind === "danger" ? styles.btnDanger : styles.btnSecondary;
+  const tk = kind === "primary" ? styles.btnPrimaryText : kind === "danger" ? styles.btnDangerText : styles.btnSecondaryText;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!(disabled || busy) }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={({ pressed }) => [styles.btn, k, (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.85 }, style]}
+    >
+      {kind === "primary" && (
+        <LinearGradient colors={[color.electric, color.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      )}
+      {busy ? (
+        <ActivityIndicator color={kind === "primary" ? color.white : color.primary} />
+      ) : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          {icon && <Ionicons name={icon} size={18} color={kind === "primary" ? color.white : kind === "danger" ? color.error : color.navy} />}
+          <Text style={[styles.btnText, tk]}>{label}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+export function Field({ label, ...props }: { label: string } & TextInputProps) {
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput placeholderTextColor={color.muted} accessibilityLabel={label} {...props} style={[styles.input, props.style]} />
+    </View>
+  );
+}
+
+export function ErrorText({ error }: { error: unknown }) {
+  const { t } = useApp();
+  if (!error) return null;
+  const message =
+    error instanceof ApiError ? (error.status === 0 ? t("offline") : error.message) : t("error");
+  const fields = error instanceof ApiError ? error.details.map((d) => d.message).filter(Boolean) : [];
+  return (
+    <View style={styles.error} accessibilityRole="alert">
+      <Text style={{ color: color.error, fontWeight: "600" }}>{message}</Text>
+      {fields.length > 0 && <Text style={{ color: color.error, fontSize: 12 }}>{fields.join(" · ")}</Text>}
+    </View>
+  );
+}
+
+export function Money({ amount, style }: { amount: number; style?: object }) {
+  const { lang } = useApp();
+  return <Text style={[font.money, style]}>{som(amount)} {lang === "ru" ? "сум" : lang === "uz" ? "söm" : "soʻm"}</Text>;
+}
+
+const tones = (): Record<string, [string, string]> => ({
+  confirmed: [color.success, "#E3F6EE"],
+  completed: [color.success, "#E3F6EE"],
+  approved: [color.success, "#E3F6EE"],
+  accepted: [color.success, "#E3F6EE"],
+  published: [color.primary, color.ice],
+  in_progress: [color.primary, color.ice],
+  pending: ["#8A5A00", "#FDF1DC"],
+  awaiting_payment: ["#8A5A00", "#FDF1DC"],
+  submitted: ["#8A5A00", "#FDF1DC"],
+  open: ["#8A5A00", "#FDF1DC"],
+});
+
+export function Status({ status }: { status: string }) {
+  const { t } = useApp();
+  const [fg, bg] = tones()[status] ?? [color.muted, "#EEF1F6"];
+  const key = `status.${status}` as TxKey;
+  return (
+    <View style={[styles.badge, { backgroundColor: bg }]}>
+      <Text style={{ color: fg, fontSize: 12, fontWeight: "700" }}>{key in TX ? t(key) : status}</Text>
+    </View>
+  );
+}
+
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={styles.segment} accessibilityRole="tablist">
+      {options.map((o) => (
+        <Pressable
+          key={o.value}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value === o.value }}
+          onPress={() => onChange(o.value)}
+          style={[styles.segmentItem, value === o.value && styles.segmentActive]}
+        >
+          <Text style={[styles.segmentText, value === o.value && { color: color.white }]} numberOfLines={1}>
+            {o.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function Stepper({ label, value, min = 1, max = 8, onChange }: { label: string; value: number; min?: number; max?: number; onChange: (v: number) => void }) {
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.stepper}>
+        <Pressable accessibilityRole="button" accessibilityLabel="−" onPress={() => onChange(Math.max(min, value - 1))} style={styles.stepBtn}>
+          <Text style={styles.stepText}>−</Text>
+        </Pressable>
+        <Text style={[font.h2, { minWidth: 32, textAlign: "center" }]} accessibilityLiveRegion="polite">
+          {value}
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="+" onPress={() => onChange(Math.min(max, value + 1))} style={styles.stepBtn}>
+          <Text style={styles.stepText}>+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+/** The next `days` days in Tashkent as chips (no native date picker needed). */
+export function DateChips({ label, value, onChange, days = 14 }: { label: string; value: string; onChange: (d: string) => void; days?: number }) {
+  const { lang } = useApp();
+  const dates = useMemo(() => Array.from({ length: days }, (_, i) => tashkentDate(i)), [days]);
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={styles.label}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+        {dates.map((d) => {
+          const active = d === value;
+          return (
+            <Pressable
+              key={d}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => onChange(d)}
+              style={[styles.chip, active && styles.chipActive]}
+            >
+              <Text style={[styles.chipText, active && { color: color.white }]}>{tashkentDay(`${d}T07:00:00Z`, lang)}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** "HH:MM" with a numeric keyboard; returns "" until valid. */
+export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <Field
+      label={label}
+      value={value}
+      keyboardType="numbers-and-punctuation"
+      maxLength={5}
+      placeholder="08:00"
+      onChangeText={(v) => {
+        const digits = v.replace(/\D/g, "").slice(0, 4);
+        onChange(digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits);
+      }}
+    />
+  );
+}
+
+export const validTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+/** Full-screen place selection: search, the pilot region's places ("Popular") or all, then Select. */
+export function PlacePicker({
+  label,
+  value,
+  onChange,
+  places,
+  icon = "location",
+}: {
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+  places: Place[];
+  icon?: IconName;
+}) {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [scope, setScope] = useState<"popular" | "all">("popular");
+  const [pick, setPick] = useState(value);
+  const chosen = places.find((p) => p.id === value);
+  const list = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const base = needle || scope === "all" ? places : places.filter((p) => p.home);
+    const sorted = [...base].sort((a, b) => Number(b.home) - Number(a.home) || a.name.localeCompare(b.name));
+    return needle ? sorted.filter((p) => `${p.name} ${p.region}`.toLowerCase().includes(needle)) : sorted;
+  }, [places, q, scope]);
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${chosen?.name ?? t("choose")}`}
+        onPress={() => {
+          setPick(value);
+          setOpen(true);
+        }}
+        style={styles.pickRow}
+      >
+        <View style={styles.pickIcon}>
+          <Ionicons name={icon} size={18} color={color.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 12, color: color.muted }}>{label}</Text>
+          <Text style={{ fontSize: 16, fontWeight: "700", color: chosen ? color.text : color.muted }} numberOfLines={1}>
+            {chosen ? chosen.name : t("choose")}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={color.muted} />
+      </Pressable>
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: color.background }}>
+          <View style={{ padding: space.lg, gap: space.md, flex: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("close")} onPress={() => setOpen(false)} style={{ padding: space.xs }}>
+                <Ionicons name="chevron-back" size={26} color={color.navy} />
+              </Pressable>
+              <Text style={[font.h2, { flex: 1, textAlign: "center" }]}>{t("selectLocation")}</Text>
+              <View style={{ width: 34 }} />
+            </View>
+            <View style={[styles.input, { flexDirection: "row", alignItems: "center", gap: space.sm }]}>
+              <Ionicons name="search" size={18} color={color.muted} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder={t("searchPlace")}
+                placeholderTextColor={color.muted}
+                accessibilityLabel={t("searchPlace")}
+                style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.text, minHeight: 40 }}
+              />
+            </View>
+            <Segmented value={scope} onChange={setScope} options={[{ value: "popular", label: t("popularTab") }, { value: "all", label: t("allTab") }]} />
+            <FlatList
+              data={list}
+              keyExtractor={(p) => p.id}
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: item.id === pick }}
+                  onPress={() => setPick(item.id)}
+                  style={[styles.placeRow, item.id === pick && { backgroundColor: color.ice, borderRadius: radius.md }]}
+                >
+                  <Ionicons name="location" size={20} color={color.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[font.body, { fontWeight: "600" }]}>{item.name}</Text>
+                    <Small>{item.region}</Small>
+                  </View>
+                  {item.id === pick && <Ionicons name="checkmark-circle" size={22} color={color.primary} />}
+                </Pressable>
+              )}
+            />
+            <Button
+              label={t("selectLocation")}
+              disabled={!pick}
+              onPress={() => {
+                onChange(pick);
+                setOpen(false);
+                setQ("");
+              }}
+            />
+          </View>
+        </SafeAreaView>
+      </Modal>
+    </>
+  );
+}
+
+export function Empty({ text }: { text: string }) {
+  return (
+    <Card style={{ alignItems: "center" }}>
+      <Text style={[font.small, { textAlign: "center" }]}>{text}</Text>
+    </Card>
+  );
+}
+
+export function Loading() {
+  return (
+    <View style={{ padding: space.xxl, alignItems: "center" }} accessibilityRole="progressbar">
+      <ActivityIndicator color={color.primary} size="large" />
+    </View>
+  );
+}
+
+export function Stars({ rating, count }: { rating: number | null; count: number }) {
+  const { t } = useApp();
+  return <Small>{rating === null ? t("newRating") : `★ ${rating.toFixed(1)} (${count})`}</Small>;
+}
+
+const styles = themedStyles(() => ({
+  screen: { flex: 1, backgroundColor: color.background },
+  glow: {
+    position: "absolute",
+    top: -160,
+    left: -80,
+    right: -80,
+    height: 360,
+    borderRadius: 360,
+    backgroundColor: color.ice,
+  },
+  scroll: { paddingBottom: 120 },
+  screenBody: { padding: space.lg, gap: space.lg },
+  refresh: { alignSelf: "flex-end", paddingHorizontal: space.lg, paddingTop: space.sm, minHeight: 32 },
+  refreshText: { fontSize: 22, color: color.primary },
+  card: {
+    backgroundColor: color.glass,
+    borderColor: color.glassBorder,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
+    ...shadow,
+  },
+  btn: { minHeight: touch + 4, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  btnText: { fontSize: 16, fontWeight: "700" },
+  btnPrimary: { backgroundColor: color.primary },
+  btnPrimaryText: { color: color.white },
+  btnSecondary: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.line },
+  btnSecondaryText: { color: color.navy },
+  btnDanger: { backgroundColor: color.surface, borderWidth: 1, borderColor: "#F3C9C9" },
+  btnDangerText: { color: color.error },
+  label: { fontSize: 13, color: color.muted, fontWeight: "600" },
+  input: {
+    minHeight: touch,
+    backgroundColor: color.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.line,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    justifyContent: "center",
+    fontSize: 16,
+    color: color.text,
+  },
+  error: { backgroundColor: "#FDECEC", borderRadius: radius.md, padding: space.md, gap: 2 },
+  badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  segment: { flexDirection: "row", backgroundColor: color.surface, borderRadius: radius.pill, padding: 4, borderWidth: 1, borderColor: color.line },
+  segmentItem: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", paddingHorizontal: space.sm },
+  segmentActive: { backgroundColor: color.primary },
+  segmentText: { fontWeight: "700", color: color.navy, fontSize: 14 },
+  stepper: { flexDirection: "row", alignItems: "center", gap: space.md },
+  stepBtn: { width: touch, height: touch, borderRadius: radius.pill, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
+  stepText: { fontSize: 24, color: color.primary, fontWeight: "700" },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
+  chipActive: { backgroundColor: color.primary, borderColor: color.primary },
+  chipText: { fontWeight: "600", color: color.navy },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.line },
+  badgeDot: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
+  menuIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
+  placeRow: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.sm, minHeight: touch },
+  pickRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingVertical: space.sm },
+  pickIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
+}));
+
+export type IconName = keyof typeof Ionicons.glyphMap;
+
+export function Icon({ name, size = 22, tint = color.primary }: { name: IconName; size?: number; tint?: string }) {
+  return <Ionicons name={name} size={size} color={tint} />;
+}
+
+/** Round icon button with an optional count badge (the bell). */
+export function IconButton({ name, onPress, label, badge = 0 }: { name: IconName; onPress: () => void; label: string; badge?: number }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={badge ? `${label} (${badge})` : label} onPress={onPress} style={styles.iconBtn}>
+      <Ionicons name={name} size={22} color={color.navy} />
+      {badge > 0 && (
+        <View style={styles.badgeDot}>
+          <Text style={{ color: color.white, fontSize: 11, fontWeight: "800" }}>{badge > 9 ? "9+" : badge}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** Horizontal choice chips (categories, filters). */
+export function Chips<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[styles.chip, on && styles.chipActive]}>
+            <Text style={[styles.chipText, on && { color: color.white }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** A row of a settings-style menu. */
+export function MenuRow({ icon, label, onPress, badge = 0, danger }: { icon: IconName; label: string; onPress: () => void; badge?: number; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.menuRow}>
+      <View style={[styles.menuIcon, danger && { backgroundColor: "#FDECEC" }]}>
+        <Ionicons name={icon} size={18} color={danger ? color.error : color.primary} />
+      </View>
+      <Text style={[font.body, { flex: 1 }, danger && { color: color.error, fontWeight: "600" }]}>{label}</Text>
+      {badge > 0 && (
+        <View style={[styles.badgeDot, { position: "relative", top: 0, right: 0 }]}>
+          <Text style={{ color: color.white, fontSize: 11, fontWeight: "800" }}>{badge}</Text>
+        </View>
+      )}
+      {!danger && <Ionicons name="chevron-forward" size={18} color={color.muted} />}
+    </Pressable>
+  );
+}
+
+/** The brand bar on the main screens: logo, name, and the notifications bell. */
+export function BrandBar({ right }: { right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+      <Wordmark size={28} />
+      <View style={{ flex: 1 }} />
+      {right}
+    </View>
+  );
+}
+
+/** The theme switch: Phone (follows the phone), Blue, Orange, Dark. `column` = the demo page panel. */
+export function ThemePicker({ column = false }: { column?: boolean }) {
+  const { t, themePref, setThemePref } = useApp();
+  const options: { value: "system" | "blue" | "orange" | "dark"; label: string; swatch: [string, string] }[] = [
+    { value: "system", label: t("themeSystem"), swatch: ["#1769E8", "#0B1220"] },
+    { value: "blue", label: t("themeBlue"), swatch: ["#318BFF", "#1769E8"] },
+    { value: "orange", label: t("themeOrange"), swatch: ["#FF9F43", "#F26B1D"] },
+    { value: "dark", label: t("themeDark"), swatch: ["#131C2E", "#0B1220"] },
+  ];
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={t("theme")} style={{ flexDirection: column ? "column" : "row", flexWrap: "wrap", gap: space.sm }}>
+      {options.map((o) => {
+        const on = themePref === o.value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${t("theme")}: ${o.label}`}
+            onPress={() => setThemePref(o.value)}
+            style={{ flexBasis: column ? undefined : "47%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 2, borderColor: on ? color.primary : color.line, backgroundColor: color.surface }}
+          >
+            <LinearGradient colors={o.swatch} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.12)" }} />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: "700", color: color.text }} numberOfLines={1}>
+              {o.label}
+            </Text>
+            {on && <Ionicons name="checkmark-circle" size={18} color={color.primary} />}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Font of the "GO" in the wordmark (loaded in app/_layout.tsx; the system font is shown until then). */
+export const WORDMARK_FONT = "Exo2_800ExtraBold_Italic";
+
+/**
+ * The TGO wordmark: the T logo is the "T", followed by "GO" in the display font. `size` is the
+ * logo's height; `tint` colours the "GO" (default: the theme's heading colour).
+ */
+export function Wordmark({ size = 48, tint }: { size?: number; tint?: string }) {
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel="TGO" style={{ flexDirection: "row", alignItems: "flex-end" }}>
+      <Image source={require("../../assets/brand-mark.png")} style={{ width: size * (391 / 316), height: size }} resizeMode="contain" />
+      <Text style={{ fontFamily: WORDMARK_FONT, fontSize: size * 0.82, lineHeight: size * 0.9, color: tint ?? color.navy, marginLeft: -size * 0.14, marginBottom: -size * 0.04, letterSpacing: size * 0.01 }}>
+        GO
+      </Text>
+    </View>
+  );
+}
+
+/** Underlined tabs (My Trips: Upcoming / Completed / Cancelled). */
+export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: color.line }}>
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ flex: 1, alignItems: "center", paddingVertical: space.md, marginBottom: -1, borderBottomWidth: 3, borderBottomColor: on ? color.primary : "transparent" }}>
+            <Text style={{ fontWeight: on ? "800" : "600", color: on ? color.primary : color.text, fontSize: 14 }} numberOfLines={1}>
+              {o.label}
+              {o.count ? ` (${o.count})` : ""}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A round tinted icon (notifications, menu rows, journey details). */
+export function IconBadge({ name, tint = color.primary, size = 40 }: { name: IconName; tint?: string; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${tint}22`, alignItems: "center", justifyContent: "center" }}>
+      <Ionicons name={name} size={size * 0.5} color={tint} />
+    </View>
+  );
+}
+
+/** Screen header from the mockups: back button, centred title, optional action on the right. */
+export function TopBar({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
+  const { t } = useApp();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
+      <View style={{ width: 44 }}>
+        {onBack && (
+          <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={onBack} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: color.surface, borderWidth: 1, borderColor: color.line }}>
+            <Ionicons name="chevron-back" size={20} color={color.navy} />
+          </Pressable>
+        )}
+      </View>
+      <Text style={[font.h2, { flex: 1, textAlign: "center" }]} accessibilityRole="header" numberOfLines={1}>
+        {title}
+      </Text>
+      <View style={{ width: 44, alignItems: "flex-end" }}>{right}</View>
+    </View>
+  );
+}
+
+/** Back, or Home when there is nothing to go back to (a page opened directly in the browser). */
+export function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/(tabs)");
+}

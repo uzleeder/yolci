@@ -1,0 +1,546 @@
+diff --git a/.env.example b/.env.example
+index 735033d..52833b6 100644
+--- a/.env.example
++++ b/.env.example
+@@ -50,3 +50,23 @@ FORWARDED_ALLOW_IPS=127.0.0.1
+ 
+ # --- Web (Next.js) ---
+ API_INTERNAL_URL=http://127.0.0.1:8000   # server-side address of the API; never exposed to browsers
++
++# --- Taxi pilot (docs/taxi-pilot-spec.md) ---
++# Telegram bot from @BotFather. Unset = sign-in through Telegram is off.
++TPORT_TELEGRAM_BOT_TOKEN=
++TPORT_TELEGRAM_BOT_USERNAME=          # without @, e.g. uz_tg_name_bot
++TPORT_TELEGRAM_WEBHOOK_SECRET=        # 32+ random characters; required with a token in production
++TPORT_TAXI_ADMIN_PHONES=[]            # JSON list, e.g. ["+998901234567"]: these become admins
++TPORT_TAXI_PAYMENT_METHODS=[]         # [] = cash to the driver; ["test"] = sandbox (never in production)
++
++# --- TGO app sign-in by SMS ---
++TPORT_SMS_PROVIDER=none               # none | eskiz | console (console = development only, refused in production)
++TPORT_ESKIZ_EMAIL=
++TPORT_ESKIZ_PASSWORD=
++TPORT_ESKIZ_SENDER=4546
++# --- TGO pilot settings ---
++TPORT_TAXI_DEFAULT_ORIGIN_ID=district-surxondaryo-sariosiyo
++TPORT_TAXI_ROUTES_RESTRICTED=false    # true: only routes enabled in admin → Fares
++TPORT_TAXI_APP_FEATURES=["explore","tai"]
++TPORT_TAXI_SUPPORT_PHONE=
++TPORT_TAXI_SUPPORT_EMAIL=
+diff --git a/backend/app/api/deps.py b/backend/app/api/deps.py
+index 447a68e..6bda18f 100644
+--- a/backend/app/api/deps.py
++++ b/backend/app/api/deps.py
+@@ -35,9 +35,22 @@ class Principal:
+     session: m.Session
+ 
+ 
++def _bearer(request: Request) -> str | None:
++    """The mobile app's session token (Authorization: Bearer). Browsers use the cookie instead."""
++    header = request.headers.get("authorization", "")
++    if not header.lower().startswith("bearer "):
++        return None
++    return header[7:].strip() or None
++
++
++def _session_token(request: Request) -> str | None:
++    bearer = _bearer(request)
++    request.state.bearer_auth = bearer is not None
++    return bearer or request.cookies.get(request.app.state.settings.session_cookie_name)
++
++
+ def current_principal(request: Request, db: DbSession = Depends(get_db)) -> Principal | None:
+-    settings = request.app.state.settings
+-    token = request.cookies.get(settings.session_cookie_name)
++    token = _session_token(request)
+     session = request.app.state.auth.resolve(db, token, request.app.state.clock.now())
+     return Principal(session.user, session) if session else None
+ 
+@@ -49,14 +62,17 @@ def require_principal(principal: Principal | None = Depends(current_principal))
+ 
+ 
+ def require_csrf(request: Request, principal: Principal = Depends(require_principal)) -> Principal:
++    # CSRF exists because browsers send cookies by themselves; a bearer token is never sent
++    # automatically, so a request that carries one cannot be forged by another site.
++    if getattr(request.state, "bearer_auth", False):
++        return principal
+     AuthService.check_csrf(principal.session, request.headers.get("x-csrf-token"))
+     return principal
+ 
+ 
+ def optional_principal(request: Request) -> Principal | None:
+     """Best-effort user lookup for public endpoints: never fails the request."""
+-    settings = request.app.state.settings
+-    token = request.cookies.get(settings.session_cookie_name)
++    token = _session_token(request)
+     if not token:
+         return None
+     try:
+diff --git a/backend/app/api/v1/account_routes.py b/backend/app/api/v1/account_routes.py
+index 52e7816..1c43127 100644
+--- a/backend/app/api/v1/account_routes.py
++++ b/backend/app/api/v1/account_routes.py
+@@ -55,9 +55,11 @@ class LoginRequest(BaseModel):
+ 
+ class UserOut(BaseModel):
+     id: uuid.UUID
+-    email: str
++    email: str | None = Field(description="None for accounts made through Telegram (taxi pilot).")
++    phone: str | None = Field(default=None, description="Verified through Telegram; only shown to its owner.")
+     display_name: str | None
+     created_at: datetime
++    is_admin: bool = False
+     avatar_url: str | None = Field(
+         default=None, description="The signed-in user's own profile photo; the URL changes when it does."
+     )
+@@ -66,7 +68,13 @@ class UserOut(BaseModel):
+     def of(cls, u: m.User, avatar_at: datetime | None = None) -> UserOut:
+         url = f"/api/v1/me/avatar?v={int(avatar_at.timestamp())}" if avatar_at else None
+         return cls(
+-            id=u.id, email=u.email, display_name=u.display_name, created_at=u.created_at, avatar_url=url
++            id=u.id,
++            email=u.email,
++            phone=u.phone,
++            display_name=u.display_name,
++            created_at=u.created_at,
++            is_admin=bool(u.is_admin),
++            avatar_url=url,
+         )
+ 
+ 
+@@ -210,9 +218,13 @@ def delete_account(
+     principal: Annotated[Principal, Depends(require_csrf)],
+     db: Annotated[DbSession, Depends(get_db)],
+ ) -> Response:
+-    """Permanently delete the account, its sessions and saved journeys (password re-check required)."""
++    """Permanently delete the account, its sessions and saved journeys (password re-check required;
++    Telegram accounts have no password, so their signed-in session with the CSRF token is the check)."""
+     auth: AuthService = request.app.state.auth
+-    user = auth.authenticate(db, principal.user.email, body.password, request.app.state.clock.now())
++    if principal.user.password_hash is None:
++        user = principal.user
++    else:
++        user = auth.authenticate(db, principal.user.email, body.password, request.app.state.clock.now())
+     UserRepository(db).delete(user)
+     db.commit()
+     response = Response(status_code=204)
+diff --git a/backend/app/api/v1/provider_routes.py b/backend/app/api/v1/provider_routes.py
+index 893b9bc..7ee9909 100644
+--- a/backend/app/api/v1/provider_routes.py
++++ b/backend/app/api/v1/provider_routes.py
+@@ -6,12 +6,17 @@ provider id, never a URL, so these endpoints cannot be used as an open redirect.
+ 
+ from __future__ import annotations
+ 
++import json
++from functools import cache
+ from typing import Annotated
+ from urllib.parse import urlsplit
+ 
+ from fastapi import APIRouter, Path, Query
+ from fastapi.responses import RedirectResponse
++from pydantic import BaseModel, Field
+ 
++from app.ai.itinerary import DATA as GUIDE_FILE
++from app.ai.itinerary import intro_in, translated
+ from app.api.v1.provider_schemas import (
+     BookingLinkOut,
+     DirectoryProviderOut,
+@@ -106,3 +111,59 @@ def _all_mode_options() -> list[ProviderOption]:
+     # redirect-capable route options for all modes (the same set a search would offer).
+     anywhere = Location("_", "_", "UZ", "_", "Asia/Tashkent", None, None)
+     return options_for_route(anywhere, anywhere, frozenset())
++
++
++class GuidePlaceOut(BaseModel):
++    slug: str
++    name: str
++    category: str
++    text: str
++    location: str | None = None
++    about: str | None = None
++    source: str | None = None
++    image: str = Field(description="Path on the website: /images/guide/<region>/<slug>.webp")
++
++
++class RegionGuideOut(BaseModel):
++    region_id: str
++    language: str = Field(description="en, or uz where a reviewed-or-draft Uzbek translation exists.")
++    intro: str
++    route: str | None
++    places: list[GuidePlaceOut]
++
++
++@router.get("/regions/{region_id}/guide", response_model=RegionGuideOut, tags=["regions"])
++def region_guide(
++    region_id: Annotated[str, _ID], lang: Annotated[str, Query(pattern="^(en|uz|ru)$")] = "en"
++) -> RegionGuideOut:
++    """The owner's regional guide (sources included); the TGO app's Explore section shows it."""
++    guide = _guide_data().get(region_id)
++    if guide is None:
++        raise NotFound("Region not found.")
++    places = []
++    for p in guide["places"]:
++        uz = translated(region_id, p["slug"], lang) or {}
++        places.append(
++            GuidePlaceOut(
++                slug=p["slug"],
++                name=uz.get("name") or p["name"],
++                category=p.get("category", ""),
++                text=uz.get("text") or p["text"],
++                location=uz.get("location") or p.get("location"),
++                about=p.get("about") if not uz else None,
++                source=p.get("source"),
++                image=f"/images/guide/{region_id}/{p['slug']}.webp",
++            )
++        )
++    return RegionGuideOut(
++        region_id=region_id,
++        language="uz" if lang == "uz" and intro_in(region_id, lang) else "en",
++        intro=intro_in(region_id, lang) or guide["intro"],
++        route=guide.get("route") if lang != "uz" else None,
++        places=places,
++    )
++
++
++@cache
++def _guide_data() -> dict:
++    return json.loads(GUIDE_FILE.read_text(encoding="utf-8"))["regions"]
+diff --git a/backend/app/core/config.py b/backend/app/core/config.py
+index 3301b7b..b74e42d 100644
+--- a/backend/app/core/config.py
++++ b/backend/app/core/config.py
+@@ -94,6 +94,61 @@ class Settings(BaseSettings):
+     # Activity data retention (journey_searches, ai_requests); see `python -m app.cli purge-activity`.
+     activity_retention_days: int = Field(default=180, ge=1)
+ 
++    # --- taxi pilot (docs/taxi-pilot-spec.md) -----------------------------------------------
++    taxi_enabled: bool = True
++    # Telegram bot that verifies phone numbers and sends notifications. Unset = sign-in through
++    # Telegram is unavailable and notifications are only logged.
++    telegram_bot_token: SecretStr | None = Field(default=None, repr=False)
++    telegram_bot_username: str | None = None  # without @, for the t.me link
++    telegram_webhook_secret: SecretStr | None = Field(default=None, repr=False)
++    telegram_login_ttl_minutes: int = Field(default=5, ge=1, le=30)
++    # Phone numbers (E.164, e.g. +998901234567) that become admins when they sign in.
++    taxi_admin_phones: list[str] = Field(default_factory=list)
++    # Where the app's place pickers start (the owner-confirmed pilot stand); empty = no default.
++    taxi_default_origin_id: str = "district-surxondaryo-sariosiyo"
++    # A trip or request must start or end in one of these regions (Location.region values).
++    taxi_home_regions: list[str] = Field(
++        default_factory=lambda: ["Surxondaryo viloyati", "Surkhandarya Region"]
++    )
++    # Online payment methods offered. Empty = the passenger pays the driver in cash.
++    # "test" is a sandbox for development and automated tests; it is refused in production.
++    taxi_payment_methods: list[Literal["test", "click", "uzum", "wallet"]] = Field(default_factory=list)
++    taxi_commission_percent: int = Field(default=0, ge=0, le=50)  # when no fare rule sets one
++    taxi_driver_reply_minutes: int = Field(default=10, ge=1, le=120)
++    taxi_payment_minutes: int = Field(default=15, ge=1, le=120)
++    taxi_offer_ttl_minutes: int = Field(default=30, ge=1, le=24 * 60)
++    taxi_max_days_ahead: int = Field(default=30, ge=1, le=90)
++    # Phone numbers of the other side are shown from confirmation until this long after departure.
++    taxi_phone_visible_hours_after: int = Field(default=6, ge=0, le=72)
++    taxi_max_open_requests: int = Field(default=3, ge=1, le=20)
++    taxi_max_pending_bookings: int = Field(default=3, ge=1, le=20)
++    # True: journeys and requests only on corridors an admin has enabled (admin → Fares).
++    taxi_routes_restricted: bool = False
++    # Extra app sections next to the taxi service; remove one to hide it in the pilot.
++    taxi_app_features: list[Literal["explore", "tai"]] = Field(default_factory=lambda: ["explore", "tai"])
++    # Shown on every booking. Defaults: Uzbekistan's fire, police and ambulance numbers.
++    taxi_emergency_numbers: dict[str, str] = Field(
++        default_factory=lambda: {"fire": "101", "police": "102", "ambulance": "103"}
++    )
++
++    # Shown on the app's support screen; unset = not shown.
++    taxi_support_phone: str | None = None
++    taxi_support_email: str | None = None
++
++    # --- sign-in by SMS code (the TGO app) -------------------------------------------------------
++    # "none": SMS sign-in is off. "eskiz": Eskiz.uz (needs the account below). "console": DEVELOPMENT
++    # ONLY, the code is written to the server log instead of sent; refused in production.
++    sms_provider: Literal["none", "console", "eskiz"] = "none"
++    eskiz_email: str | None = None
++    eskiz_password: SecretStr | None = Field(default=None, repr=False)
++    eskiz_sender: str = "4546"  # Eskiz's default sender id until your own is approved
++    otp_ttl_minutes: int = Field(default=5, ge=1, le=15)
++    otp_max_attempts: int = Field(default=5, ge=1, le=10)
++    otp_resend_seconds: int = Field(default=60, ge=10, le=600)
++    otp_max_per_phone_per_hour: int = Field(default=5, ge=1, le=30)
++    # Phone numbers allowed to sign in (country codes). Uzbekistan for the pilot.
++    phone_prefixes: list[str] = Field(default_factory=lambda: ["+998"])
++
+     @model_validator(mode="after")
+     def _production_safety(self) -> Settings:
+         """Refuse to start in production with development defaults."""
+@@ -108,6 +163,16 @@ class Settings(BaseSettings):
+             problems.append("TPORT_OPS_TOKEN must be at least 32 characters")
+         if self.database_echo:
+             problems.append("TPORT_DATABASE_ECHO must be off (it logs query parameters)")
++        if self.sms_provider == "console":
++            problems.append("TPORT_SMS_PROVIDER=console is for development only")
++        if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
++            problems.append("TPORT_ESKIZ_EMAIL and TPORT_ESKIZ_PASSWORD are required for SMS")
++        if "test" in self.taxi_payment_methods:
++            problems.append("TPORT_TAXI_PAYMENT_METHODS must not include the test sandbox")
++        if self.telegram_bot_token and (
++            not self.telegram_webhook_secret or len(self.telegram_webhook_secret.get_secret_value()) < 32
++        ):
++            problems.append("TPORT_TELEGRAM_WEBHOOK_SECRET (32+ characters) is required with a bot token")
+         if problems:
+             raise ValueError("Unsafe production configuration: " + "; ".join(problems))
+         return self
+diff --git a/backend/app/db/models.py b/backend/app/db/models.py
+index 45f2280..46eb333 100644
+--- a/backend/app/db/models.py
++++ b/backend/app/db/models.py
+@@ -86,11 +86,16 @@ class User(TimestampMixin, Base):
+     __tablename__ = "users"
+ 
+     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+-    email: Mapped[str] = mapped_column(String(254), unique=True)  # stored lower-cased
+-    password_hash: Mapped[str] = mapped_column(String(255))
++    # Email accounts have email + password; Telegram accounts (taxi pilot) have phone + telegram_id.
++    email: Mapped[str | None] = mapped_column(String(254), unique=True)  # stored lower-cased
++    password_hash: Mapped[str | None] = mapped_column(String(255))
+     display_name: Mapped[str | None] = mapped_column(String(80))
+     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
++    phone: Mapped[str | None] = mapped_column(String(20), unique=True)  # E.164, e.g. +998901234567
++    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
++    phone_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
++    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+ 
+     sessions: Mapped[list[Session]] = relationship(back_populates="user", cascade="all, delete-orphan")
+ 
+@@ -407,3 +412,7 @@ class BookingRedirectCount(Base):
+     provider_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+     day: Mapped[date] = mapped_column(Date, primary_key=True)
+     count: Mapped[int] = mapped_column(Integer, default=0)
++
++
++# Taxi pilot tables share this metadata (imported last: they build on the classes above).
++from app.db import taxi_models  # noqa: E402, F401
+diff --git a/backend/app/main.py b/backend/app/main.py
+index aff3bdf..af2a934 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -46,6 +46,12 @@ from app.services.provider_health import assess_provider, overall, prometheus_me
+ from app.services.ratelimit import SharedRateLimiter, limiter_key
+ from app.services.search import SearchService
+ from app.services.transfers import TransferPolicy
++from app.taxi.admin_routes import router as taxi_admin_router
++from app.taxi.payments import gateways as taxi_gateways
++from app.taxi.routes import MAX_DOCUMENT_BYTES
++from app.taxi.routes import router as taxi_router
++from app.taxi.sms import make_sms
++from app.taxi.telegram import make_sender
+ 
+ VERSION = "0.9.0"
+ log = logging.getLogger("tport")
+@@ -170,6 +176,9 @@ def create_app(
+     app.state.search = search
+     app.state.auth = AuthService(timedelta(hours=settings.session_ttl_hours))
+     app.state.limiter = shared_limiter = SharedRateLimiter(session_factory)
++    app.state.taxi_sender = make_sender(settings)  # tests replace it to read the messages
++    app.state.taxi_gateways = taxi_gateways(settings)
++    app.state.taxi_sms = make_sms(settings)  # None = SMS sign-in off
+     app.state.assistant = AssistantService(
+         catalog,
+         search,
+@@ -183,8 +192,8 @@ def create_app(
+     app.add_middleware(
+         CORSMiddleware,
+         allow_origins=settings.cors_origins,
+-        allow_methods=["GET", "POST", "DELETE"],
+-        allow_headers=["Content-Type", "X-CSRF-Token"],
++        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
++        allow_headers=["Content-Type", "X-CSRF-Token", "Authorization"],
+         allow_credentials=True,
+     )
+ 
+@@ -219,8 +228,12 @@ def create_app(
+                 length = int(request.headers.get("content-length") or 0)
+             except ValueError:
+                 length = 0
+-            # Profile photos are the one larger body; that route also caps what it actually reads.
+-            limit = MAX_AVATAR_BYTES if path == "/api/v1/me/avatar" else 64 * 1024
++            # Photos are the larger bodies; those routes also cap what they actually read.
++            photos = {
++                "/api/v1/me/avatar": MAX_AVATAR_BYTES,
++                "/api/v1/taxi/driver/documents": MAX_DOCUMENT_BYTES,
++            }
++            limit = photos.get(path, 64 * 1024)
+             if length > limit:
+                 return JSONResponse(error_body("payload_too_large", "Request body too large."), 413)
+             ip = request.client.host if request.client else "unknown"
+@@ -357,6 +370,8 @@ def create_app(
+     app.include_router(account_router)
+     app.include_router(ai_router)
+     app.include_router(provider_router)
++    app.include_router(taxi_router)
++    app.include_router(taxi_admin_router)
+     return app
+ 
+ 
+diff --git a/backend/app/services/auth.py b/backend/app/services/auth.py
+index 3d7231e..e56c352 100644
+--- a/backend/app/services/auth.py
++++ b/backend/app/services/auth.py
+@@ -94,12 +94,13 @@ class AuthService:
+             raise Conflict("An account with this email already exists.") from None
+ 
+     def authenticate(self, db: DbSession, email: str, password: str, now: datetime) -> m.User:
+-        user = UserRepository(db).get_by_email(email) if len(email) <= 254 else None
++        user = UserRepository(db).get_by_email(email) if email and len(email) <= 254 else None
++        stored = user.password_hash if user else None  # Telegram accounts have no password
+         try:
+-            _hasher.verify(user.password_hash if user else _DUMMY_HASH, password[:256])
++            _hasher.verify(stored or _DUMMY_HASH, password[:256])
+         except (VerifyMismatchError, VerificationError, InvalidHashError):
+             raise Unauthorized("Invalid email or password.") from None
+-        if user is None or not user.is_active:
++        if user is None or stored is None or not user.is_active:
+             raise Unauthorized("Invalid email or password.")
+         if _hasher.check_needs_rehash(user.password_hash):
+             user.password_hash = _hasher.hash(password)
+diff --git a/deploy/vercel.env.example b/deploy/vercel.env.example
+index 164d635..60aa214 100644
+--- a/deploy/vercel.env.example
++++ b/deploy/vercel.env.example
+@@ -19,3 +19,11 @@ TPORT_OPS_TOKEN=
+ 
+ # API_INTERNAL_URL is generated by the Vercel service binding. Do NOT set it manually.
+ # Never use NEXT_PUBLIC_ for database credentials or API keys.
++
++# Taxi pilot: Telegram bot (sign-in and notifications). After deploying, register the webhook once:
++#   python -m app.taxi.poll --set-webhook https://<your-domain>/api/v1/taxi/telegram/webhook
++TPORT_TELEGRAM_BOT_TOKEN=
++TPORT_TELEGRAM_BOT_USERNAME=
++TPORT_TELEGRAM_WEBHOOK_SECRET=
++TPORT_TAXI_ADMIN_PHONES=[]
++TPORT_TAXI_PAYMENT_METHODS=[]
+diff --git a/frontend/src/components/Avatar.tsx b/frontend/src/components/Avatar.tsx
+index 42638e4..9cefedc 100644
+--- a/frontend/src/components/Avatar.tsx
++++ b/frontend/src/components/Avatar.tsx
+@@ -1,6 +1,7 @@
+ import type { User } from "@/lib/session";
+ 
+-export const displayName = (u: Pick<User, "display_name" | "email">) => u.display_name || u.email.split("@")[0];
++export const displayName = (u: Pick<User, "display_name" | "email" | "phone">) =>
++  u.display_name || u.email?.split("@")[0] || u.phone || "T-Port";
+ 
+ /**
+  * Profile photo, or the first letter of the name on a blue disc. Decorative: the name is always
+diff --git a/frontend/src/components/BottomNav.tsx b/frontend/src/components/BottomNav.tsx
+index bc87d7b..fa48177 100644
+--- a/frontend/src/components/BottomNav.tsx
++++ b/frontend/src/components/BottomNav.tsx
+@@ -24,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
+     match: (p) => p.startsWith("/search") || p.startsWith("/journeys") || p.startsWith("/book"),
+     mobile: true,
+   },
++  { href: "/taxi", label: "Taxi", short: "Taxi", icon: "taxi", match: (p) => p.startsWith("/taxi"), mobile: true },
+   { href: "/planner", label: "T-AI", short: "T-AI", icon: "ai", match: (p) => p.startsWith("/planner"), mobile: true },
+   { href: "/explore", label: "Explore", short: "Explore", icon: "compass", match: (p) => p.startsWith("/explore"), mobile: false },
+   { href: "/compare", label: "Compare", short: "Compare", icon: "route", match: (p) => p.startsWith("/compare"), mobile: false },
+diff --git a/frontend/src/components/Icons.tsx b/frontend/src/components/Icons.tsx
+index 386289e..188e1a1 100644
+--- a/frontend/src/components/Icons.tsx
++++ b/frontend/src/components/Icons.tsx
+@@ -4,6 +4,7 @@ import { TAILogo } from "./TAILogo";
+ 
+ const PATHS = {
+   home: "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
++  taxi: "M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11m-14 0h14a1 1 0 0 1 1 1v4H4v-4a1 1 0 0 1 1-1Zm1 5v2m12-2v2M9 3h6M7.5 13.5h.01m9 0h.01",
+   compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm3.5-12.5-2 5-5 2 2-5z",
+   bookmark: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z",
+   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
+diff --git a/frontend/src/components/Profile.tsx b/frontend/src/components/Profile.tsx
+index 81a00d1..76da782 100644
+--- a/frontend/src/components/Profile.tsx
++++ b/frontend/src/components/Profile.tsx
+@@ -163,7 +163,7 @@ function ProfileCard({ me }: { me: Me }) {
+             <h2 id={`${id}-name`} className="text-2xl font-bold leading-tight">
+               {displayName(user)}
+             </h2>
+-            <p className="truncate text-sm text-muted">{user.email}</p>
++            <p className="truncate text-sm text-muted">{user.email ?? user.phone}</p>
+             <p className="mt-1 text-xs text-muted">
+               Member since {formatTimestamp(user.created_at).split(",")[0]} · {saved_count} saved{" "}
+               {saved_count === 1 ? "journey" : "journeys"}
+@@ -190,7 +190,7 @@ function ProfileCard({ me }: { me: Me }) {
+                 onChange={(e) => setName(e.target.value)}
+                 maxLength={80}
+                 autoComplete="name"
+-                placeholder={user.email.split("@")[0]}
++                placeholder={user.email?.split("@")[0] ?? ""}
+                 className="mt-1 w-full rounded-2xl bg-card px-4 py-2.5 ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-blue"
+               />
+               <p className="mt-1 text-xs text-muted">Shown on your account. Leave empty to use your email name.</p>
+diff --git a/frontend/src/lib/session.ts b/frontend/src/lib/session.ts
+index 78e72f5..ecc1426 100644
+--- a/frontend/src/lib/session.ts
++++ b/frontend/src/lib/session.ts
+@@ -5,9 +5,12 @@ import { ApiError, clientApi } from "./api";
+ 
+ export interface User {
+   id: string;
+-  email: string;
++  /** Null for accounts made through Telegram (taxi pilot), which have a phone number instead. */
++  email: string | null;
++  phone?: string | null;
+   display_name: string | null;
+   created_at: string;
++  is_admin?: boolean;
+   /** The user's own profile photo (changes when the photo does), or null. */
+   avatar_url: string | null;
+ }
+diff --git a/scripts/dev.mjs b/scripts/dev.mjs
+index f7497de..de341ed 100644
+--- a/scripts/dev.mjs
++++ b/scripts/dev.mjs
+@@ -15,7 +15,7 @@
+  * Requires backend/.venv (see README) and `npm install` in frontend/.
+  */
+ import { spawn, spawnSync } from "node:child_process";
+-import { existsSync, mkdirSync } from "node:fs";
++import { existsSync, mkdirSync, readFileSync } from "node:fs";
+ import { dirname, join, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+ 
+@@ -41,6 +41,11 @@ const devDefaults = {
+   TPORT_ENVIRONMENT: "development",
+   TPORT_RATE_LIMIT_PER_MINUTE: "1000",
+   TPORT_AUTH_RATE_LIMIT_PER_MINUTE: "100",
++  // The TGO app's web preview (Expo, port 8081) calls the API directly.
++  TPORT_CORS_ORIGINS: '["http://localhost:2028","http://localhost:8081"]',
++  // DEVELOPMENT ONLY: sign-in codes are written to this console instead of sent by SMS
++  // (refused in production). Set TPORT_SMS_PROVIDER=eskiz with the Eskiz account to send real SMS.
++  TPORT_SMS_PROVIDER: "console",
+ };
+ const env = { ...devDefaults, ...process.env };
+ 
+@@ -65,12 +70,21 @@ if (!existsSync(next)) {
+   process.exit(1);
+ }
+ 
++// Taxi pilot: with a Telegram bot token in the root .env (or the environment), also run the bot by
++// long polling, since Telegram cannot reach a webhook on localhost.
++const dotenv = existsSync(join(root, ".env")) ? readFileSync(join(root, ".env"), "utf8") : "";
++const botToken = env.TPORT_TELEGRAM_BOT_TOKEN || /^TPORT_TELEGRAM_BOT_TOKEN=\S+/m.test(dotenv);
++const bot = !prod && !e2e && botToken
++  ? [["bot", python, ["-m", "app.taxi.poll"], root, { PYTHONPATH: join(root, "backend") }]]
++  : [];
++
+ const procs = [
+   ["api", python, apiArgs, root],
+   // Same as `npm run dev` / `npm start` in frontend/, run through this Node so no shell is needed.
+   ["web", process.execPath, [next, prod ? "start" : "dev", "--port", "2028"], join(root, "frontend")],
+-].map(([name, cmd, args, cwd]) => {
+-  const child = spawn(cmd, args, { cwd, env });
++  ...bot,
++].map(([name, cmd, args, cwd, extra]) => {
++  const child = spawn(cmd, args, { cwd, env: { ...env, ...extra } });
+   const pipe = (stream, out) => {
+     let buf = "";
+     stream.on("data", (chunk) => {

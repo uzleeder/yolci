@@ -1,0 +1,861 @@
+"""T-Port Taxi pilot: Telegram sign-in, driver approval, both booking modes, deadlines, payments, admin."""
+
+from __future__ import annotations
+
+import struct
+import zlib
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.ai.language import uz_out
+from tests.conftest import NOW, csrf_headers
+
+API = "/api/v1/taxi"
+SECRET = "w" * 40
+ADMIN_PHONE = "+998900000001"
+SARIOSIYO = "district-surxondaryo-sariosiyo"
+DENOV = "district-surxondaryo-denov"
+TERMIZ = "termez"
+TASHKENT = "tashkent"
+SAMARKAND = "samarkand"
+TOMORROW_9 = (NOW + timedelta(days=1)).replace(hour=4)  # 09:00 in Tashkent
+
+
+def png(width: int = 40, height: int = 40) -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    raw = b"".join(b"\x00" + b"\x80\x80\x80" * width for _ in range(height))
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+    )
+
+
+class Recorder:
+    def __init__(self) -> None:
+        self.sent = []
+
+    async def send(self, message) -> str:
+        self.sent.append(message)
+        return "sent"
+
+    def to(self, chat_id: int) -> list[str]:
+        return [m.text for m in self.sent if m.chat_id == chat_id]
+
+    def heard(self, chat_id: int, phrase: str) -> bool:
+        return any(uz_out(phrase) in m for m in self.to(chat_id))
+
+
+@pytest.fixture
+def taxi(app_factory, settings, clock):
+    def build(**overrides):
+        s = settings.model_copy(
+            update={
+                "telegram_bot_token": SecretStr("123:test"),
+                "telegram_bot_username": "uz_tg_name_bot",
+                "telegram_webhook_secret": SecretStr(SECRET),
+                "taxi_admin_phones": [ADMIN_PHONE],
+                **overrides,
+            }
+        )
+        app = app_factory(settings=s, seed=False)
+        app.state.taxi_sender = Recorder()
+        return app
+
+    return build
+
+
+def hook(app, tg_id: int, *, text: str | None = None, contact: dict | None = None, secret: str = SECRET):
+    message = {"chat": {"id": tg_id, "type": "private"}, "from": {"id": tg_id, "first_name": f"U{tg_id}"}}
+    if text is not None:
+        message["text"] = text
+    if contact is not None:
+        message["contact"] = contact
+    return TestClient(app).post(
+        f"{API}/telegram/webhook",
+        json={"message": message},
+        headers={"X-Telegram-Bot-Api-Secret-Token": secret},
+    )
+
+
+def sign_in(app, tg_id: int, phone: str) -> TestClient:
+    c = TestClient(app)
+    code = c.post(f"{API}/auth/telegram/start").json()["code"]
+    assert c.post(f"{API}/auth/telegram/finish", json={"code": code}).status_code == 202
+    hook(app, tg_id, text=f"/start {code}")
+    hook(app, tg_id, contact={"user_id": tg_id, "phone_number": phone.lstrip("+")})
+    r = c.post(f"{API}/auth/telegram/finish", json={"code": code})
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["phone"] == phone
+    return c
+
+
+def post(c: TestClient, path: str, body: dict | None = None, **kw):
+    return c.post(f"{API}{path}", json=body if body is not None else {}, headers=csrf_headers(c), **kw)
+
+
+def approved_driver(app, admin: TestClient, tg_id: int = 501, phone: str = "+998901112233", seats: int = 4):
+    d = sign_in(app, tg_id, phone)
+    r = post(
+        d,
+        "/driver/profile",
+        {
+            "full_name": "Vali Aliyev",
+            "vehicle": {
+                "make_model": "Chevrolet Cobalt",
+                "color": "oq",
+                "plate": f"75 A {tg_id} BC",
+                "seats": seats,
+            },
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert set(r.json()["missing_documents"]) == {"driving_licence", "vehicle_registration", "driver_photo"}
+    assert post(d, "/trips", trip_body()).status_code == 403  # not approved yet
+    for kind in ("driving_licence", "vehicle_registration", "driver_photo"):
+        up = d.post(
+            f"{API}/driver/documents?kind={kind}",
+            content=png(),
+            headers={**csrf_headers(d), "Content-Type": "image/png"},
+        )
+        assert up.status_code == 201, up.text
+    assert post(d, "/driver/submit").json()["status"] == "submitted"
+    queue = admin.get(f"{API}/admin/drivers").json()
+    entry = next(x for x in queue if x["phone"] == phone)
+    driver_id, doc_id = entry["id"], entry["documents"][0]["id"]
+    image = admin.get(f"{API}/admin/documents/{doc_id}")
+    assert image.status_code == 200 and image.headers["content-type"] == "image/png"
+    r = post(admin, f"/admin/drivers/{driver_id}/review", {"decision": "approve"})
+    assert r.json()["status"] == "approved"
+    return d
+
+
+def trip_body(**kw) -> dict:
+    return {
+        "origin_id": SARIOSIYO,
+        "destination_id": TERMIZ,
+        "departs_at": TOMORROW_9.isoformat(),
+        "seats": 3,
+        "seat_price": 50_000,
+        **kw,
+    }
+
+
+# --- sign-in -----------------------------------------------------------------------------------------
+def test_telegram_sign_in_needs_the_senders_own_number(taxi):
+    app = taxi()
+    c = TestClient(app)
+    code = c.post(f"{API}/auth/telegram/start").json()
+    assert code["bot_url"] == f"https://t.me/uz_tg_name_bot?start={code['code']}"
+    hook(app, 77, text=f"/start {code['code']}")
+    hook(app, 77, contact={"user_id": 99, "phone_number": "998905556677"})  # somebody else's contact
+    assert c.post(f"{API}/auth/telegram/finish", json={"code": code["code"]}).status_code == 202
+    hook(app, 77, contact={"user_id": 77, "phone_number": "+998 90 555 66 77"})
+    r = c.post(f"{API}/auth/telegram/finish", json={"code": code["code"]})
+    assert r.status_code == 200 and r.json()["user"]["phone"] == "+998905556677"
+    assert c.get("/api/v1/me").json()["user"]["phone"] == "+998905556677"
+    # A code works once.
+    assert c.post(f"{API}/auth/telegram/finish", json={"code": code["code"]}).status_code == 410
+    assert app.state.taxi_sender.heard(77, "Faqat oʻzingizning raqamingizni yuboring")
+    assert app.state.taxi_sender.heard(77, "Raqamingiz tasdiqlandi")
+
+
+def test_signing_in_again_finds_the_same_account(taxi):
+    app = taxi()
+    first = sign_in(app, 5, "+998901000005").get("/api/v1/me").json()["user"]["id"]
+    second = sign_in(app, 5, "+998901000005").get("/api/v1/me").json()["user"]["id"]
+    assert first == second
+
+
+def test_webhook_rejects_a_wrong_secret_and_unconfigured_bots(taxi):
+    app = taxi()
+    assert hook(app, 1, text="/start x", secret="wrong").status_code == 404
+    bare = taxi(telegram_bot_token=None)
+    assert TestClient(bare).post(f"{API}/auth/telegram/start").status_code == 503
+    assert hook(bare, 1, text="/start x").status_code == 404
+
+
+def test_admins_come_from_the_configured_phones(taxi):
+    app = taxi()
+    passenger = sign_in(app, 10, "+998901000010")
+    assert passenger.get(f"{API}/admin/stats").status_code == 403
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    assert admin.get(f"{API}/admin/stats").status_code == 200
+
+
+# --- mode A: published trips ------------------------------------------------------------------------
+def test_publish_search_book_confirm_and_phone_privacy(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    assert trip["status"] == "published" and trip["driver"]["vehicle"]["plate"]
+
+    public = TestClient(app).get(
+        f"{API}/trips", params={"origin_id": SARIOSIYO, "destination_id": TERMIZ, "date": "2026-11-12"}
+    )
+    assert [t["id"] for t in public.json()] == [trip["id"]]
+    assert public.json()[0]["driver"]["vehicle"]["plate"] is None  # hidden from the public
+
+    passenger = sign_in(app, 20, "+998901000020")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert (b["status"], b["total"], b["payment_method"], b["other"]["phone"]) == (
+        "pending",
+        100_000,
+        "cash",
+        None,
+    )
+    assert app.state.taxi_sender.heard(501, "Yangi band qilish: 2 joy")
+
+    assert post(passenger, f"/bookings/{b['id']}/confirm").status_code == 403  # only the driver
+    confirmed = post(driver, f"/bookings/{b['id']}/confirm").json()
+    assert confirmed["status"] == "confirmed" and confirmed["other"]["phone"] == "+998901000020"
+    mine = passenger.get(f"{API}/bookings/mine").json()[0]
+    assert mine["other"]["phone"] == "+998901112233" and mine["trip"]["driver"]["vehicle"]["plate"]
+    assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"] == 1
+
+
+def test_two_passengers_never_get_the_same_seat(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body(seats=2)).json()
+    a, b = sign_in(app, 21, "+998901000021"), sign_in(app, 22, "+998901000022")
+    first = post(a, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["status"] == "full"
+    assert post(b, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 409
+    assert post(a, f"/bookings/{first['id']}/cancel").json()["status"] == "cancelled_by_passenger"
+    again = TestClient(app).get(f"{API}/trips/{trip['id']}").json()
+    assert (again["status"], again["seats_free"]) == ("published", 2)
+    assert post(b, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 201
+
+
+def test_unanswered_booking_expires_and_frees_the_seats(taxi, clock):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 23, "+998901000023")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 3}).json()
+    clock.at = NOW + timedelta(minutes=11)
+    assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "expired"
+    assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"] == 3
+    assert post(driver, f"/bookings/{b['id']}/confirm").status_code == 409
+    assert app.state.taxi_sender.heard(23, "Haydovchi javob bermadi")
+
+
+def test_trips_must_start_or_end_in_surxondaryo(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    away = post(driver, "/trips", trip_body(origin_id=SAMARKAND, destination_id=TASHKENT))
+    assert away.status_code == 422
+    assert post(driver, "/trips", trip_body(origin_id=TASHKENT, destination_id=SARIOSIYO)).status_code == 201
+    assert post(driver, "/trips", trip_body(origin_id=SARIOSIYO, destination_id=SARIOSIYO)).status_code == 422
+    assert post(driver, "/trips", trip_body(seats=5)).status_code == 422  # the car has 4 seats
+    past = post(driver, "/trips", trip_body(departs_at=(NOW + timedelta(minutes=5)).isoformat()))
+    assert past.status_code == 422
+
+
+def test_trip_lifecycle_and_ratings(taxi, clock):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 24, "+998901000024")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    post(driver, f"/bookings/{b['id']}/confirm")
+    assert post(driver, f"/trips/{trip['id']}/start").status_code == 409  # too early
+    clock.at = TOMORROW_9 - timedelta(minutes=30)
+    assert post(driver, f"/trips/{trip['id']}/start").json()["status"] == "in_progress"
+    assert post(passenger, f"/bookings/{b['id']}/cancel").status_code == 409
+    assert post(driver, f"/trips/{trip['id']}/complete").json()["status"] == "completed"
+    done = passenger.get(f"{API}/bookings/{b['id']}").json()
+    assert done["status"] == "completed" and done["can_rate"]
+    assert post(passenger, f"/bookings/{b['id']}/rating", {"stars": 5, "comment": "Zoʻr"}).status_code == 201
+    assert post(passenger, f"/bookings/{b['id']}/rating", {"stars": 4}).status_code == 409
+    rated = TestClient(app).get(f"{API}/trips/{trip['id']}").json()["driver"]
+    assert (rated["rating"], rated["ratings_count"]) == (5.0, 1)
+
+
+# --- mode B: requests and offers ----------------------------------------------------------------------
+def test_request_offers_and_acceptance(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    d1 = approved_driver(app, admin, 501, "+998901112233")
+    d2 = approved_driver(app, admin, 502, "+998901112244")
+    passenger = sign_in(app, 30, "+998901000030")
+    req = post(
+        passenger,
+        "/requests",
+        {
+            "origin_id": SARIOSIYO,
+            "destination_id": TASHKENT,
+            "earliest_at": (NOW + timedelta(hours=20)).isoformat(),
+            "latest_at": (NOW + timedelta(hours=26)).isoformat(),
+            "seats": 2,
+            "whole_car": True,
+        },
+    ).json()
+    assert req["status"] == "open"
+    assert app.state.taxi_sender.heard(502, "Yangi soʻrov")
+    assert passenger.get(f"{API}/requests/open").status_code == 403  # passengers are not drivers
+
+    seen = d1.get(f"{API}/requests/open").json()
+    assert [r["id"] for r in seen] == [req["id"]] and seen[0]["offers"] == []
+    when = (NOW + timedelta(hours=22)).isoformat()
+    o1 = post(d1, f"/requests/{req['id']}/offers", {"price": 900_000, "departs_at": when}).json()
+    o2 = post(d2, f"/requests/{req['id']}/offers", {"price": 850_000, "departs_at": when}).json()
+    outside = post(
+        d2,
+        f"/requests/{req['id']}/offers",
+        {"price": 850_000, "departs_at": (NOW + timedelta(hours=30)).isoformat()},
+    )
+    assert outside.status_code == 422
+
+    mine = passenger.get(f"{API}/requests/{req['id']}").json()
+    assert [o["price"] for o in mine["offers"]] == [850_000, 900_000]
+    booking = post(passenger, f"/offers/{o2['id']}/accept").json()
+    assert (booking["status"], booking["price"], booking["source"]) == ("confirmed", 850_000, "request")
+    assert booking["other"]["phone"] == "+998901112244"
+    assert passenger.get(f"{API}/requests/{req['id']}").json()["status"] == "accepted"
+    assert post(passenger, f"/offers/{o1['id']}/accept").status_code == 409
+    assert app.state.taxi_sender.heard(501, "boshqa taklifni tanladi")
+    # The trip made for this request is private.
+    assert TestClient(app).get(f"{API}/trips/{booking['trip']['id']}").status_code == 404
+
+
+# --- payments, fares and admin ------------------------------------------------------------------------
+def test_online_payment_in_the_sandbox_and_refund(taxi):
+    app = taxi(taxi_payment_methods=["test"])
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    rule = post(
+        admin,
+        "/admin/fare-rules",
+        {
+            "origin": "region:Surxondaryo viloyati",
+            "destination": TERMIZ,
+            "seat_min": 30_000,
+            "seat_max": 80_000,
+            "car_min": 100_000,
+            "car_max": 300_000,
+            "commission_percent": 5,
+        },
+    )
+    assert rule.status_code == 200, rule.text
+    assert post(driver, "/trips", trip_body(seat_price=90_000)).status_code == 422  # above the rule
+    trip = post(driver, "/trips", trip_body(seat_price=60_000)).json()
+    assert trip["seat_commission"] == 3_000
+
+    passenger = sign_in(app, 40, "+998901000040")
+    assert (
+        post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 422
+    )  # choose a method
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2, "payment_method": "test"}).json()
+    assert (b["price"], b["commission"], b["total"]) == (120_000, 6_000, 126_000)
+    assert post(driver, f"/bookings/{b['id']}/confirm").json()["status"] == "awaiting_payment"
+    pay = post(passenger, f"/bookings/{b['id']}/payments").json()
+    assert pay["amount"] == 126_000 and pay["checkout_url"].endswith(pay["payment_id"])
+    paid = post(passenger, f"/payments/test/{pay['payment_id']}/complete", {"paid": True}).json()
+    assert paid["status"] == "confirmed"
+    again = post(passenger, f"/payments/test/{pay['payment_id']}/complete", {"paid": False}).json()
+    assert again["status"] == "confirmed"  # a repeated message changes nothing
+
+    refund = post(
+        admin, f"/admin/payments/{pay['payment_id']}/refund", {"amount": 26_000, "reason": "kech qoldi"}
+    )
+    assert refund.json()["status"] == "partially_refunded"
+    assert (
+        post(
+            admin, f"/admin/payments/{pay['payment_id']}/refund", {"amount": 200_000, "reason": "x" * 3}
+        ).status_code
+        == 422
+    )
+    stats = admin.get(f"{API}/admin/stats").json()
+    assert stats["paid_total"] == 100_000 and stats["bookings"]["confirmed"] == 1
+
+
+def test_unpaid_booking_expires(taxi, clock):
+    app = taxi(taxi_payment_methods=["test"])
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 41, "+998901000041")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1, "payment_method": "test"}).json()
+    post(driver, f"/bookings/{b['id']}/confirm")
+    clock.at = NOW + timedelta(minutes=16)
+    assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "expired"
+    assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"] == 3
+
+
+def test_suspending_a_driver_cancels_their_trips(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 50, "+998901000050")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    driver_id = admin.get(f"{API}/admin/drivers", params={"status": "approved"}).json()[0]["id"]
+    assert (
+        post(admin, f"/admin/drivers/{driver_id}/review", {"decision": "suspend"}).status_code == 422
+    )  # reason
+    post(admin, f"/admin/drivers/{driver_id}/review", {"decision": "suspend", "reason": "shikoyatlar"})
+    assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "cancelled_by_driver"
+    assert post(driver, "/trips", trip_body()).status_code == 403
+
+
+def test_complaints_reach_the_admin(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 60, "+998901000060")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    stranger = sign_in(app, 61, "+998901000061")
+    assert (
+        post(
+            stranger, f"/bookings/{b['id']}/complaints", {"kind": "other", "text": "Bu mening safarim emas"}
+        ).status_code
+        == 404
+    )
+    assert (
+        post(
+            passenger,
+            f"/bookings/{b['id']}/complaints",
+            {"kind": "behaviour", "text": "Haydovchi qoʻpol gapirdi"},
+        ).status_code
+        == 201
+    )
+    listed = admin.get(f"{API}/admin/complaints").json()
+    assert listed[0]["author_phone"] == "+998901000060"
+    done = post(
+        admin, f"/admin/complaints/{listed[0]['id']}", {"status": "resolved", "resolution": "Ogohlantirildi"}
+    )
+    assert done.json()["status"] == "resolved"
+    assert app.state.taxi_sender.heard(60, "Shikoyatingiz koʻrib chiqildi")
+
+
+# --- the mobile app ------------------------------------------------------------------------------
+def test_mobile_sign_in_returns_a_bearer_token_that_needs_no_csrf(taxi):
+    app = taxi()
+    phone_app = TestClient(app)
+    code = phone_app.post(f"{API}/auth/telegram/start").json()["code"]
+    hook(app, 70, text=f"/start {code}")
+    hook(app, 70, contact={"user_id": 70, "phone_number": "998901000070"})
+    r = phone_app.post(f"{API}/auth/telegram/finish", json={"code": code, "mobile": True})
+    assert r.status_code == 200 and "tport_session" not in r.cookies
+    token = r.json()["token"]
+    auth = {"Authorization": f"Bearer {token}"}
+
+    fresh = TestClient(app)  # no cookies at all, like the phone app
+    assert fresh.get("/api/v1/me", headers=auth).json()["user"]["phone"] == "+998901000070"
+    made = fresh.post(
+        f"{API}/driver/profile",
+        headers=auth,
+        json={
+            "full_name": "Mobil Haydovchi",
+            "vehicle": {
+                "make_model": "Chevrolet Lacetti",
+                "color": "qora",
+                "plate": "75 B 700 AA",
+                "seats": 4,
+            },
+        },
+    )
+    assert made.status_code == 200, made.text
+    assert fresh.get("/api/v1/me", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert fresh.get("/api/v1/me", headers={"Authorization": f"Basic {token}"}).status_code == 401
+
+
+def test_browser_sessions_still_need_the_csrf_token(taxi):
+    app = taxi()
+    browser = sign_in(app, 71, "+998901000071")
+    r = browser.post(
+        f"{API}/driver/profile",
+        json={
+            "full_name": "Brauzer Haydovchi",
+            "vehicle": {
+                "make_model": "Chevrolet Lacetti",
+                "color": "qora",
+                "plate": "75 B 701 AA",
+                "seats": 4,
+            },
+        },
+    )
+    assert r.status_code == 403
+
+
+# --- SMS sign-in (the TGO app) ----------------------------------------------------------------------
+class SmsRecorder:
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str]] = []
+
+    async def send(self, phone: str, text: str) -> bool:
+        self.sent.append((phone, text))
+        return True
+
+    def code(self) -> str:
+        import re
+
+        return re.search(r"\d{6}", self.sent[-1][1]).group(0)
+
+
+def sms_app(taxi, **overrides):
+    app = taxi(sms_provider="console", **overrides)
+    app.state.taxi_sms = SmsRecorder()
+    return app
+
+
+def test_sms_sign_in_creates_the_account_once_and_returns_a_token(taxi, clock):
+    app = sms_app(taxi)
+    phone_app = TestClient(app)
+    r = phone_app.post(f"{API}/auth/sms/send", json={"phone": "+998 90 777 66 55"})
+    assert r.status_code == 202 and r.json()["phone"] == "+998907776655"
+    code = app.state.taxi_sms.code()
+    wrong = phone_app.post(
+        f"{API}/auth/sms/verify",
+        json={"phone": "+998907776655", "code": "000000" if code != "000000" else "111111", "mobile": True},
+    )
+    assert wrong.status_code == 400 and "attempts left" in wrong.json()["error"]["message"]
+    ok = phone_app.post(
+        f"{API}/auth/sms/verify", json={"phone": "+998907776655", "code": code, "mobile": True}
+    )
+    assert ok.status_code == 200, ok.text
+    token = ok.json()["token"]
+    me = TestClient(app).get("/api/v1/me", headers={"Authorization": f"Bearer {token}"}).json()["user"]
+    assert me["phone"] == "+998907776655"
+    # A code works once; asking again too soon is refused; later it works and finds the same account.
+    assert (
+        phone_app.post(
+            f"{API}/auth/sms/verify", json={"phone": "+998907776655", "code": code, "mobile": True}
+        ).status_code
+        == 400
+    )
+    assert phone_app.post(f"{API}/auth/sms/send", json={"phone": "+998907776655"}).status_code == 429
+    clock.at = NOW + timedelta(minutes=2)
+    phone_app.post(f"{API}/auth/sms/send", json={"phone": "+998907776655"})
+    again = phone_app.post(
+        f"{API}/auth/sms/verify",
+        json={"phone": "+998907776655", "code": app.state.taxi_sms.code(), "mobile": True},
+    )
+    assert again.json()["user"]["id"] == me["id"]
+
+
+def test_sms_codes_expire_and_lock_after_too_many_attempts(taxi, clock):
+    app = sms_app(taxi)
+    c = TestClient(app)
+    c.post(f"{API}/auth/sms/send", json={"phone": "+998907776654"})
+    code = app.state.taxi_sms.code()
+    bad = "123456" if code != "123456" else "654321"
+    for _ in range(5):
+        c.post(f"{API}/auth/sms/verify", json={"phone": "+998907776654", "code": bad})
+    assert c.post(f"{API}/auth/sms/verify", json={"phone": "+998907776654", "code": code}).status_code == 400
+    clock.at = NOW + timedelta(minutes=2)
+    c.post(f"{API}/auth/sms/send", json={"phone": "+998907776654"})
+    clock.at = NOW + timedelta(minutes=10)  # past the 5-minute life of the code
+    assert (
+        c.post(
+            f"{API}/auth/sms/verify", json={"phone": "+998907776654", "code": app.state.taxi_sms.code()}
+        ).status_code
+        == 400
+    )
+
+
+def test_sms_needs_a_provider_and_an_uzbek_number(taxi):
+    off = taxi()
+    assert TestClient(off).post(f"{API}/auth/sms/send", json={"phone": "+998907776655"}).status_code == 503
+    assert TestClient(off).get(f"{API}/config").json()["sms_login"] is False
+    app = sms_app(taxi)
+    assert TestClient(app).post(f"{API}/auth/sms/send", json={"phone": "+7 999 123 45 67"}).status_code == 422
+    assert TestClient(app).post(f"{API}/auth/sms/send", json={"phone": "+99890123"}).status_code == 422
+
+
+def test_the_console_sms_provider_is_refused_in_production(settings):
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    with pytest.raises(ValidationError):
+        Settings(
+            environment="production",
+            database_url="postgresql://u:strong@db/x",
+            cors_origins=["https://tgo.example"],
+            sms_provider="console",
+        )
+
+
+# --- drafts, filters, popular routes, inbox, payment status -------------------------------------------
+def test_drafts_stay_private_until_published(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    draft = post(driver, "/trips", trip_body(publish=False)).json()
+    assert draft["status"] == "draft"
+    search = {"origin_id": SARIOSIYO, "destination_id": TERMIZ, "date": "2026-11-12"}
+    assert TestClient(app).get(f"{API}/trips", params=search).json() == []
+    assert post(driver, f"/trips/{draft['id']}/publish").json()["status"] == "published"
+    assert len(TestClient(app).get(f"{API}/trips", params=search).json()) == 1
+    other = post(driver, "/trips", trip_body(publish=False)).json()
+    assert driver.delete(f"{API}/trips/{other['id']}", headers=csrf_headers(driver)).status_code == 204
+    assert driver.delete(f"{API}/trips/{draft['id']}", headers=csrf_headers(driver)).status_code == 409
+
+
+def test_search_filters_by_category_and_time_and_lists_popular_routes(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    post(driver, "/trips", trip_body())  # 09:00, economy car
+    post(driver, "/trips", trip_body(departs_at=(TOMORROW_9 + timedelta(hours=5)).isoformat()))  # 14:00
+    base = {"origin_id": SARIOSIYO, "destination_id": TERMIZ, "date": "2026-11-12"}
+    pub = TestClient(app)
+    assert len(pub.get(f"{API}/trips", params=base).json()) == 2
+    assert len(pub.get(f"{API}/trips", params={**base, "after": "12:00"}).json()) == 1
+    assert pub.get(f"{API}/trips", params={**base, "category": "comfort"}).json() == []
+    assert (
+        pub.get(f"{API}/trips", params={**base, "category": "economy"}).json()[0]["driver"]["vehicle"][
+            "category"
+        ]
+        == "economy"
+    )
+    popular = pub.get(f"{API}/trips/popular").json()
+    assert popular[0]["origin_id"] == SARIOSIYO and popular[0]["journeys"] == 2
+
+
+def test_notifications_inbox_records_telegram_delivery(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 80, "+998901000080")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    assert b["payment_status"] == "unpaid"
+    post(driver, f"/bookings/{b['id']}/confirm")
+    inbox = passenger.get(f"{API}/notifications").json()
+    assert inbox["unread"] == 1
+    assert inbox["items"][0]["kind"] == "booking_confirmed" and inbox["items"][0]["telegram_status"] == "sent"
+    assert passenger.post(f"{API}/notifications/read", headers=csrf_headers(passenger)).status_code == 204
+    assert passenger.get(f"{API}/notifications").json()["unread"] == 0
+    kinds = {n["kind"] for n in driver.get(f"{API}/notifications").json()["items"]}
+    assert {"booking_request", "driver_approved"} <= kinds
+
+
+# --- admin: journeys, people, history, analytics -------------------------------------------------------
+def test_admin_suspends_a_listing_and_blocks_an_account(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 90, "+998901000090")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+
+    listed = admin.get(f"{API}/admin/journeys", params={"status": "published"}).json()
+    assert [x["id"] for x in listed] == [trip["id"]] and listed[0]["bookings"] == 1
+    assert post(admin, f"/admin/journeys/{trip['id']}/suspend", {}).status_code == 422
+    done = post(admin, f"/admin/journeys/{trip['id']}/suspend", {"reason": "notoʻgʻri narx"}).json()
+    assert done["status"] == "cancelled"
+    assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "cancelled_by_driver"
+
+    found = admin.get(f"{API}/admin/users", params={"q": "000090"}).json()
+    assert len(found) == 1 and found[0]["bookings"] == 1
+    me = admin.get("/api/v1/me").json()["user"]["id"]
+    assert post(admin, f"/admin/users/{me}/block", {"reason": "x"}).status_code == 409
+    blocked = post(admin, f"/admin/users/{found[0]['id']}/block", {"reason": "spam"}).json()
+    assert blocked["is_active"] is False
+    assert passenger.get("/api/v1/me").status_code == 401  # signed out everywhere
+    assert post(admin, f"/admin/users/{found[0]['id']}/unblock").json()["is_active"] is True
+
+    history = admin.get(f"{API}/admin/history", params={"subject_type": "user"}).json()
+    assert history[0]["new_status"] == "active" and history[1]["reason"] == "spam"
+    assert history[1]["actor_phone"] == ADMIN_PHONE
+    assert driver.get(f"{API}/admin/history").status_code == 403
+
+
+def test_admin_analytics_uses_real_numbers_and_marks_missing_ones(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    empty = admin.get(f"{API}/admin/analytics").json()
+    assert (
+        empty["bookings_total"] == 0
+        and empty["booking_conversion"] is None
+        and empty["average_booking_value"] is None
+    )
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    p1 = sign_in(app, 91, "+998901000091")
+    b = post(p1, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    post(driver, f"/bookings/{b['id']}/confirm")
+    stats = admin.get(f"{API}/admin/analytics").json()
+    assert stats["bookings_total"] == 1 and stats["booking_conversion"] == 1.0
+    assert stats["average_booking_value"] == 100_000 and stats["active_drivers_30d"] == 1
+    assert stats["daily_bookings"][-1]["count"] == 1 and len(stats["daily_bookings"]) == 14
+
+
+def test_config_lists_categories_and_emergency_numbers(taxi):
+    cfg = TestClient(taxi()).get(f"{API}/config").json()
+    assert cfg["vehicle_categories"] == ["economy", "comfort", "minivan"]
+    assert cfg["emergency_numbers"] == {"fire": "101", "police": "102", "ambulance": "103"}
+
+
+def test_driver_profile_keeps_category_and_service_area(taxi):
+    app = taxi()
+    d = sign_in(app, 95, "+998901000095")
+    r = post(
+        d,
+        "/driver/profile",
+        {
+            "full_name": "Kategoriya Haydovchi",
+            "service_region": "Surxondaryo viloyati",
+            "vehicle": {
+                "make_model": "Kia Carnival",
+                "color": "qora",
+                "plate": "75 C 950 CC",
+                "seats": 7,
+                "category": "minivan",
+            },
+        },
+    ).json()
+    assert r["service_region"] == "Surxondaryo viloyati" and r["vehicle"]["category"] == "minivan"
+    bad = post(
+        d,
+        "/driver/profile",
+        {
+            "full_name": "Kategoriya Haydovchi",
+            "service_region": "Atlantis",
+            "vehicle": {"make_model": "Kia Carnival", "color": "qora", "plate": "75 C 950 CC", "seats": 7},
+        },
+    )
+    assert bad.status_code == 422
+
+
+def test_region_guide_for_the_explore_section(client):
+    en = client.get("/api/v1/regions/samarkand/guide").json()
+    assert en["language"] == "en" and en["places"][0]["name"] == "Registan Square"
+    assert en["places"][0]["image"] == "/images/guide/samarkand/registan.webp"
+    uz = client.get("/api/v1/regions/samarkand/guide", params={"lang": "uz"}).json()
+    assert uz["language"] == "uz" and uz["places"][0]["name"] != "Registan Square"
+    assert client.get("/api/v1/regions/atlantis/guide").status_code == 404
+
+
+# --- vehicles, boarding, cash payments, route switches, features ----------------------------------------
+def test_a_changed_car_needs_a_new_check_before_trips(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    profile = driver.get(f"{API}/driver/profile").json()
+    assert profile["vehicle"]["status"] == "approved"  # approved together with the driver
+    post(
+        driver,
+        "/driver/profile",
+        {
+            "full_name": "Vali Aliyev",
+            "vehicle": {
+                "make_model": "Chevrolet Gentra",
+                "color": "oq",
+                "plate": "75 A 501 BC",
+                "seats": 4,
+                "year": 2021,
+            },
+        },
+    )
+    car = driver.get(f"{API}/driver/profile").json()["vehicle"]
+    assert car["status"] == "submitted" and car["year"] == 2021
+    entry = next(
+        x
+        for x in admin.get(f"{API}/admin/drivers", params={"status": ""}).json()
+        if x["phone"] == "+998901112233"
+    )
+    post(admin, f"/admin/drivers/{entry['id']}/review", {"decision": "approve"})
+    assert post(driver, "/trips", trip_body()).status_code == 201
+    rejected = post(
+        admin, f"/admin/vehicles/{car['id']}/review", {"decision": "reject", "reason": "rasm aniq emas"}
+    )
+    assert rejected.json()["vehicle"]["status"] == "rejected"
+    assert post(driver, "/trips", trip_body()).status_code == 403
+    assert post(admin, f"/admin/vehicles/{car['id']}/review", {"decision": "reject"}).status_code == 422
+
+
+def test_boarding_then_start_and_cash_recording_with_earnings(taxi, clock):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body(seat_price=60_000)).json()
+    passenger = sign_in(app, 96, "+998901000096")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert post(driver, f"/bookings/{b['id']}/cash-paid").status_code == 409  # not confirmed yet
+    post(driver, f"/bookings/{b['id']}/confirm")
+    assert post(driver, f"/trips/{trip['id']}/board").status_code == 409  # too early
+    clock.at = TOMORROW_9 - timedelta(minutes=20)
+    assert post(driver, f"/trips/{trip['id']}/board").json()["status"] == "boarding"
+    assert passenger.get(f"{API}/notifications").json()["items"][0]["kind"] == "driver_arrival"
+    assert post(passenger, f"/bookings/{b['id']}/cash-paid").status_code == 403
+    paid = post(driver, f"/bookings/{b['id']}/cash-paid").json()
+    assert paid["payment_status"] == "paid"
+    assert post(driver, f"/bookings/{b['id']}/cash-paid").status_code == 409
+    assert post(driver, f"/trips/{trip['id']}/start").json()["status"] == "in_progress"
+    post(driver, f"/trips/{trip['id']}/complete")
+    earn = driver.get(f"{API}/driver/earnings").json()
+    assert earn == {
+        "completed_bookings": 1,
+        "gross": 120_000,
+        "platform_fees": 0,
+        "net": 120_000,
+        "paid_bookings": 1,
+        "unpaid_bookings": 0,
+    }
+    assert passenger.get(f"{API}/driver/earnings").status_code == 403
+
+
+def test_route_switches_close_unlisted_and_disabled_routes(taxi):
+    app = taxi(taxi_routes_restricted=True)
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    assert post(driver, "/trips", trip_body()).status_code == 422  # no route opened yet
+    rule = {
+        "origin": SARIOSIYO,
+        "destination": TERMIZ,
+        "seat_min": 10_000,
+        "seat_max": 100_000,
+        "car_min": 50_000,
+        "car_max": 400_000,
+        "commission_percent": 0,
+        "enabled": True,
+    }
+    post(admin, "/admin/fare-rules", rule)
+    assert post(driver, "/trips", trip_body()).status_code == 201
+    post(admin, "/admin/fare-rules", {**rule, "enabled": False})
+    assert post(driver, "/trips", trip_body()).status_code == 422
+    passenger = sign_in(app, 97, "+998901000097")
+    req = post(
+        passenger,
+        "/requests",
+        {
+            "origin_id": SARIOSIYO,
+            "destination_id": TERMIZ,
+            "earliest_at": (NOW + timedelta(hours=20)).isoformat(),
+            "latest_at": (NOW + timedelta(hours=22)).isoformat(),
+            "seats": 1,
+        },
+    )
+    assert req.status_code == 422
+    assert TestClient(app).get(f"{API}/config").json()["routes_restricted"] is True
+
+
+def test_extra_sections_are_a_setting_and_complaints_get_an_owner(taxi):
+    assert TestClient(taxi()).get(f"{API}/config").json()["features"] == ["explore", "tai"]
+    assert TestClient(taxi(taxi_app_features=[])).get(f"{API}/config").json()["features"] == []
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 98, "+998901000098")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    post(passenger, f"/bookings/{b['id']}/complaints", {"kind": "other", "text": "Haydovchi kech keldi juda"})
+    c = admin.get(f"{API}/admin/complaints").json()[0]
+    assert c["assigned_phone"] is None
+    taken = post(admin, f"/admin/complaints/{c['id']}", {"status": "in_review"}).json()
+    assert taken["assigned_phone"] == ADMIN_PHONE

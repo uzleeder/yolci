@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+backend/.local/
+
+# Node / Next.js / Expo
+node_modules/
+.next/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+
+# Secrets and local config (only the examples are kept)
+.env
+.env.*
+!.env.example
+
+# OS / editors / local tools
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
+.vercel

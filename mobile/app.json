@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "TGO",
+    "slug": "tgo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "uz.uzleeder.tgo"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1769E8",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "uz.uzleeder.tgo"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TGO uses your photos only for the driver documents you choose to upload.",
+          "cameraPermission": "TGO uses the camera only to photograph driver documents you choose to upload."
+        }
+      ],
+      "expo-font"
+    ],
+    "scheme": "tgo",
+    "description": "TGO — taxi app for Uzbekistan (UzLeeder).",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

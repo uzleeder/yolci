@@ -1,0 +1,149 @@
+"""TGO settings, read from environment variables (prefix ``TGO_``)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="TGO_",
+        env_file=".env",
+        extra="ignore",
+        env_ignore_empty=True,
+        populate_by_name=True,
+    )
+
+    environment: Literal["development", "test", "production"] = "development"
+    log_level: str = "INFO"
+    log_format: Literal["text", "json"] = "text"
+
+    # JSON list, e.g. TGO_CORS_ORIGINS='["https://admin.tgo.uz"]'. The phone app sends no Origin.
+    cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3100", "http://localhost:8081"]
+    )
+    market_timezone: str = "Asia/Tashkent"
+
+    # Per-IP fixed-window limits (in memory, per process).
+    rate_limit_per_minute: int = Field(default=120, ge=1)
+    auth_rate_limit_per_minute: int = Field(default=10, ge=1)
+
+    # --- database -------------------------------------------------------------------------
+    database_url: str = Field(
+        default="postgresql+psycopg://tgo:tgo@127.0.0.1:5432/tgo",
+        validation_alias=AliasChoices("TGO_DATABASE_URL", "DATABASE_URL"),
+    )
+    database_echo: bool = False
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _postgres_driver(cls, value: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
+
+    # --- sessions ---------------------------------------------------------------------------
+    # The app sends its token as "Authorization: Bearer"; the admin website uses these cookies.
+    session_cookie_name: str = "tgo_session"
+    csrf_cookie_name: str = "tgo_csrf"
+    session_ttl_hours: int = Field(default=24 * 30, ge=1, le=24 * 90)
+    cookie_secure: bool = False
+
+    # --- taxi service (docs/taxi-pilot-spec.md) ---------------------------------------------
+    taxi_enabled: bool = True
+    # Telegram bot that verifies phone numbers and sends notifications. Unset = sign-in through
+    # Telegram is unavailable and notifications are only logged.
+    telegram_bot_token: SecretStr | None = Field(default=None, repr=False)
+    telegram_bot_username: str | None = None  # without @, for the t.me link
+    telegram_webhook_secret: SecretStr | None = Field(default=None, repr=False)
+    telegram_login_ttl_minutes: int = Field(default=5, ge=1, le=30)
+    # Phone numbers (E.164, e.g. +998901234567) that become admins when they sign in.
+    taxi_admin_phones: list[str] = Field(default_factory=list)
+    # Where the app's place pickers start (the owner-confirmed pilot stand); empty = no default.
+    taxi_default_origin_id: str = "district-surxondaryo-sariosiyo"
+    # A trip or request must start or end in one of these regions (Location.region values).
+    taxi_home_regions: list[str] = Field(
+        default_factory=lambda: ["Surxondaryo viloyati", "Surkhandarya Region"]
+    )
+    # Online payment methods offered. Empty = the passenger pays the driver in cash.
+    # "test" is a sandbox for development and automated tests; it is refused in production.
+    taxi_payment_methods: list[Literal["test", "click", "uzum", "wallet"]] = Field(default_factory=list)
+    taxi_commission_percent: int = Field(default=0, ge=0, le=50)  # when no fare rule sets one
+    taxi_driver_reply_minutes: int = Field(default=10, ge=1, le=120)
+    taxi_payment_minutes: int = Field(default=15, ge=1, le=120)
+    taxi_offer_ttl_minutes: int = Field(default=30, ge=1, le=24 * 60)
+    taxi_max_days_ahead: int = Field(default=30, ge=1, le=90)
+    # Phone numbers of the other side are shown from confirmation until this long after departure.
+    taxi_phone_visible_hours_after: int = Field(default=6, ge=0, le=72)
+    taxi_max_open_requests: int = Field(default=3, ge=1, le=20)
+    taxi_max_pending_bookings: int = Field(default=3, ge=1, le=20)
+    # True: journeys and requests only on corridors an admin has enabled (admin → Fares).
+    taxi_routes_restricted: bool = False
+    # Extra app sections next to the taxi service (Explore: region guide; T-AI: trip assistant).
+    taxi_app_features: list[Literal["explore", "tai"]] = Field(default_factory=lambda: ["explore", "tai"])
+    # Shown on every booking. Defaults: Uzbekistan's fire, police and ambulance numbers.
+    taxi_emergency_numbers: dict[str, str] = Field(
+        default_factory=lambda: {"fire": "101", "police": "102", "ambulance": "103"}
+    )
+
+    # Shown on the app's support screen; unset = not shown.
+    taxi_support_phone: str | None = None
+    taxi_support_email: str | None = None
+
+    # --- sign-in by SMS code ----------------------------------------------------------------------
+    # "none": SMS sign-in is off. "eskiz": Eskiz.uz (needs the account below). "console": DEVELOPMENT
+    # ONLY, the code is written to the server log instead of sent; refused in production.
+    sms_provider: Literal["none", "console", "eskiz"] = "none"
+    eskiz_email: str | None = None
+    eskiz_password: SecretStr | None = Field(default=None, repr=False)
+    eskiz_sender: str = "4546"  # Eskiz's default sender id until your own is approved
+    otp_ttl_minutes: int = Field(default=5, ge=1, le=15)
+    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    otp_resend_seconds: int = Field(default=60, ge=10, le=600)
+    otp_max_per_phone_per_hour: int = Field(default=5, ge=1, le=30)
+    # Phone numbers allowed to sign in (country codes). Uzbekistan for the pilot.
+    phone_prefixes: list[str] = Field(default_factory=lambda: ["+998"])
+
+    @model_validator(mode="after")
+    def _production_safety(self) -> Settings:
+        """Refuse to start in production with development defaults."""
+        if self.environment != "production":
+            return self
+        problems = []
+        if "tgo:tgo@" in self.database_url or "change-me" in self.database_url:
+            problems.append("TGO_DATABASE_URL uses a development password")
+        if any(not o.startswith("https://") for o in self.cors_origins):
+            problems.append("TGO_CORS_ORIGINS must list only https:// origins")
+        if self.database_echo:
+            problems.append("TGO_DATABASE_ECHO must be off (it logs query parameters)")
+        if self.sms_provider == "console":
+            problems.append("TGO_SMS_PROVIDER=console is for development only")
+        if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
+            problems.append("TGO_ESKIZ_EMAIL and TGO_ESKIZ_PASSWORD are required for SMS")
+        if "test" in self.taxi_payment_methods:
+            problems.append("TGO_TAXI_PAYMENT_METHODS must not include the test sandbox")
+        if self.telegram_bot_token and (
+            not self.telegram_webhook_secret or len(self.telegram_webhook_secret.get_secret_value()) < 32
+        ):
+            problems.append("TGO_TELEGRAM_WEBHOOK_SECRET (32+ characters) is required with a bot token")
+        if problems:
+            raise ValueError("Unsafe production configuration: " + "; ".join(problems))
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.is_production or self.cookie_secure
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

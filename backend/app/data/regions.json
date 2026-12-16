@@ -1,0 +1,114 @@
+[
+  {
+    "id": "tashkent-city",
+    "names": {
+      "en": "Tashkent City",
+      "uz": "Toshkent shahri",
+      "ru": "Город Ташкент"
+    }
+  },
+  {
+    "id": "tashkent-region",
+    "names": {
+      "en": "Tashkent Region",
+      "uz": "Toshkent viloyati",
+      "ru": "Ташкентская область"
+    }
+  },
+  {
+    "id": "samarkand",
+    "names": {
+      "en": "Samarkand Region",
+      "uz": "Samarqand viloyati",
+      "ru": "Самаркандская область"
+    }
+  },
+  {
+    "id": "bukhara",
+    "names": {
+      "en": "Bukhara Region",
+      "uz": "Buxoro viloyati",
+      "ru": "Бухарская область"
+    }
+  },
+  {
+    "id": "khorezm",
+    "names": {
+      "en": "Khorezm Region",
+      "uz": "Xorazm viloyati",
+      "ru": "Хорезмская область"
+    }
+  },
+  {
+    "id": "fergana",
+    "names": {
+      "en": "Fergana Region",
+      "uz": "Fargʻona viloyati",
+      "ru": "Ферганская область"
+    }
+  },
+  {
+    "id": "andijan",
+    "names": {
+      "en": "Andijan Region",
+      "uz": "Andijon viloyati",
+      "ru": "Андижанская область"
+    }
+  },
+  {
+    "id": "namangan",
+    "names": {
+      "en": "Namangan Region",
+      "uz": "Namangan viloyati",
+      "ru": "Наманганская область"
+    }
+  },
+  {
+    "id": "kashkadarya",
+    "names": {
+      "en": "Kashkadarya Region",
+      "uz": "Qashqadaryo viloyati",
+      "ru": "Кашкадарьинская область"
+    }
+  },
+  {
+    "id": "surkhandarya",
+    "names": {
+      "en": "Surkhandarya Region",
+      "uz": "Surxondaryo viloyati",
+      "ru": "Сурхандарьинская область"
+    }
+  },
+  {
+    "id": "jizzakh",
+    "names": {
+      "en": "Jizzakh Region",
+      "uz": "Jizzax viloyati",
+      "ru": "Джизакская область"
+    }
+  },
+  {
+    "id": "syrdarya",
+    "names": {
+      "en": "Syrdarya Region",
+      "uz": "Sirdaryo viloyati",
+      "ru": "Сырдарьинская область"
+    }
+  },
+  {
+    "id": "navoi",
+    "names": {
+      "en": "Navoiy Region",
+      "uz": "Navoiy viloyati",
+      "ru": "Навоийская область"
+    }
+  },
+  {
+    "id": "karakalpakstan",
+    "names": {
+      "en": "Republic of Karakalpakstan",
+      "uz": "Qoraqalpogʻiston Respublikasi",
+      "ru": "Республика Каракалпакстан"
+    }
+  }
+]
