@@ -33,11 +33,17 @@ import {
   type PickupPoint,
   type Place,
   type TaxiStats,
+  can,
+  PLATFORM_WIDE_ROLES,
+  type AuditEntry,
+  type MyAccess,
+  type StaffMember,
+  type StaffRole,
 } from "@/lib/taxi";
 import type { TxKey } from "@/lib/taxi-i18n";
 
-type Section = "dashboard" | "drivers" | "bookings" | "payments" | "fares" | "pickups" | "complaints" | "stats" | "journeys" | "users" | "history" | "analytics";
-const SECTIONS: Section[] = ["dashboard", "drivers", "journeys", "bookings", "users", "history", "analytics", "payments", "fares", "pickups", "complaints", "stats"];
+type Section = "dashboard" | "drivers" | "bookings" | "payments" | "fares" | "pickups" | "complaints" | "stats" | "journeys" | "users" | "history" | "analytics" | "staff" | "audit";
+const SECTIONS: Section[] = ["dashboard", "drivers", "journeys", "bookings", "users", "history", "audit", "analytics", "payments", "fares", "pickups", "complaints", "stats", "staff"];
 const SECTION_ICON: Record<Section, IconName> = {
   dashboard: "grid",
   drivers: "taxi",
@@ -45,12 +51,35 @@ const SECTION_ICON: Record<Section, IconName> = {
   bookings: "ticket",
   users: "users",
   history: "clock",
+  audit: "clock",
   analytics: "chart",
   payments: "coin",
   fares: "tag",
   pickups: "pin",
   complaints: "chat",
   stats: "check",
+  staff: "users",
+};
+
+/**
+ * The permission each section needs. The menu hides what this person cannot use, but the server
+ * decides: every endpoint behind these screens checks the same permission again.
+ */
+const SECTION_PERMISSION: Record<Section, string> = {
+  dashboard: "analytics.view",
+  drivers: "drivers.view",
+  journeys: "journeys.view",
+  bookings: "bookings.view",
+  users: "users.view",
+  history: "history.view",
+  audit: "history.view",
+  analytics: "analytics.view",
+  payments: "payments.view",
+  fares: "fares.manage",
+  pickups: "pickups.manage",
+  complaints: "complaints.view",
+  stats: "analytics.view",
+  staff: "staff.manage",
 };
 
 /** TGO admin panel (docs/taxi-pilot-spec.md, section 12). */
@@ -68,26 +97,34 @@ export function TaxiAdmin() {
 }
 
 function AdminGate() {
-  const [me] = useMe();
-  if (me.status === "ready" && !me.me.user.is_admin) {
+  const [access, setAccess] = useState<MyAccess | null | "loading">("loading");
+  useEffect(() => {
+    adminApi
+      .myAccess()
+      .then(setAccess)
+      .catch(() => setAccess(null));
+  }, []);
+  if (access === "loading") return <p className={card}>…</p>;
+  if (!access || !access.role) {
     return (
       <p className={card}>
         <Tx k="adminOnly" />
       </p>
     );
   }
-  return <AdminPanel />;
+  return <AdminPanel access={access} />;
 }
 
-function AdminPanel() {
+function AdminPanel({ access }: { access: MyAccess }) {
   const { places } = useTaxiData();
-  const [section, setSection] = useState<Section>("dashboard");
+  const allowed = useMemo(() => SECTIONS.filter((x) => can(access, SECTION_PERMISSION[x])), [access]);
+  const [section, setSection] = useState<Section>(() => allowed[0] ?? "dashboard");
   return (
     <div className="grid gap-4 lg:grid-cols-[13rem_1fr] lg:items-start">
       {/* Sidebar (dark navy, like the mockup) on wide screens; a scrolling row on phones. */}
       <nav aria-label="Admin" className="min-w-0 rounded-3xl bg-[#0f1f44] p-2 text-white shadow-soft lg:sticky lg:top-4">
         <div role="tablist" aria-orientation="vertical" className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
-          {SECTIONS.map((s) => (
+          {allowed.map((s) => (
             <button
               key={s}
               role="tab"
@@ -102,7 +139,10 @@ function AdminPanel() {
         </div>
       </nav>
       <div className="min-w-0 space-y-4">
-      {section === "dashboard" && <Dashboard onOpen={setSection} />}
+      <WhoAmI access={access} />
+      {section === "dashboard" && <Dashboard onOpen={setSection} allowed={allowed} />}
+      {section === "staff" && <StaffSection places={places} />}
+      {section === "audit" && <AuditSection />}
       {section === "drivers" && <Drivers />}
       {section === "bookings" && <Bookings />}
       {section === "payments" && <Payments />}
@@ -122,10 +162,10 @@ interface Analytics {
   bookings_total: number;
   booking_conversion: number | null;
   active_drivers_30d: number;
-  passengers_registered: number;
+  passengers_registered: number | null; // null for staff limited to regions
 }
 
-function Dashboard({ onOpen }: { onOpen: (s: Section) => void }) {
+function Dashboard({ onOpen, allowed }: { onOpen: (s: Section) => void; allowed: Section[] }) {
   const lang = useLang();
   const [data, setData] = useState<Analytics | null>(null);
   const [recent, setRecent] = useState<Record<string, unknown>[] | null>(null);
@@ -136,12 +176,14 @@ function Dashboard({ onOpen }: { onOpen: (s: Section) => void }) {
   }, []);
   if (error) return <ErrorNote error={error} />;
   if (!data) return <div role="status" className="h-64 animate-pulse rounded-3xl bg-surface" />;
-  const cards: [TxKey, string, IconName, string, Section][] = [
-    ["d.users", String(data.passengers_registered), "users", "bg-blue/15 text-blue", "users"],
-    ["d.drivers", String(data.active_drivers_30d), "taxi", "bg-success/15 text-success", "drivers"],
-    ["d.bookings", String(data.bookings_total), "ticket", "bg-gold/20 text-[#9a5b00]", "bookings"],
-    ["d.success", data.booking_conversion === null ? "—" : `${Math.round(data.booking_conversion * 100)}%`, "check", "bg-success/15 text-success", "analytics"],
-  ];
+  const cards: [TxKey, string, IconName, string, Section][] = (
+    [
+      ["d.users", data.passengers_registered === null ? "—" : String(data.passengers_registered), "users", "bg-blue/15 text-blue", "users"],
+      ["d.drivers", String(data.active_drivers_30d), "taxi", "bg-success/15 text-success", "drivers"],
+      ["d.bookings", String(data.bookings_total), "ticket", "bg-gold/20 text-[#9a5b00]", "bookings"],
+      ["d.success", data.booking_conversion === null ? "—" : `${Math.round(data.booking_conversion * 100)}%`, "check", "bg-success/15 text-success", "analytics"],
+    ] as [TxKey, string, IconName, string, Section][]
+  ).filter(([, , , , target]) => allowed.includes(target));
   return (
     <section className="space-y-4" aria-label="Dashboard">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1014,6 +1056,276 @@ function Stats() {
           ))}
         </ul>
       </div>
+    </section>
+  );
+}
+
+// --- staff roles and the audit trail (backend: app/taxi/access.py) -------------------------------
+const ROLE_LABEL: Record<StaffRole, string> = {
+  super_admin: "Super administrator",
+  platform_admin: "Platform administrator",
+  regional_admin: "Regional administrator",
+  district_operator: "District operator",
+  verification_officer: "Driver verification officer",
+  support_agent: "Customer support agent",
+};
+
+/** A reminder, on every screen, of the role and area the server is applying to these records. */
+function WhoAmI({ access }: { access: MyAccess }) {
+  if (!access.role) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <Tx k="a.yourRole" />
+      <span className="font-semibold text-ink">{ROLE_LABEL[access.role]}</span>
+      <span aria-hidden>·</span>
+      {access.everywhere ? (
+        <Tx k="a.everywhere" />
+      ) : (
+        <span className="font-semibold text-ink">{access.scope.map(scopeLabel).join(", ")}</span>
+      )}
+    </p>
+  );
+}
+
+/** "region:Surxondaryo viloyati" and "place:district-surxondaryo-denov" read as plain names. */
+function scopeLabel(entry: string): string {
+  if (entry.startsWith("region:")) return entry.slice(7);
+  if (entry.startsWith("place:")) return entry.slice(6).replace(/^district-[^-]+-/, "").replace(/-/g, " ");
+  return entry;
+}
+
+function StaffSection({ places }: { places: Place[] }) {
+  const tx = useTx();
+  const formId = useId();
+  const [members, setMembers] = useState<StaffMember[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [role, setRole] = useState<StaffRole>("district_operator");
+  const [scope, setScope] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+
+  const regions = useMemo(() => [...new Set(places.map((p) => p.region))].sort(), [places]);
+  const platformWide = PLATFORM_WIDE_ROLES.includes(role);
+
+  const load = useCallback(() => {
+    adminApi.staff().then(setMembers).catch(setError);
+  }, []);
+  useEffect(load, [load]);
+
+  async function give(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await adminApi.grantRole({ phone: phone.trim(), role, scope: platformWide ? [] : scope, note: note.trim() || null });
+      setPhone("");
+      setNote("");
+      setScope([]);
+      load();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function take(id: string) {
+    setError(null);
+    try {
+      await adminApi.revokeRole(id);
+      load();
+    } catch (err) {
+      setError(err);
+    }
+  }
+
+  return (
+    <section className="space-y-4" aria-label={tx("a.staff")}>
+      <form className={`${card} space-y-3`} onSubmit={give}>
+        <h2 className="font-semibold">
+          <Tx k="a.grantRole" />
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className={label} htmlFor={`${formId}-phone`}>
+              <Tx k="a.rolePhone" />
+            </label>
+            <input
+              id={`${formId}-phone`}
+              className={input}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+998901234567"
+              inputMode="tel"
+              required
+            />
+          </div>
+          <div>
+            <label className={label} htmlFor={`${formId}-role`}>
+              <Tx k="a.role" />
+            </label>
+            <select
+              id={`${formId}-role`}
+              className={input}
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value as StaffRole);
+                setScope([]);
+              }}
+            >
+              {(Object.keys(ROLE_LABEL) as StaffRole[]).map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className={label}>
+            <Tx k="a.scope" />
+          </legend>
+          {platformWide ? (
+            <p className="text-sm text-muted">
+              <Tx k="a.rolePlatformWide" />
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted">
+                <Tx k="a.roleNeedsArea" />
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {scope.map((entry) => (
+                  <button
+                    key={entry}
+                    type="button"
+                    onClick={() => setScope(scope.filter((x) => x !== entry))}
+                    className="rounded-full bg-blue/15 px-3 py-1 text-sm font-semibold text-blue"
+                  >
+                    {scopeLabel(entry)} ✕
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <select
+                  className={input}
+                  value=""
+                  aria-label={tx("a.addRegion")}
+                  onChange={(e) => e.target.value && setScope([...new Set([...scope, `region:${e.target.value}`])])}
+                >
+                  <option value="">{tx("a.addRegion")}</option>
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className={input}
+                  value=""
+                  aria-label={tx("a.addDistrict")}
+                  onChange={(e) => e.target.value && setScope([...new Set([...scope, `place:${e.target.value}`])])}
+                >
+                  <option value="">{tx("a.addDistrict")}</option>
+                  {places.map((pl) => (
+                    <option key={pl.id} value={pl.id}>
+                      {pl.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+        </fieldset>
+
+        <div>
+          <label className={label} htmlFor={`${formId}-note`}>
+            <Tx k="a.roleNote" />
+          </label>
+          <input id={`${formId}-note`} className={input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} />
+        </div>
+        <ErrorNote error={error} />
+        <button type="submit" className={primary} disabled={busy || (!platformWide && scope.length === 0)}>
+          <Tx k="a.grantRole" />
+        </button>
+      </form>
+
+      {members === null ? (
+        <div role="status" className="h-32 animate-pulse rounded-3xl bg-surface" />
+      ) : members.length === 0 ? (
+        <p className={card}>
+          <Tx k="a.noStaff" />
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {members.map((member) => (
+            <li key={member.id} className={`${card} space-y-2`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-semibold">{member.phone ?? member.display_name ?? member.user_id}</span>
+                <span className="text-sm text-muted">{ROLE_LABEL[member.role]}</span>
+              </div>
+              <p className="text-sm">
+                <Tx k="a.scope" />:{" "}
+                {member.scope.length === 0 ? <Tx k="a.everywhere" /> : member.scope.map(scopeLabel).join(", ")}
+              </p>
+              <p className="text-xs text-muted">
+                <Tx k="a.rolePermissions" />: {member.permissions.join(", ")}
+              </p>
+              {member.note && <p className="text-xs text-muted">{member.note}</p>}
+              <button type="button" className={danger} onClick={() => take(member.id)}>
+                <Tx k="a.revokeRole" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AuditSection() {
+  const tx = useTx();
+  const lang = useLang();
+  const [rows, setRows] = useState<AuditEntry[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    adminApi.audit().then(setRows).catch(setError);
+  }, []);
+  if (error) return <ErrorNote error={error} />;
+  if (rows === null) return <div role="status" className="h-48 animate-pulse rounded-3xl bg-surface" />;
+  if (rows.length === 0)
+    return (
+      <p className={card}>
+        <Tx k="a.noAudit" />
+      </p>
+    );
+  return (
+    <section className="space-y-3" aria-label={tx("a.audit")}>
+      {rows.map((row) => (
+        <article key={row.id} className={`${card} space-y-1`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-semibold">{row.action}</span>
+            <time className="text-xs text-muted" dateTime={row.at}>
+              {tashkentDay(row.at, lang)} {tashkentTime(row.at)}
+            </time>
+          </div>
+          <p className="text-sm">
+            <Tx k="a.auditWho" />: {row.actor_phone ?? "—"}
+            {row.actor_role ? ` (${row.actor_role})` : ""}
+          </p>
+          <p className="text-sm text-muted">
+            <Tx k="a.auditWhat" />: {row.entity_type} {row.entity_id ?? ""}
+          </p>
+          {(row.old_value || row.new_value) && (
+            <p className="break-words text-xs text-muted">
+              <Tx k="a.auditChange" />: {JSON.stringify(row.old_value)} → {JSON.stringify(row.new_value)}
+            </p>
+          )}
+          {row.reason && <p className="text-xs text-muted">{row.reason}</p>}
+        </article>
+      ))}
     </section>
   );
 }

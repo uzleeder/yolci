@@ -20,6 +20,7 @@ from app.core.errors import NotFound, ValidationFailed
 from app.db import models as m
 from app.db import taxi_models as t
 from app.services.auth import Conflict, Forbidden
+from app.taxi.access import Role, Staff, check_scope_entries
 from app.taxi.geography import PLACES, check_route, region_key
 from app.taxi.payments import PaymentGateway
 from app.taxi.telegram import Outbox
@@ -1192,35 +1193,68 @@ class TaxiService:
     def log_document_view(self, admin: m.User, doc: t.DriverDocument) -> None:
         self._log("document", doc.id, doc.status, doc.status, admin, "viewed")
 
-    def stats(self) -> dict[str, object]:
+    def scope_trip_ids(self, staff: Staff):
+        """Ids of the trips inside the scope, as a subquery, or None when unrestricted."""
+        cond = self.trip_in_scope(staff)
+        return None if cond is None else select(t.Trip.id).where(cond).scalar_subquery()
+
+    def _scope_conditions(self, staff: Staff) -> dict[str, list]:
+        """WHERE fragments per table, so a scoped administrator's totals count only their own area."""
+        if staff.everywhere:
+            return {k: [] for k in ("driver", "trip", "request", "booking", "payment", "complaint", "rating")}
+        trip_ids = self.scope_trip_ids(staff)
+        places = list(staff.place_ids())
+        booking_ids = select(t.Booking.id).where(t.Booking.trip_id.in_(trip_ids)).scalar_subquery()
+        return {
+            "driver": [t.DriverProfile.service_region.in_(list(staff.regions))],
+            "trip": [t.Trip.id.in_(trip_ids)],
+            "request": [or_(t.RideRequest.origin_id.in_(places), t.RideRequest.destination_id.in_(places))],
+            "booking": [t.Booking.trip_id.in_(trip_ids)],
+            "payment": [t.Payment.booking_id.in_(booking_ids)],
+            "complaint": [t.Complaint.booking_id.in_(booking_ids)],
+            "rating": [t.Rating.booking_id.in_(booking_ids)],
+        }
+
+    def stats(self, staff: Staff | None = None) -> dict[str, object]:
+        """Counts for the admin dashboard, limited to what this administrator may see."""
+        staff = staff or Staff(role=Role.SUPER_ADMIN)
+        w = self._scope_conditions(staff)
+
         def count(model, *where) -> int:
             return int(self.db.scalar(select(func.count()).select_from(model).where(*where)) or 0)
 
         by_status = dict(
-            self.db.execute(select(t.Booking.status, func.count()).group_by(t.Booking.status)).all()
+            self.db.execute(
+                select(t.Booking.status, func.count()).where(*w["booking"]).group_by(t.Booking.status)
+            ).all()
         )
         paid = self.db.scalar(
             select(func.coalesce(func.sum(t.Payment.amount - t.Payment.refunded_amount), 0)).where(
-                t.Payment.status.in_(("paid", "partially_refunded"))
+                t.Payment.status.in_(("paid", "partially_refunded")), *w["payment"]
             )
         )
-        avg = self.db.scalar(select(func.avg(t.Rating.stars)))
+        avg = self.db.scalar(select(func.avg(t.Rating.stars)).where(*w["rating"]))
+        offers_q = select(func.count(func.distinct(t.Offer.request_id)))
+        if not staff.everywhere:
+            offers_q = offers_q.where(
+                t.Offer.request_id.in_(select(t.RideRequest.id).where(*w["request"]).scalar_subquery())
+            )
         return {
             "drivers": {
-                s: count(t.DriverProfile, t.DriverProfile.status == s)
+                s: count(t.DriverProfile, t.DriverProfile.status == s, *w["driver"])
                 for s in ("submitted", "approved", "rejected", "suspended")
             },
-            "trips_published": count(t.Trip, t.Trip.whole_car.is_(False)),
-            "requests": count(t.RideRequest),
-            "requests_with_offers": int(
-                self.db.scalar(select(func.count(func.distinct(t.Offer.request_id)))) or 0
-            ),
+            "trips_published": count(t.Trip, t.Trip.whole_car.is_(False), *w["trip"]),
+            "requests": count(t.RideRequest, *w["request"]),
+            "requests_with_offers": int(self.db.scalar(offers_q) or 0),
             "bookings": by_status,
             "paid_total": int(paid or 0),
-            "refund_needed": count(t.Booking, t.Booking.status_reason.like("%refund needed%")),
+            "refund_needed": count(t.Booking, t.Booking.status_reason.like("%refund needed%"), *w["booking"]),
             "average_rating": round(float(avg), 2) if avg is not None else None,
             "complaints_open": count(
-                t.Complaint, or_(t.Complaint.status == "open", t.Complaint.status == "in_review")
+                t.Complaint,
+                or_(t.Complaint.status == "open", t.Complaint.status == "in_review"),
+                *w["complaint"],
             ),
         }
 
@@ -1261,12 +1295,14 @@ class TaxiService:
         )
 
     # --- admin: journeys, people, history, analytics ---------------------------------------------------
-    def admin_trips(self, status: str | None, place: str | None) -> list[t.Trip]:
+    def admin_trips(self, status: str | None, place: str | None, staff: Staff | None = None) -> list[t.Trip]:
         q = select(t.Trip).where(t.Trip.whole_car.is_(False)).order_by(t.Trip.departs_at.desc()).limit(300)
         if status:
             q = q.where(t.Trip.status == status)
         if place:
             q = q.where(or_(t.Trip.origin_id == place, t.Trip.destination_id == place))
+        if staff is not None and (cond := self.trip_in_scope(staff)) is not None:
+            q = q.where(cond)
         return self._all(q)
 
     def suspend_listing(self, admin: m.User, trip_id: uuid.UUID, reason: str) -> t.Trip:
@@ -1277,12 +1313,21 @@ class TaxiService:
         self._notify(trip.driver.user, f"TGO eʼloningizni toʻxtatdi: {reason}.", kind="journey_suspended")
         return trip
 
-    def admin_users(self, q: str | None) -> list[m.User]:
+    def admin_users(self, q: str | None, staff: Staff | None = None) -> list[m.User]:
+        """People. A scoped administrator sees only those who met their area: a passenger with a
+        booking on one of its journeys, or a driver who serves one of its regions."""
         query = select(m.User).order_by(m.User.created_at.desc()).limit(100)
         if q:
             needle = f"%{q.strip()}%"
+            query = query.where(or_(m.User.phone.like(needle), m.User.display_name.ilike(needle)))
+        if staff is not None and not staff.everywhere:
+            trip_ids = self.scope_trip_ids(staff)
+            passengers = select(t.Booking.passenger_id).where(t.Booking.trip_id.in_(trip_ids))
+            drivers = select(t.DriverProfile.user_id).where(
+                t.DriverProfile.service_region.in_(list(staff.regions))
+            )
             query = query.where(
-                or_(m.User.phone.like(needle), m.User.display_name.ilike(needle))
+                or_(m.User.id.in_(passengers.scalar_subquery()), m.User.id.in_(drivers.scalar_subquery()))
             )
         return self._all(query)
 
@@ -1330,15 +1375,18 @@ class TaxiService:
             q = q.where(t.StatusLog.subject_id == subject_id)
         return self._all(q)
 
-    def analytics(self, days: int = 14) -> dict[str, object]:
-        """Real numbers from the database; a metric with no data is None (shown as unavailable)."""
+    def analytics(self, days: int = 14, staff: Staff | None = None) -> dict[str, object]:
+        """Real numbers from the database; a metric with no data is None (shown as unavailable).
+        A scoped administrator sees only journeys and bookings in their own area."""
+        staff = staff or Staff(role=Role.SUPER_ADMIN)
+        w = self._scope_conditions(staff)
         since = self.now - timedelta(days=days)
-        rows = self._all(select(t.Booking).where(t.Booking.created_at >= since))
+        rows = self._all(select(t.Booking).where(t.Booking.created_at >= since, *w["booking"]))
         daily: dict[str, int] = {}
         for b in rows:
             key = b.created_at.astimezone(self.tz).date().isoformat()
             daily[key] = daily.get(key, 0) + 1
-        all_bookings = self._all(select(t.Booking))
+        all_bookings = self._all(select(t.Booking).where(*w["booking"]))
         total = len(all_bookings)
         good = [b for b in all_bookings if b.status in ("confirmed", "completed")]
         cancelled = [b for b in all_bookings if b.status.startswith("cancelled")]
@@ -1347,7 +1395,7 @@ class TaxiService:
             per_passenger[b.passenger_id] = per_passenger.get(b.passenger_id, 0) + 1
         active_drivers = self.db.scalar(
             select(func.count(func.distinct(t.Trip.driver_id))).where(
-                t.Trip.created_at >= self.now - timedelta(days=30)
+                t.Trip.created_at >= self.now - timedelta(days=30), *w["trip"]
             )
         )
         return {
@@ -1370,18 +1418,25 @@ class TaxiService:
             else None,
             "active_drivers_30d": int(active_drivers or 0),
             "average_booking_value": round(sum(b.total for b in good) / len(good)) if good else None,
+            # Registration counts are platform-wide facts and are not shown to scoped staff,
+            # who have no business seeing how many people signed up outside their area.
             "passengers_registered": int(
                 self.db.scalar(select(func.count()).select_from(m.User).where(m.User.phone.is_not(None))) or 0
+            )
+            if staff.everywhere
+            else None,
+            "drivers_registered": int(
+                self.db.scalar(select(func.count()).select_from(t.DriverProfile).where(*w["driver"])) or 0
             ),
-            "drivers_registered": int(self.db.scalar(select(func.count()).select_from(t.DriverProfile)) or 0),
             "journeys_active": int(
                 self.db.scalar(
                     select(func.count())
                     .select_from(t.Trip)
-                    .where(t.Trip.status.in_(("published", "full", "in_progress")))
+                    .where(t.Trip.status.in_(("published", "full", "in_progress")), *w["trip"])
                 )
                 or 0
             ),
+            "scope": list(staff.scope) or None,
         }
 
     # --- vehicles, cash payments, earnings ---------------------------------------------------------
@@ -1455,3 +1510,209 @@ class TaxiService:
             "paid_bookings": len(paid_ids),
             "unpaid_bookings": len(done) - len(paid_ids),
         }
+
+    # --- staff roles, scope and the audit log (app/taxi/access.py) ---------------------------
+    def staff_of(self, user: m.User) -> Staff:
+        """The live role of a signed-in person, or ``Staff.nobody()``.
+
+        The phone numbers in ``TGO_TAXI_ADMIN_PHONES`` are super admins by configuration (that is
+        how the owner gets in before any grant exists); everyone else needs a grant row.
+        """
+        grant = self.db.scalars(
+            select(t.StaffRole)
+            .where(t.StaffRole.user_id == user.id, t.StaffRole.revoked_at.is_(None))
+            .order_by(t.StaffRole.granted_at.desc())
+            .limit(1)
+        ).first()
+        if grant is not None:
+            return Staff(role=Role(grant.role), scope=tuple(grant.scope or ()))
+        if user.is_admin:
+            return Staff(role=Role.SUPER_ADMIN)
+        return Staff.nobody()
+
+    def audit(
+        self,
+        actor: m.User | None,
+        staff: Staff | None,
+        action: str,
+        entity_type: str,
+        entity_id: object | None = None,
+        *,
+        old: dict | None = None,
+        new: dict | None = None,
+        reason: str | None = None,
+    ) -> None:
+        """Record an administrative action. Never pass document bytes, codes or tokens."""
+        self.db.add(
+            t.AuditLog(
+                actor_id=actor.id if actor else None,
+                actor_role=(staff.role.value if staff and staff.role else None),
+                action=action[:40],
+                entity_type=entity_type[:24],
+                entity_id=None if entity_id is None else str(entity_id)[:40],
+                old_value=old,
+                new_value=new,
+                reason=(reason or None) and reason[:280],
+                at=self.now,
+            )
+        )
+
+    def audit_entries(
+        self,
+        actor: m.User,
+        staff: Staff,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        limit: int = 200,
+    ) -> list[t.AuditLog]:
+        """The audit trail. Staff limited to regions see only their own actions, because an entry
+        names a person and an entity they may have no business knowing about."""
+        q = select(t.AuditLog).order_by(t.AuditLog.at.desc(), t.AuditLog.id.desc()).limit(limit)
+        if entity_type:
+            q = q.where(t.AuditLog.entity_type == entity_type)
+        if entity_id:
+            q = q.where(t.AuditLog.entity_id == entity_id)
+        if not staff.everywhere:
+            q = q.where(t.AuditLog.actor_id == actor.id)
+        return self._all(q)
+
+    # --- scope filters --------------------------------------------------------------------
+    def trip_in_scope(self, staff: Staff):
+        """A WHERE condition putting ``t.Trip`` inside the scope, or None when unrestricted."""
+        if staff.everywhere:
+            return None
+        ids = list(staff.place_ids())
+        return or_(t.Trip.origin_id.in_(ids), t.Trip.destination_id.in_(ids))
+
+    def scoped_trips(self, staff: Staff):
+        q = select(t.Trip)
+        cond = self.trip_in_scope(staff)
+        return q if cond is None else q.where(cond)
+
+    def scoped_bookings(self, staff: Staff):
+        q = select(t.Booking)
+        cond = self.trip_in_scope(staff)
+        return q if cond is None else q.join(t.Trip, t.Booking.trip_id == t.Trip.id).where(cond)
+
+    def scoped_payments(self, staff: Staff):
+        q = select(t.Payment)
+        cond = self.trip_in_scope(staff)
+        if cond is None:
+            return q
+        return (
+            q.join(t.Booking, t.Payment.booking_id == t.Booking.id)
+            .join(t.Trip, t.Booking.trip_id == t.Trip.id)
+            .where(cond)
+        )
+
+    def scoped_complaints(self, staff: Staff):
+        q = select(t.Complaint)
+        cond = self.trip_in_scope(staff)
+        if cond is None:
+            return q
+        return (
+            q.join(t.Booking, t.Complaint.booking_id == t.Booking.id)
+            .join(t.Trip, t.Booking.trip_id == t.Trip.id)
+            .where(cond)
+        )
+
+    def sees_driver(self, staff: Staff, driver: t.DriverProfile) -> bool:
+        """A driver who has not said which region they serve is visible platform-wide only; this
+        fails closed, so a district operator never sees an application they cannot place."""
+        return staff.everywhere or staff.allows_region(driver.service_region)
+
+    def sees_trip(self, staff: Staff, trip: t.Trip) -> bool:
+        return staff.allows_route(trip.origin_id, trip.destination_id)
+
+    def sees_booking(self, staff: Staff, booking: t.Booking) -> bool:
+        trip = booking.trip or self.db.get(t.Trip, booking.trip_id)
+        return trip is not None and self.sees_trip(staff, trip)
+
+    def sees_corridor_end(self, staff: Staff, value: str) -> bool:
+        """A fare-rule end: either ``region:<name>`` or a ``Location.id``."""
+        if staff.everywhere:
+            return True
+        if value.startswith("region:"):
+            return value[7:] in staff.whole_regions
+        return staff.allows_place(value)
+
+    # --- role management (super admin only; the permission is checked in the route) ---------
+    def staff_members(self) -> list[t.StaffRole]:
+        return self._all(
+            select(t.StaffRole)
+            .where(t.StaffRole.revoked_at.is_(None))
+            .order_by(t.StaffRole.granted_at.desc())
+            .limit(200)
+        )
+
+    def grant_role(
+        self, actor: m.User, staff: Staff, phone: str, role: str, scope: list[str], note: str | None
+    ) -> t.StaffRole:
+        try:
+            wanted = Role(role)
+        except ValueError:
+            raise ValidationFailed(
+                "Unknown role.",
+                details=[{"field": "role", "message": f"Choose one of: {', '.join(r.value for r in Role)}."}],
+            ) from None
+        cleaned = check_scope_entries(wanted, scope)
+        user = self.db.scalars(select(m.User).where(m.User.phone == phone)).first()
+        if user is None:
+            raise NotFound("Nobody has signed in with that phone number yet.")
+
+        previous = self.db.scalars(
+            select(t.StaffRole).where(t.StaffRole.user_id == user.id, t.StaffRole.revoked_at.is_(None))
+        ).all()
+        old = {"role": previous[0].role, "scope": list(previous[0].scope or ())} if previous else None
+        for row in previous:  # at most one grant is live per person
+            row.revoked_at, row.revoked_by = self.now, actor.id
+
+        grant = t.StaffRole(
+            user_id=user.id,
+            role=wanted.value,
+            scope=cleaned,
+            granted_by=actor.id,
+            granted_at=self.now,
+            note=(note or None) and note[:280],
+        )
+        self.db.add(grant)
+        self.db.flush()
+        self.audit(
+            actor,
+            staff,
+            "staff.grant",
+            "staff",
+            user.id,
+            old=old,
+            new={"role": wanted.value, "scope": cleaned},
+            reason=note,
+        )
+        self._notify(
+            user,
+            f"Sizga TGO boshqaruv roli berildi: {wanted.value}.",
+            kind="role_granted",
+        )
+        return grant
+
+    def revoke_role(self, actor: m.User, staff: Staff, grant_id: uuid.UUID, reason: str | None) -> None:
+        grant = self.db.get(t.StaffRole, grant_id)
+        if grant is None or grant.revoked_at is not None:
+            raise NotFound("Role grant not found.")
+        if grant.user_id == actor.id:
+            raise ValidationFailed(
+                "You cannot take away your own role.",
+                details=[{"field": "grant_id", "message": "Ask another super admin."}],
+            )
+        grant.revoked_at, grant.revoked_by = self.now, actor.id
+        self.audit(
+            actor,
+            staff,
+            "staff.revoke",
+            "staff",
+            grant.user_id,
+            old={"role": grant.role, "scope": list(grant.scope or ())},
+            new=None,
+            reason=reason,
+        )
+        user = self.db.get(m.User, grant.user_id)
+        self._notify(user, "TGO boshqaruv rolingiz bekor qilindi.", kind="role_revoked")

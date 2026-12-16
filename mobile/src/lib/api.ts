@@ -2,13 +2,13 @@
  * HTTP client for the TGO API (FastAPI, TGO/backend). The app signs in with a session token sent as
  * `Authorization: Bearer …` (no cookies, so no CSRF token is needed).
  *
- * EXPO_PUBLIC_API_URL: the backend's address. Local development defaults to http://localhost:8100
- * (web preview and iOS simulator); an Android emulator uses http://10.0.2.2:8100 and a real phone
+ * EXPO_PUBLIC_API_URL: the backend's address. Local development defaults to http://localhost:8000
+ * (web preview and iOS simulator); an Android emulator uses http://10.0.2.2:8000 and a real phone
  * your computer's network address or the deployed site.
  */
 import { getItem, setItem } from "./storage";
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8100").replace(/\/$/, "");
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 const TOKEN_KEY = "tgo.session";
 
 export class ApiError extends Error {

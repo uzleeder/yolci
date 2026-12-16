@@ -104,5 +104,6 @@ def test_health_reports_the_database(client):
 
 
 def test_production_refuses_development_settings():
+    # _env_file=None so a developer's own backend/.env cannot change what is being checked.
     with pytest.raises(ValueError, match="development password"):
-        Settings(environment="production", cors_origins=["https://admin.tgo.uz"])
+        Settings(_env_file=None, environment="production", cors_origins=["https://admin.tgo.uz"])

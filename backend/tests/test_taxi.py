@@ -8,14 +8,9 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 
-from app.text.uz import uz_out
-from tests.conftest import NOW, csrf_headers
+from tests.conftest import ADMIN_PHONE, API, NOW, SECRET, csrf_headers
 
-API = "/api/v1/taxi"
-SECRET = "w" * 40
-ADMIN_PHONE = "+998900000001"
 SARIOSIYO = "district-surxondaryo-sariosiyo"
 DENOV = "district-surxondaryo-denov"
 TERMIZ = "termez"
@@ -33,40 +28,6 @@ def png(width: int = 40, height: int = 40) -> bytes:
     return (
         b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
     )
-
-
-class Recorder:
-    def __init__(self) -> None:
-        self.sent = []
-
-    async def send(self, message) -> str:
-        self.sent.append(message)
-        return "sent"
-
-    def to(self, chat_id: int) -> list[str]:
-        return [m.text for m in self.sent if m.chat_id == chat_id]
-
-    def heard(self, chat_id: int, phrase: str) -> bool:
-        return any(uz_out(phrase) in m for m in self.to(chat_id))
-
-
-@pytest.fixture
-def taxi(app_factory, settings, clock):
-    def build(**overrides):
-        s = settings.model_copy(
-            update={
-                "telegram_bot_token": SecretStr("123:test"),
-                "telegram_bot_username": "uz_tg_name_bot",
-                "telegram_webhook_secret": SecretStr(SECRET),
-                "taxi_admin_phones": [ADMIN_PHONE],
-                **overrides,
-            }
-        )
-        app = app_factory(settings=s)
-        app.state.taxi_sender = Recorder()
-        return app
-
-    return build
 
 
 def hook(app, tg_id: int, *, text: str | None = None, contact: dict | None = None, secret: str = SECRET):

@@ -32,6 +32,19 @@ export const TX = {
     "Ваш номер телефона подтверждается нашим Telegram-ботом. Водитель или пассажир увидит его только после подтверждения брони.",
   ),
   signInButton: t("Open the Telegram bot", "Telegram botni ochish", "Открыть Telegram-бота"),
+  orContinueWith: t("or continue with", "yoki davom eting", "или продолжить через"),
+  continueTelegram: t("Telegram", "Telegram", "Telegram"),
+  telegramWaiting: t(
+    "Telegram is open. Press Start, then share your number; this screen continues by itself.",
+    "Telegram ochildi. Start'ni bosing va raqamingizni yuboring; bu ekran oʻzi davom etadi.",
+    "Telegram открыт. Нажмите «Старт» и отправьте свой номер; экран продолжит сам.",
+  ),
+  telegramExpired: t(
+    "The sign-in link expired. Try again.",
+    "Kirish havolasi muddati tugadi. Qaytadan urinib koʻring.",
+    "Ссылка для входа истекла. Попробуйте снова.",
+  ),
+  telegramCancel: t("Cancel", "Bekor qilish", "Отмена"),
   signInSteps: t(
     "In the bot press Start, then “Send my phone number”. Then come back here.",
     "Botda Start, soʻng “Telefon raqamimni yuborish” tugmasini bosing. Keyin shu sahifaga qayting.",

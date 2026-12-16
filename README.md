@@ -24,13 +24,14 @@ npm --prefix mobile install
 node scripts/dev.mjs
 ```
 
-The API runs on http://localhost:8100, the admin website on http://localhost:3100 and the app in
-the browser on http://localhost:8081 (a phone-sized frame on wide screens). In development, sign-in
+The API runs on http://localhost:8000, the admin website on http://localhost:3100 and the app in
+the browser on http://localhost:8001 (a phone-sized frame on wide screens). In development, sign-in
 codes are written to the `[api]` log instead of being sent by SMS. Details: [docs/setup.md](docs/setup.md).
 
 ## Documents
 
-* [docs/tgo.md](docs/tgo.md): architecture and honest status (what works, what is not built).
+* [docs/tgo.md](docs/tgo.md): architecture and honest status (what works, what is not built),
+  including staff roles, their regions and the audit log.
 * [docs/setup.md](docs/setup.md): development setup, settings and tests.
 * [docs/deployment.md](docs/deployment.md): production deployment.
 * [docs/tgo-pilot-operations.md](docs/tgo-pilot-operations.md): pilot operations checklist.

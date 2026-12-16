@@ -16,7 +16,12 @@ TGO admin (web/, Next.js) ── cookies + CSRF ┘        ├─ SMS: Eskiz.uz 
 ```
 
 * Accounts are phone numbers verified by a 6-digit SMS code. There are no passwords and no email.
-  Admins are the phone numbers in `TGO_TAXI_ADMIN_PHONES`.
+  Where the Telegram bot is configured, the app's sign-in screen also offers Telegram, which
+  confirms the number through the bot. There is no Google sign-in and no button for one.
+* Staff roles live in `taxi_staff_roles` and are described in `backend/app/taxi/access.py`:
+  six roles, each with a set of permissions, and each (except the two platform-wide ones) limited
+  to regions or districts. The phone numbers in `TGO_TAXI_ADMIN_PHONES` are super admins by
+  configuration, so the owner can always get in before any role has been granted.
 * The admin website proxies `/api/*` to the API, so its cookies stay on one site.
 * Explore (the 14-region guide with its pictures in `backend/media/guide/`) and T-AI are sections of
   the app; `TGO_TAXI_APP_FEATURES` switches them on or off.
@@ -46,6 +51,14 @@ TGO admin (web/, Next.js) ── cookies + CSRF ┘        ├─ SMS: Eskiz.uz 
     switches, pickup points, complaints, statistics.
 11. Account: name, sign out, delete the account.
 12. T-AI trip assistant and the Explore guide.
+13. Staff roles and regional scope: every admin endpoint asks for a named permission, and the
+    records it returns are filtered to the staff member's own regions. A district operator does
+    not see another district's journeys, bookings, people, pickup points or totals, and cannot
+    reach them by guessing an id (out of scope reads as "not found"). Only a super admin may give
+    or take away a role, and nobody may remove their own.
+14. Audit log (`taxi_audit_log`): who changed which record, from what, to what and why, for driver
+    and car decisions, journey suspensions, blocks, refunds, fares, pickup points, role changes
+    and every view of a driver's document. Staff limited to regions see only their own entries.
 
 **Built, checked in the browser, not yet on real phones:** the app's screens (onboarding, sign-in
 with code boxes, Home, place picker, results with filters, journey details, seat selection, booking
@@ -61,6 +74,17 @@ T-AI). Android and iOS builds need an Expo account (EAS) and the store accounts.
 | Map with pins | Works with `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (Google Maps Static API). |
 | Live driver location, route line, arrival times | Google Directions/Routes and live location from drivers' phones, plus a long-running server. |
 | Push notifications | Expo push plus Firebase/APNs credentials. |
+
+### Known limitation: a region has two names
+
+The place catalogue (`backend/app/data/`) names each region twice: the fourteen hand-written cities
+use English names (`Surkhandarya Region`, `Samarkand Region`) and the generated districts use Uzbek
+ones (`Surxondaryo viloyati`, `Samarqand viloyati`). `TGO_TAXI_HOME_REGIONS` already lists both for
+Surxondaryo. The same applies to a role's scope: `region:Surxondaryo viloyati` covers the districts
+but not the city of Termez, which the catalogue files under `Surkhandarya Region`. Until the
+catalogue uses one name per region, give a regional administrator both names, or scope them with
+`place:` entries, which are unambiguous. Deciding the canonical names affects existing fare rules
+and `TGO_TAXI_HOME_REGIONS`, so it is left to the project owner.
 
 ## 3. Settings
 

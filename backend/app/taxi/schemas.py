@@ -599,3 +599,64 @@ class EarningsOut(BaseModel):
     net: int = Field(description="The drivers' fares.")
     paid_bookings: int = Field(description="Completed bookings with a recorded payment.")
     unpaid_bookings: int
+
+
+# --- staff roles and the audit trail (app/taxi/access.py) ---------------------------------
+StaffRoleName = Literal[
+    "super_admin",
+    "platform_admin",
+    "regional_admin",
+    "district_operator",
+    "verification_officer",
+    "support_agent",
+]
+
+
+class StaffGrantIn(_Text):
+    phone: str = Field(
+        max_length=20, description="E.164, e.g. +998901234567. The person must have signed in once."
+    )
+    role: StaffRoleName
+    scope: list[str] = Field(
+        default_factory=list,
+        max_length=50,
+        description="'region:<name>' or 'place:<location id>'. Empty only for the platform-wide roles.",
+    )
+    note: str | None = Field(default=None, max_length=280)
+
+
+class StaffMemberOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    phone: str | None
+    display_name: str | None
+    role: StaffRoleName
+    scope: list[str]
+    permissions: list[str]
+    granted_by_phone: str | None
+    granted_at: datetime
+    note: str | None
+
+
+class MyAccessOut(BaseModel):
+    """What the signed-in staff member may do. The admin website uses it to build its menu; the
+    server checks every request regardless."""
+
+    role: StaffRoleName | None
+    scope: list[str]
+    everywhere: bool
+    permissions: list[str]
+    regions: list[str]
+
+
+class AuditEntryOut(BaseModel):
+    id: int
+    actor_phone: str | None
+    actor_role: str | None
+    action: str
+    entity_type: str
+    entity_id: str | None
+    old_value: dict | None
+    new_value: dict | None
+    reason: str | None
+    at: datetime

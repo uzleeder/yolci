@@ -22,14 +22,19 @@ Status: engineering verification in progress; not a launch approval or deploymen
 - [ ] Test driver document submission, approval, publishing, drafts and notifications.
 - [ ] Test two passengers competing for the final seat.
 - [ ] Verify anonymous and non-admin users cannot access admin records or documents.
+- [ ] Give each operator the narrowest role and area that lets them work (admin → Staff), and
+      check that a district operator cannot see another district's journeys, people or totals.
+- [ ] Confirm the audit log records driver decisions, refunds, blocks, role changes and document
+      views, with the reason given.
 - [ ] Review journeys, people, history and analytics in the admin website (`/admin`) on desktop and mobile.
 - [ ] Verify all displayed counts come from database records; no sample metrics in production.
 - [ ] Check application health, logs, failure alerts and a support contact.
 
 ## During the invited pilot
 
-Assign a named operator per shift. Review pending driver applications, unanswered bookings,
-complaints and payment/refund discrepancies. Record incidents without copying SMS codes,
+Assign a named operator per shift, each with their own account and role rather than a shared one;
+the audit log is only useful if an action points at a person. Review pending driver applications,
+unanswered bookings, complaints and payment/refund discrepancies. Record incidents without copying SMS codes,
 session tokens or document images into support logs. Measure booking completion, API errors,
 SMS delivery failures and response times before setting wider-release targets.
 

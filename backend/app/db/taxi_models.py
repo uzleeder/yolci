@@ -419,3 +419,64 @@ class OtpCode(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
     used_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class StaffRole(TimestampMixin, Base):
+    """One person's staff role and the regions it covers (app/taxi/access.py).
+
+    A person has at most one live grant: ``revoked_at`` is set instead of deleting the row, so the
+    history of who could do what, and who said so, stays readable. The phone numbers in
+    ``TGO_TAXI_ADMIN_PHONES`` need no row; they are super admins by configuration.
+    """
+
+    __tablename__ = "taxi_staff_roles"
+    __table_args__ = (
+        CheckConstraint(
+            "role in ('super_admin','platform_admin','regional_admin','district_operator',"
+            "'verification_officer','support_agent')",
+            name="ck_staff_role",
+        ),
+        Index("ix_staff_role_user", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(24))
+    # Scope entries: "region:<name>" or "place:<location id>". Empty = the whole platform, which
+    # access.check_scope_entries allows only for super_admin and platform_admin.
+    scope: Mapped[list[str]] = mapped_column(JSONType, default=list)
+    granted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    granted_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    revoked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    note: Mapped[str | None] = mapped_column(String(280))
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+
+
+class AuditLog(Base):
+    """What a staff member did, beyond the status changes in ``taxi_status_log``.
+
+    ``taxi_status_log`` answers "how did this booking reach this status". This table answers
+    "who changed this record, from what, to what, and why" for administrative actions such as
+    editing a fare rule, refunding a payment or granting a role (specification section 17).
+    Values are stored as JSON of the fields that actually changed; never document images,
+    sign-in codes or session tokens.
+    """
+
+    __tablename__ = "taxi_audit_log"
+    __table_args__ = (
+        Index("ix_audit_entity", "entity_type", "entity_id"),
+        Index("ix_audit_actor_at", "actor_id", "at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    actor_role: Mapped[str | None] = mapped_column(String(24))  # the role used, as it was then
+    action: Mapped[str] = mapped_column(String(40))  # e.g. "payment.refund", "staff.grant"
+    entity_type: Mapped[str] = mapped_column(String(24))
+    entity_id: Mapped[str | None] = mapped_column(String(40))
+    old_value: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
+    new_value: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
+    reason: Mapped[str | None] = mapped_column(String(280))
+    at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

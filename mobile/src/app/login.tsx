@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { Button, Card, ErrorText, Field, Icon, Screen, Segmented, Small, Wordmark } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
@@ -11,6 +11,11 @@ import { color, font, radius, space, touch } from "@/theme";
 /**
  * Login and registration with the phone number and a one-time SMS code. Registration asks for the
  * name first; both end in the same verification. Recovery is the same: a code to the number.
+ *
+ * Telegram is offered as a second way in, and only when the server says the bot is configured
+ * (`config.telegram_login`): it opens the TGO bot, which confirms the number, while this screen
+ * asks the API until the sign-in completes. There is no Google button: TGO has no Google sign-in,
+ * and a button that cannot sign anybody in does not belong on this screen.
  */
 export default function Login() {
   const { t, config, signIn, refreshMe } = useApp();
@@ -22,6 +27,9 @@ export default function Login() {
   const [wait, setWait] = useState(0);
   const send = useAction();
   const verify = useAction();
+  const telegram = useAction();
+  const [tgCode, setTgCode] = useState<string | null>(null);
+  const [tgExpired, setTgExpired] = useState(false);
   const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -31,6 +39,49 @@ export default function Login() {
   }, [wait]);
 
   const pretty = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(" ");
+
+  const finish = useCallback(
+    async (token: string, who: { display_name: string | null }) => {
+      await signIn(token);
+      router.replace(who.display_name ? "/(tabs)" : "/name");
+    },
+    [signIn],
+  );
+
+  /** While a Telegram sign-in is open, ask the API every two seconds whether it completed. */
+  useEffect(() => {
+    if (!tgCode) return;
+    let stop = false;
+    const timer = setInterval(async () => {
+      try {
+        const r = await taxi.telegramFinish(tgCode);
+        if (stop) return;
+        if ("token" in r) {
+          clearInterval(timer);
+          setTgCode(null);
+          await finish(r.token, r.user);
+        }
+      } catch {
+        // 410 Gone: the code ran out. Anything else is a hiccup worth one more try.
+        if (stop) return;
+        clearInterval(timer);
+        setTgCode(null);
+        setTgExpired(true);
+      }
+    }, 2000);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [tgCode, finish]);
+
+  async function startTelegram() {
+    setTgExpired(false);
+    const r = await telegram.run(() => taxi.telegramStart());
+    if (!r) return;
+    setTgCode(r.code);
+    await Linking.openURL(r.bot_url).catch(() => undefined);
+  }
 
   async function requestCode() {
     const r = await send.run(() => taxi.smsSend(`+998${digits}`));
@@ -50,8 +101,10 @@ export default function Login() {
     if (!r.user.display_name && name.trim().length >= 2) {
       await taxi.setName(name.trim()).catch(() => undefined);
       await refreshMe();
+      router.replace("/(tabs)");
+      return;
     }
-    router.replace(r.user.display_name || name.trim().length >= 2 ? "/(tabs)" : "/name");
+    router.replace(r.user.display_name ? "/(tabs)" : "/name");
   }
 
   const header = (
@@ -69,6 +122,41 @@ export default function Login() {
     </View>
   );
 
+  const otherWays = config?.telegram_login ? (
+    <>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <View style={{ flex: 1, height: 1, backgroundColor: color.line }} />
+        <Small>{t("orContinueWith")}</Small>
+        <View style={{ flex: 1, height: 1, backgroundColor: color.line }} />
+      </View>
+      <Button
+        kind="secondary"
+        label={t("continueTelegram")}
+        icon="paper-plane"
+        busy={telegram.busy || tgCode !== null}
+        onPress={startTelegram}
+      />
+      {tgCode !== null && (
+        <>
+          <Small style={{ textAlign: "center" }}>{t("telegramWaiting")}</Small>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setTgCode(null)}
+            style={{ alignItems: "center", minHeight: touch, justifyContent: "center" }}
+          >
+            <Text style={{ color: color.primary, fontWeight: "700" }}>{t("telegramCancel")}</Text>
+          </Pressable>
+        </>
+      )}
+      {tgExpired && (
+        <Text style={{ color: color.error, fontWeight: "600", textAlign: "center" }} accessibilityRole="alert">
+          {t("telegramExpired")}
+        </Text>
+      )}
+      <ErrorText error={telegram.error} />
+    </>
+  ) : null;
+
   if (config && !config.sms_login) {
     return (
       <Screen>
@@ -77,6 +165,7 @@ export default function Login() {
           <Icon name="time-outline" size={32} />
           <Text style={font.body}>{t("smsOff")}</Text>
         </Card>
+        {otherWays}
       </Screen>
     );
   }
@@ -155,6 +244,7 @@ export default function Login() {
           onPress={requestCode}
         />
       </Card>
+      {otherWays}
       <Small style={{ textAlign: "center" }}>{t("terms")}</Small>
       <Small style={{ textAlign: "center" }}>{t("privacy")}</Small>
     </Screen>

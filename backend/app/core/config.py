@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     # JSON list, e.g. TGO_CORS_ORIGINS='["https://admin.tgo.uz"]'. The phone app sends no Origin.
     cors_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3100", "http://localhost:8081"]
+        default_factory=lambda: ["http://localhost:3100", "http://localhost:8001"]
     )
     market_timezone: str = "Asia/Tashkent"
 

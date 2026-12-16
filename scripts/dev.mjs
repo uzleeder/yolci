@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Runs TGO locally from one command: the API (port 8100), the admin website (port 3100) and the
- * phone app in the browser (Expo web, port 8081). Output is prefixed [api] / [web] / [app];
+ * Runs TGO locally from one command: the API (port 8000), the admin website (port 3100) and the
+ * phone app in the browser (Expo web, port 8001). Output is prefixed [api] / [web] / [app];
  * Ctrl+C stops all three, and if one exits the others are stopped too.
  *
  *   node scripts/dev.mjs           # everything
@@ -55,9 +55,9 @@ if (migrate.status !== 0) {
 }
 
 const procs = [
-  ["api", python, ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8100", "--reload", "--reload-dir", "app"], join(root, "backend")],
+  ["api", python, ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--reload", "--reload-dir", "app"], join(root, "backend")],
   ["web", process.execPath, [next, "dev", "--port", "3100"], join(root, "web")],
-  ...(withApp ? [["app", process.execPath, [expo, "start", "--web", "--port", "8081"], join(root, "mobile")]] : []),
+  ...(withApp ? [["app", process.execPath, [expo, "start", "--web", "--port", "8001"], join(root, "mobile")]] : []),
 ].map(([name, cmd, args, cwd]) => {
   const child = spawn(cmd, args, { cwd, env: { ...env, BROWSER: "none" } });
   const pipe = (stream, out) => {
@@ -92,4 +92,4 @@ function shutdown(code) {
 }
 for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => shutdown(0));
 
-console.log(`TGO (development): API http://localhost:8100 · admin http://localhost:3100${withApp ? " · app http://localhost:8081" : ""}`);
+console.log(`TGO (development): API http://localhost:8000 · admin http://localhost:3100${withApp ? " · app http://localhost:8001" : ""}`);

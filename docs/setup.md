@@ -16,7 +16,7 @@ npm --prefix mobile install
 ## Run
 
 ```
-node scripts/dev.mjs            # API :8100, admin website :3100, app in the browser :8081
+node scripts/dev.mjs            # API :8000, admin website :3100, app in the browser :8001
 node scripts/dev.mjs --no-app   # API and admin website only
 ```
 
@@ -34,7 +34,7 @@ PowerShell: `$env:TGO_TAXI_ADMIN_PHONES='["+998901234567"]'; node scripts/dev.mj
 
 `cd mobile && npx expo start`, then scan the QR code with Expo Go. Create `mobile/.env` (git-ignored)
 from `mobile/.env.example` and set `EXPO_PUBLIC_API_URL` to your computer's network address, e.g.
-`http://192.168.1.20:8100` (Android emulator: `http://10.0.2.2:8100`). Add
+`http://192.168.1.20:8000` (Android emulator: `http://10.0.2.2:8000`). Add
 `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` for the map on journey details.
 
 ## Settings
@@ -54,9 +54,28 @@ Backend: environment variables or `backend/.env` (see `backend/.env.example`). T
 | `TGO_TELEGRAM_BOT_TOKEN`, `TGO_TELEGRAM_BOT_USERNAME`, `TGO_TELEGRAM_WEBHOOK_SECRET` | Optional Telegram notifications |
 | `TGO_CORS_ORIGINS` | Browser origins allowed to call the API |
 
-Admin website: `API_INTERNAL_URL` (default `http://127.0.0.1:8100`).
+Admin website: `API_INTERNAL_URL` (default `http://127.0.0.1:8000`).
 App: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`, `EXPO_PUBLIC_UZ_ALPHABET=1995`
 (current Uzbek letters instead of the 2027 alphabet).
+
+## Staff roles
+
+`TGO_TAXI_ADMIN_PHONES` makes those numbers super admins; everyone else gets a role in the admin
+website under **Staff**. The roles and what each may do are in `backend/app/taxi/access.py`:
+
+| Role | For | Area |
+|---|---|---|
+| `super_admin` | The owner. The only role that may give or take away roles. | whole platform |
+| `platform_admin` | Everything except handing out roles. | whole platform |
+| `regional_admin` | A region: drivers, journeys, bookings, complaints, fares, pickup points. | required |
+| `district_operator` | A district: watches journeys, bookings and pickup points. No approvals, no money. | required |
+| `verification_officer` | Checks driver and car documents. Nothing else. | required |
+| `support_agent` | Bookings, complaints and people. Never documents, never money. | required |
+
+An area is a list of `region:<name>` or `place:<location id>` entries; the person is given at
+least one unless the role is platform-wide. The server checks the permission and the area on every
+request, so the website's menu is a convenience, not the boundary. Role changes, document views
+and administrative decisions are written to the audit log (admin → **Audit log**).
 
 ## Checks
 

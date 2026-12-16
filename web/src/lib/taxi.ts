@@ -384,4 +384,62 @@ export const adminApi = {
     post<AdminDriver>(`/admin/vehicles/${id}/review`, { decision, reason }),
   history: () => clientApi<Record<string, unknown>[]>(`${ADMIN}/history`),
   analytics: () => clientApi<Record<string, unknown>>(`${ADMIN}/analytics`),
+  myAccess: () => clientApi<MyAccess>(`${ADMIN}/me/access`),
+  roles: () => clientApi<Record<StaffRole, string[]>>(`${ADMIN}/roles`),
+  staff: () => clientApi<StaffMember[]>(`${ADMIN}/staff`),
+  grantRole: (body: { phone: string; role: StaffRole; scope: string[]; note: string | null }) =>
+    post<StaffMember>("/admin/staff", body),
+  revokeRole: (id: string) => clientApi<void>(`${ADMIN}/staff/${id}`, { method: "DELETE" }),
+  audit: () => clientApi<AuditEntry[]>(`${ADMIN}/audit`),
 };
+
+// --- staff roles and the audit trail (backend: app/taxi/access.py) --------------------------
+export type StaffRole =
+  | "super_admin"
+  | "platform_admin"
+  | "regional_admin"
+  | "district_operator"
+  | "verification_officer"
+  | "support_agent";
+
+/** Roles that work across the whole platform; the others must name regions or places. */
+export const PLATFORM_WIDE_ROLES: StaffRole[] = ["super_admin", "platform_admin"];
+
+export interface MyAccess {
+  role: StaffRole | null;
+  scope: string[];
+  everywhere: boolean;
+  permissions: string[];
+  regions: string[];
+}
+
+export interface StaffMember {
+  id: string;
+  user_id: string;
+  phone: string | null;
+  display_name: string | null;
+  role: StaffRole;
+  scope: string[];
+  permissions: string[];
+  granted_by_phone: string | null;
+  granted_at: string;
+  note: string | null;
+}
+
+export interface AuditEntry {
+  id: number;
+  actor_phone: string | null;
+  actor_role: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  old_value: Record<string, unknown> | null;
+  new_value: Record<string, unknown> | null;
+  reason: string | null;
+  at: string;
+}
+
+/** True when the signed-in staff member holds this permission. The server checks again. */
+export function can(access: MyAccess | null, permission: string): boolean {
+  return !!access && access.permissions.includes(permission);
+}

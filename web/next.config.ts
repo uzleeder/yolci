@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // Where the FastAPI backend listens. The browser never talks to it directly:
 // /api/* and /health are proxied so cookies stay same-origin.
-const API_INTERNAL_URL = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8100";
+const API_INTERNAL_URL = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8000";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
