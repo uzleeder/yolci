@@ -211,6 +211,28 @@ export function BoardRow({
   );
 }
 
+/**
+ * How full a car is, as a bar. The design puts one under every trip summary, and it says at a
+ * glance what "4 / 4" takes a moment to read.
+ */
+export function BoardMeter({ filled, of }: { filled: number; of: number }) {
+  const share = of > 0 ? Math.max(0, Math.min(1, filled / of)) : 0;
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: of, now: filled }}
+      style={{ height: 9, borderRadius: 9, backgroundColor: color.ice, overflow: "hidden" }}
+    >
+      <LinearGradient
+        colors={[color.primary, color.electric]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{ height: "100%", width: `${share * 100}%`, borderRadius: 9 }}
+      />
+    </View>
+  );
+}
+
 /** A row you pick one of: payment method, pickup point, reason for a delay. */
 export function BoardChoice({
   label,

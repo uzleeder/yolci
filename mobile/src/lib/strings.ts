@@ -658,6 +658,8 @@ export const TX = {
   passengerList: t("Passengers", "Yoʻlovchilar", "Пассажиры"),
   rideAsPassenger: t("Travel as a passenger", "Yoʻlovchi sifatida safar", "Поехать как пассажир"),
   tabMain: t("Main", "Asosiy", "Главная"),
+  seatsTaken: t("Seats taken", "Band joylar", "Занятые места"),
+  bookingCount: t("{n} booking(s)", "{n} ta bron", "Броней: {n}"),
   driverId: t("Driver ID", "Haydovchi ID", "ID водителя"),
   "n.booking_confirmed": t("Booking confirmed", "Band qilish tasdiqlandi", "Бронь подтверждена"),
   "n.booking_request": t("New booking", "Yangi band qilish", "Новая бронь"),

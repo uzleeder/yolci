@@ -1,7 +1,9 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Status, Title, TopBar, goBack } from "@/components/ui";
+import { BoardChip, BoardMeter, BoardRow, RouteTimeline } from "@/components/boards";
+import { Avatar } from "@/components/people";
+import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Status, TopBar, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
@@ -27,43 +29,72 @@ export default function DriverTrip() {
     reload();
   };
   const live = bookings.filter((b) => ["pending", "awaiting_payment", "confirmed", "completed", "no_show"].includes(b.status));
+  // Counted from the bookings themselves, so it says what is really taken rather than what the
+  // trip was published with.
+  const taken = live.reduce((n, b) => n + b.seats, 0);
 
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar title={`${trip.origin_name} → ${trip.destination_name}`} onBack={goBack} />
+      {/* The trip, as the design lays it out: when and whether it is on time, the road it takes,
+          then how full the car is. */}
       <Card>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Title>{tashkentTime(trip.departs_at)}</Title>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm }}>
+          <BoardChip label={tashkentDay(trip.departs_at, lang)} icon="calendar-outline" />
           <Status status={trip.status} />
         </View>
-        <Small>{tashkentDay(trip.departs_at, lang)}</Small>
-        <Text style={font.h2}>
-          {trip.origin_name} → {trip.destination_name}
-        </Text>
-        <Money amount={trip.seat_price} />
-        <Small>
-          {t("perSeat")} · {t("seatsFree", { n: trip.seats_free })}
-        </Small>
+        <RouteTimeline
+          fromTime={tashkentTime(trip.departs_at)}
+          fromPlace={trip.origin_name}
+          fromDetail={trip.pickup_point?.name ?? undefined}
+          toTime="—"
+          toPlace={trip.destination_name}
+        />
+        <View style={{ height: 1, backgroundColor: color.line }} />
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Small>{t("seatsTaken")}</Small>
+          <Text style={{ fontFamily: INTER.bold, fontSize: 15.5, fontWeight: "700", color: color.text }}>
+            {taken} / {trip.seats_total}
+          </Text>
+        </View>
+        <BoardMeter filled={taken} of={trip.seats_total} />
       </Card>
+
+      <Card style={{ paddingVertical: 0 }}>
+        <BoardRow icon="people-outline" label={t("bookingCount", { n: live.length })} detail={t("passengers", { n: taken })} />
+        {trip.pickup_point?.name ? <BoardRow icon="location-outline" label={trip.pickup_point.name} /> : null}
+        <BoardRow icon="cash-outline" label={t("perSeat")} value={<Money amount={trip.seat_price} style={{ fontSize: 16 }} />} last />
+      </Card>
+
       <H2>{t("bookings")}</H2>
       {live.length === 0 ? (
         <Empty text={t("noBookings")} />
       ) : (
-        live.map((b) => (
-          <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push(`/booking/${b.id}`)}>
-            <Card>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>
-                  {b.other.name ?? "—"} · {b.seats} {t("seats").toLowerCase()}
-                </Text>
+        <Card style={{ paddingVertical: 0 }}>
+          {live.map((b, i) => (
+            <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push(`/booking/${b.id}`)}>
+              <View
+                style={{
+                  flexDirection: "row", alignItems: "center", gap: 11, minHeight: 64, paddingVertical: 11,
+                  borderBottomWidth: i === live.length - 1 ? 0 : 1, borderBottomColor: color.line,
+                }}
+              >
+                <Avatar name={b.other.name} size={43} />
+                <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: INTER.bold, fontSize: 15.5, fontWeight: "700", color: color.text }}>
+                    {b.other.name ?? "—"}
+                  </Text>
+                  <Text numberOfLines={1} style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>
+                    {b.seats} {t("seats").toLowerCase()}
+                    {b.other.phone ? ` · ${b.other.phone}` : ""}
+                  </Text>
+                </View>
                 <Status status={b.status} />
               </View>
-              {b.other.phone && <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{b.other.phone}</Text>}
-              {b.status === "pending" && b.respond_by && <Small>{t("respondBy", { time: tashkentTime(b.respond_by) })}</Small>}
-            </Card>
-          </Pressable>
-        ))
+            </Pressable>
+          ))}
+        </Card>
       )}
       <ErrorText error={action.error} />
       {(trip.status === "published" || trip.status === "full" || trip.status === "boarding") && (
