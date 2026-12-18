@@ -19,47 +19,49 @@ export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = { blue: "light", o
 export const BLUR = 28;
 
 const blue = {
-  primary: "#1A5CF5",
-  navy: "#0D1F4C",
-  electric: "#3E8BFF",
-  ice: "#E4EEFF",
+  // Taken from the design file's day palette: --ink, --blue, --sub, --soft, --rule and the
+  // gradients it builds its header, sheet and buttons from.
+  primary: "#0847DB",
+  navy: "#07173C",
+  electric: "#398AFF",
+  ice: "#E2EFFF",
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  background: "#E9F1FD",
-  text: "#10224A",
-  muted: "#5B6B86",
-  success: "#0E7A4D",
-  warning: "#8A5A12",
-  error: "#C0233C",
-  line: "#D6E3F5",
-  glass: "rgba(255,255,255,0.78)",
-  glassBorder: "rgba(255,255,255,0.9)",
-  deep: "#0D1F4C",
-  onDeep: "#E4EEFF",
-  overlay: "rgba(13,31,76,0.35)",
+  background: "#E6F2FF",
+  text: "#07173C",
+  muted: "#425A7C",
+  success: "#00654D",
+  warning: "#794109",
+  error: "#B50E32",
+  line: "rgba(23,58,100,0.13)",
+  glass: "rgba(255,255,255,0.84)",
+  glassBorder: "#FFFFFF",
+  deep: "#031342",
+  onDeep: "#E0F2FF",
+  overlay: "rgba(7,23,60,0.38)",
   // The gradients the boards are built from. Every screen is a navy-to-blue header over a pale
   // blue page, with near-white cards and a bright pill button; `soft` pairs are the quiet chips
   // ("Fixed time", "15 min delay") that carry their own text colour.
-  headerFrom: "#071436",
-  headerTo: "#1763D8",
-  pageFrom: "#F2F7FF",
-  pageTo: "#DCE9FB",
+  headerFrom: "#010925",
+  headerTo: "#124BFF",
+  pageFrom: "#E6F2FF",
+  pageTo: "#D2E6FF",
   cardFrom: "#FFFFFF",
-  cardTo: "#EAF2FD",
-  btnFrom: "#2B6BFF",
-  btnTo: "#1442D8",
-  dangerFrom: "#D62E46",
-  dangerTo: "#9E1430",
+  cardTo: "rgba(255,255,255,0.51)",
+  btnFrom: "#398AFF",
+  btnTo: "#082DC0",
+  dangerFrom: "#EF4357",
+  dangerTo: "#B30D30",
   star: "#F5A623",
-  successSoft: "#D8F6E4",
-  warnSoft: "#FDEBC8",
+  successSoft: "#C7FAE9",
+  warnSoft: "#FFE9C6",
   // Glass: a blur behind every surface, a milky fill over it, a hairline edge and a lit top.
   // `glassFill` is what makes it read as frosted rather than merely see-through, and it is what
   // keeps text legible over a photo or a map.
-  glassFill: "rgba(255,255,255,0.56)",
-  glassDeep: "rgba(255,255,255,0.72)",
-  glassEdge: "rgba(255,255,255,0.78)",
-  glassSheen: "rgba(255,255,255,0.72)",
+  glassFill: "rgba(255,255,255,0.80)",
+  glassDeep: "rgba(255,255,255,0.90)",
+  glassEdge: "#FFFFFF",
+  glassSheen: "rgba(255,255,255,0.95)",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#C23E8F",
@@ -109,41 +111,43 @@ const orange: typeof blue = {
 };
 
 const dark: typeof blue = {
-  primary: "#2F7BF0",
-  navy: "#DCE8FF",
-  electric: "#4C9BFF",
-  ice: "#18294A",
+  // The design file's night palette: the same screens with --ink white, a cyan accent and the
+  // glass turned to deep blue. The button keeps its daytime gradient, as it does there.
+  primary: "#86DCFF",
+  navy: "#FFFFFF",
+  electric: "#23CDFF",
+  ice: "#193569",
   white: "#FFFFFF",
-  surface: "#131C2E",
-  background: "#0B1220",
-  text: "#E8EEF8",
-  muted: "#97A6BD",
-  success: "#2BBF82",
-  warning: "#F3B04A",
-  error: "#F07373",
-  line: "#26344D",
-  glass: "rgba(19,28,46,0.85)",
-  glassBorder: "rgba(60,80,120,0.5)",
-  deep: "#102A56",
-  onDeep: "#EAF3FF",
-  overlay: "rgba(0,0,0,0.55)",
-  headerFrom: "#05070F",
-  headerTo: "#15397A",
-  pageFrom: "#0D1524",
-  pageTo: "#0B1220",
-  cardFrom: "#172034",
-  cardTo: "#111A2B",
-  btnFrom: "#3F86F5",
-  btnTo: "#1E5ACB",
-  dangerFrom: "#E05068",
-  dangerTo: "#A3203A",
+  surface: "#162D5C",
+  background: "#020C29",
+  text: "#FFFFFF",
+  muted: "#C4D7F6",
+  success: "#68FFE0",
+  warning: "#FFC978",
+  error: "#FF8DA3",
+  line: "rgba(225,239,255,0.14)",
+  glass: "rgba(32,70,129,0.78)",
+  glassBorder: "rgba(167,196,255,0.26)",
+  deep: "#031342",
+  onDeep: "#E0F2FF",
+  overlay: "rgba(1,8,34,0.62)",
+  headerFrom: "#010822",
+  headerTo: "#15488F",
+  pageFrom: "#0F2453",
+  pageTo: "#020C29",
+  cardFrom: "#204681",
+  cardTo: "#0F2251",
+  btnFrom: "#398AFF",
+  btnTo: "#082DC0",
+  dangerFrom: "#EF4357",
+  dangerTo: "#B30D30",
   star: "#F5B942",
-  successSoft: "#12352A",
+  successSoft: "#0E3F3A",
   warnSoft: "#3A2C12",
-  glassFill: "rgba(18,27,45,0.58)",
-  glassDeep: "rgba(18,27,45,0.76)",
-  glassEdge: "rgba(120,150,200,0.24)",
-  glassSheen: "rgba(255,255,255,0.10)",
+  glassFill: "rgba(24,55,110,0.74)",
+  glassDeep: "rgba(16,38,85,0.86)",
+  glassEdge: "rgba(167,196,255,0.26)",
+  glassSheen: "rgba(181,221,255,0.26)",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#E86FC0",
@@ -156,15 +160,20 @@ export const PALETTES: Record<ThemeName, typeof blue> = { blue, orange, dark };
 export const color: typeof blue = { ...blue };
 
 // `xl` is the big card corner the boards use; `lg` is the one inside it.
-export const radius = { sm: 10, md: 16, lg: 24, xl: 28, pill: 999 } as const;
+// The design's corners: 14 on the little icon tiles inside a row, 17 on notes, 24 on cards,
+// 36 where the sheet meets the header, and a pill on buttons and chips.
+export const radius = { sm: 14, md: 17, lg: 24, xl: 24, sheet: 36, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
+// The design's type scale. It sets letters tight -- the bigger the type, the tighter -- which is
+// most of why its screens read as one family.
 const makeFont = () => ({
-  title: { fontSize: 28, fontWeight: "800" as const, color: color.text, letterSpacing: -0.4 },
-  h2: { fontSize: 20, fontWeight: "700" as const, color: color.text },
-  body: { fontSize: 16, color: color.text },
-  small: { fontSize: 13, color: color.muted },
-  money: { fontSize: 20, fontWeight: "800" as const, color: color.navy },
+  title: { fontSize: 32, fontWeight: "800" as const, color: color.text, letterSpacing: -1.5, lineHeight: 36 },
+  h2: { fontSize: 23, fontWeight: "700" as const, color: color.text, letterSpacing: -1 },
+  h3: { fontSize: 18, fontWeight: "700" as const, color: color.text, letterSpacing: -0.65 },
+  body: { fontSize: 16, color: color.text, letterSpacing: -0.4 },
+  small: { fontSize: 14, color: color.muted, letterSpacing: -0.22 },
+  money: { fontSize: 20, fontWeight: "800" as const, color: color.navy, letterSpacing: -0.5 },
 });
 
 export const font = makeFont();

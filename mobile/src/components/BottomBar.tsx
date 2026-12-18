@@ -10,10 +10,12 @@
  * to a screen reader through accessibilityLabel, and the lozenge says which one you are on without
  * relying on colour alone.
  */
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { GlassLayers } from "@/components/Glass";
 import { useApp } from "@/lib/state";
+import { color } from "@/theme";
 
 type Glyph = keyof typeof Ionicons.glyphMap;
 const tabs = [
@@ -38,12 +40,18 @@ export function BottomBar({
 }) {
   const { t, driverStatus, unread, theme } = useApp();
   const accent = theme === "orange" ? "#C4530D" : "#1769D8";
+  // An approved driver gets the driver's bar: their own home, their trips, and publishing in the
+  // middle, which is the thing a driver opens the app to do. The passenger home steps out of the
+  // bar for them -- six icons in a 393pt row is a thicket -- and is reached from the driver home,
+  // so a driver can still book a seat like anyone else.
+  const driving = driverStatus === "approved";
   // The route button opens the picker; it is an action, not a place, so it is never "where you are"
   // and never takes the lozenge.
   const current = selected === "driver" && !driverStatus ? "index" : selected;
 
   const renderTab = ([name, key, filled, outline]: (typeof tabs)[number]) => {
     if (name === "driver" && !driverStatus) return null;
+    if (name === "index" && driving) return null;
     const route = name === "route";
     const focused = !route && name === current;
     const badge = name === "inbox" && unread > 0;
@@ -51,7 +59,7 @@ export function BottomBar({
       <Pressable
         key={name}
         accessibilityRole="tab"
-        accessibilityLabel={badge ? `${t(key)}, ${unread}` : t(key)}
+        accessibilityLabel={route && driving ? t("publishTrip") : badge ? `${t(key)}, ${unread}` : t(key)}
         aria-selected={focused}
         onPress={() => onSelect(name)}
         onLongPress={onLongPress && (() => onLongPress(name))}
@@ -61,17 +69,25 @@ export function BottomBar({
           pressed && { opacity: 0.76 },
         ]}
       >
-        <View
-          style={[
-            route ? [styles.route, { backgroundColor: accent }] : styles.slot,
-            focused && [styles.lozenge, { backgroundColor: accent }],
-          ]}
-        >
+        <View style={[route ? [styles.route, { backgroundColor: accent }] : styles.slot, focused && styles.onTab]}>
+          {focused && !route && (
+            <LinearGradient
+              colors={[color.btnFrom, color.btnTo]}
+              start={{ x: 0.18, y: 0 }}
+              end={{ x: 0.82, y: 1 }}
+              style={[StyleSheet.absoluteFill, { borderRadius: 18 }]}
+            />
+          )}
           <Ionicons
-            name={route ? "location" : focused ? filled : outline}
-            size={route ? 26 : 22}
-            color={route || focused ? "#FFFFFF" : "#6C7A90"}
+            name={route ? (driving ? "add" : "location") : focused ? filled : outline}
+            size={route ? 26 : 21}
+            color={route || focused ? "#FFFFFF" : color.muted}
           />
+          {!route && (
+            <Text numberOfLines={1} style={[styles.label, { color: focused ? "#FFFFFF" : color.muted }]}>
+              {t(key)}
+            </Text>
+          )}
           {badge && (
             <View style={styles.badge}>
               <Text style={styles.count}>{unread > 9 ? "9+" : unread}</Text>
@@ -85,7 +101,7 @@ export function BottomBar({
   // Equal side widths keep the route button centred whether or not the driver tab is showing.
   return (
     <View accessibilityRole="tablist" accessibilityLabel={t("navBar")} style={styles.bar}>
-      <GlassLayers tone="bar" corner={34} />
+      <GlassLayers tone="bar" corner={30} />
       <View style={styles.side}>{tabs.slice(0, 2).map(renderTab)}</View>
       {renderTab(tabs[2])}
       <View style={styles.side}>{tabs.slice(3).map(renderTab)}</View>
@@ -97,17 +113,19 @@ const styles = StyleSheet.create({
   bar: {
     width: "100%", maxWidth: 460, alignSelf: "center",
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    padding: 7, borderRadius: 34, overflow: "hidden",
+    padding: 6, borderRadius: 30, overflow: "hidden",
     backgroundColor: "transparent",
     borderWidth: 1, borderColor: "rgba(255,255,255,0.55)",
     boxShadow: "0 5px 12px rgba(8,17,34,0.16)",
   },
   side: { flex: 1, minWidth: 0, flexDirection: "row" },
-  tab: { flexBasis: 0, flexGrow: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  tab: { flexBasis: 0, flexGrow: 1, minHeight: 54, alignItems: "stretch", justifyContent: "center" },
   routeTab: { flexBasis: 54, flexGrow: 0 },
   /** The resting size of an icon's box, so nothing shifts when the lozenge appears around it. */
-  slot: { minWidth: 52, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  lozenge: { boxShadow: "0 2px 6px rgba(14,47,110,0.28)" },
+  /** A tab's box, sized as in the design: 54 tall, the icon over its name. */
+  slot: { flex: 1, minWidth: 0, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden" },
+  onTab: { boxShadow: "0 4px 10px rgba(12,67,201,0.26)" },
+  label: { fontSize: 11.5, fontWeight: "700", letterSpacing: -0.15, maxWidth: "100%" },
   route: {
     width: 50, height: 50, borderRadius: 25,
     alignItems: "center", justifyContent: "center",

@@ -1,7 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
+import { BoardChip, BoardRow, RouteTimeline } from "@/components/boards";
 import { Avatar } from "@/components/people";
 import { Button, Card, Chips, Empty, ErrorText, Field, H2, Icon, Loading, Money, Screen, Small, Status, Stepper, Tabs, TimeField, Title, validTime } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
@@ -24,22 +25,12 @@ export default function Driver() {
   const [applying, setApplying] = useState(false);
   return (
     <Screen onRefresh={reload}>
-      {profile?.status === "approved" ? (
-        <View style={{ alignItems: "center", gap: 4 }}>
-          <Avatar photo={me?.profile_photo} name={me?.display_name ?? profile.full_name} size={80} />
-          <Text style={font.h2}>{profile.full_name || me?.display_name}</Text>
-          <Small>
-            {t("driverId")}: #{profile.id.slice(0, 6).toUpperCase()}
-          </Small>
-        </View>
-      ) : (
-        <Title>{t("driverTitle")}</Title>
-      )}
+      {profile?.status === "approved" ? null : <Title>{t("driverTitle")}</Title>}
       <ErrorText error={error} />
       {profile === undefined && !error ? (
         <Loading />
       ) : profile?.status === "approved" ? (
-        <Dashboard />
+        <Dashboard profile={profile} />
       ) : profile === null && !applying ? (
         <Become onApply={() => setApplying(true)} />
       ) : (
@@ -190,8 +181,65 @@ interface DashboardData {
   requests: RideRequest[];
 }
 
-function Dashboard() {
-  const { t, lang } = useApp();
+/**
+ * The brand's car illustrations, one per category.
+ *
+ * These are drawings, not photographs of anyone's car: they say what kind of ride this is, the
+ * way the category name does. A minivan has no drawing yet, so it shows none rather than a
+ * hatchback standing in for a Damas.
+ */
+const CAR_ART: Record<string, number> = {
+  economy: require("../../../assets/vehicles/economy.webp"),
+  comfort: require("../../../assets/vehicles/business.webp"),
+};
+
+function greeting(hour: number): TxKey {
+  if (hour < 12) return "greetMorning";
+  if (hour < 18) return "greetDay";
+  return "greetEvening";
+}
+
+/**
+ * The panel the driver's day opens on: who they are, that TBOR has approved them, and the car
+ * they drive. The plate comes from the vehicle TBOR checked, so it is the one on the documents.
+ */
+function DriverHero({ profile, name }: { profile: DriverProfile; name: string }) {
+  const { t } = useApp();
+  const art = profile.vehicle?.category ? CAR_ART[profile.vehicle.category] : undefined;
+  const hour = Number(tashkentTime(new Date().toISOString()).slice(0, 2));
+  return (
+    <LinearGradient
+      colors={[color.electric, color.primary, color.deep]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[{ borderRadius: radius.lg, padding: space.xl, gap: space.xs, overflow: "hidden", minHeight: 168, justifyContent: "center" }, shadow]}
+    >
+      <View style={{ gap: space.xs, maxWidth: "64%" }}>
+        <Text style={{ color: color.onDeep, fontWeight: "600" }}>{t(greeting(hour))}</Text>
+        <Text style={{ color: color.white, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }} numberOfLines={1}>
+          {name}
+        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.22)", borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" }}>
+          <Icon name="shield-checkmark" size={14} tint={color.white} />
+          <Text style={{ color: color.white, fontWeight: "700", fontSize: 13 }}>{t("driverVerified")}</Text>
+        </View>
+        <Text style={{ color: color.onDeep, fontWeight: "700", fontSize: 13, marginTop: 4 }} numberOfLines={1}>
+          {profile.vehicle?.plate ? `${profile.vehicle.plate} · ` : ""}#{profile.id.slice(0, 6).toUpperCase()}
+        </Text>
+      </View>
+      {art ? (
+        <Image
+          source={art}
+          accessibilityIgnoresInvertColors
+          style={{ position: "absolute", right: -14, bottom: 8, width: 176, height: 90, resizeMode: "contain" }}
+        />
+      ) : null}
+    </LinearGradient>
+  );
+}
+
+function Dashboard({ profile }: { profile: DriverProfile }) {
+  const { t, lang, me } = useApp();
   const load = useCallback(async (): Promise<DashboardData> => {
     const [trips, requests, earnings] = await Promise.all([taxi.myTrips(), taxi.openRequests(), taxi.earnings()]);
     const recent = trips.slice(0, 20);
@@ -212,25 +260,72 @@ function Dashboard() {
   const waiting = all.filter((b) => b.status === "pending");
   const done = all.filter((b) => b.status === "completed");
   const todayTrips = active.filter((x) => tashkentDate(0, new Date(x.departs_at)) === today);
+  // The one the driver is about to drive: the soonest that has not been driven yet.
+  const next = [...active].sort((a, b) => a.departs_at.localeCompare(b.departs_at))[0] ?? null;
 
   return (
     <View style={{ gap: space.lg }}>
-      <LinearGradient colors={[color.electric, color.primary, color.deep]} style={[{ borderRadius: radius.lg, padding: space.xl, gap: space.xs }, shadow]}>
-        <Text style={{ color: color.onDeep, fontWeight: "600" }}>{t("netEarnings")}</Text>
-        <Money amount={data.earnings.net} style={{ color: color.white, fontSize: 30 }} />
-        <Text style={{ color: color.onDeep, fontSize: 12 }}>
-          {t("paidRecorded", { n: data.earnings.paid_bookings, u: data.earnings.unpaid_bookings })}
-          {data.earnings.platform_fees > 0 ? ` · ${t("fee")}: ${data.earnings.platform_fees}` : ""}
-        </Text>
-        <Text style={{ color: color.onDeep, fontSize: 12 }}>{t("earningsNote")}</Text>
-      </LinearGradient>
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        <Tile label={t("trips")} value={String(data.earnings.completed_bookings)} />
-        <Tile label={t("rating")} value={rating?.rating ? `${rating.rating.toFixed(1)} ★` : "—"} />
-        <Tile label={t("dashboardToday")} value={String(todayTrips.length)} />
-        <Tile label={t("newBookings")} value={String(waiting.length)} warn={waiting.length > 0} />
-      </View>
-      <Button label={t("publishTrip")} icon="add-circle" onPress={() => router.push("/publish")} />
+      <DriverHero profile={profile} name={profile.full_name || me?.display_name || ""} />
+
+      {next ? (
+        <Card style={{ gap: space.md }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.sm }}>
+            <BoardChip label={t("nextTrip")} icon="navigate" />
+            <Status status={next.status} />
+          </View>
+          <Small>{tashkentDay(next.departs_at, lang)}</Small>
+          <RouteTimeline
+            fromTime={tashkentTime(next.departs_at)}
+            fromPlace={next.origin_name}
+            fromDetail={next.pickup_point?.name ?? undefined}
+            toTime="—"
+            toPlace={next.destination_name}
+          />
+          <View style={{ height: 1, backgroundColor: color.line }} />
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
+            <View style={{ gap: 2 }}>
+              <Text style={{ fontSize: 15.5, fontWeight: "700", color: color.text }}>
+                {t("seatsOf", { free: next.seats_free, total: next.seats_total })}
+              </Text>
+              <Small>{t("bookingsMade", { n: (data.bookings[next.id] ?? []).length })}</Small>
+            </View>
+            <View style={{ gap: 2, alignItems: "flex-end" }}>
+              {/* The price of one seat, not a total: what the trip finally earns depends on who
+                  turns up and pays, and that is not known until it has run. */}
+              <Money amount={next.seat_price} style={{ fontSize: 18 }} />
+              <Small>{t("perSeat")}</Small>
+            </View>
+          </View>
+          <Button label={t("passengerList")} icon="people" onPress={() => router.push(`/driver-trip/${next.id}`)} />
+        </Card>
+      ) : (
+        <Empty text={t("nothingYet")} />
+      )}
+
+      <Button label={t("publishTrip")} icon="add-circle" kind="secondary" onPress={() => router.push("/publish")} />
+
+      <Card style={{ paddingVertical: 0 }}>
+        <BoardRow
+          icon="wallet-outline"
+          label={t("netEarnings")}
+          detail={t("paidRecorded", { n: data.earnings.paid_bookings, u: data.earnings.unpaid_bookings })}
+          value={<Money amount={data.earnings.net} style={{ fontSize: 16 }} />}
+        />
+        <BoardRow
+          icon="star-outline"
+          label={t("rating")}
+          value={<Text style={{ fontSize: 16, fontWeight: "700", color: color.text }}>{rating?.rating ? `${rating.rating.toFixed(1)} ★` : "—"}</Text>}
+        />
+        <BoardRow
+          icon="notifications-outline"
+          label={t("newBookings")}
+          value={<Text style={{ fontSize: 16, fontWeight: "700", color: waiting.length ? color.warning : color.text }}>{waiting.length}</Text>}
+        />
+        {/* A driver is also someone who travels. Their bar carries the driver's places, so the
+            way back to the passenger side lives here. */}
+        <BoardRow icon="search-outline" label={t("rideAsPassenger")} onPress={() => router.push("/(tabs)")} last />
+      </Card>
+
       {drafts.length > 0 && (
         <View style={{ gap: space.sm }}>
           <H2>{t("drafts")}</H2>

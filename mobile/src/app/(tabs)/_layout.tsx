@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Redirect, Tabs } from "expo-router";
+import { Redirect, router, Tabs } from "expo-router";
 import { Platform, View } from "react-native";
 import { BottomBar } from "@/components/BottomBar";
 import { RouteSheet } from "@/components/RouteSheet";
@@ -29,7 +29,7 @@ export default function TabsLayout() {
           <BottomBar
             selected={state.routes[state.index].name}
             onSelect={(name) => {
-              if (name === "route") return openRoute(true);
+              if (name === "route") return driverStatus === "approved" ? router.push("/publish") : openRoute(true);
               const route = state.routes.find((item) => item.name === name);
               if (!route) return;
               const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });

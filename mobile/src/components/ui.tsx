@@ -148,9 +148,9 @@ export function Button({
       <GlassLayers tone="deep" corner={radius.pill} sheen={false} />
       {primary && (
         <LinearGradient
-          colors={[color.electric, color.primary]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          colors={[color.btnFrom, "#154FFB", color.btnTo]}
+          start={{ x: 0.18, y: 0 }}
+          end={{ x: 0.82, y: 1 }}
           style={[StyleSheet.absoluteFill, { opacity: 0.96 }]}
         />
       )}
@@ -474,16 +474,16 @@ const styles = themedStyles(() => ({
     backgroundColor: "transparent",
     borderColor: color.glassEdge,
     borderWidth: 1,
-    borderRadius: radius.xl,
-    padding: space.lg,
-    gap: space.md,
+    borderRadius: radius.lg,
+    padding: 17,
+    gap: 14,
     ...shadow,
   },
   btn: {
-    minHeight: touch + 4, borderRadius: radius.pill, paddingHorizontal: space.xl,
+    minHeight: 55, borderRadius: radius.pill, paddingHorizontal: space.xl,
     alignItems: "center", justifyContent: "center", overflow: "hidden",
     borderWidth: 1, borderColor: color.glassEdge,
-    boxShadow: "0 6px 14px rgba(10,28,64,0.16)",
+    boxShadow: "0 6px 13px rgba(12,67,201,0.22)",
   },
   btnText: { fontSize: 16, fontWeight: "700" },
   label: { fontSize: 13, color: color.muted, fontWeight: "600" },

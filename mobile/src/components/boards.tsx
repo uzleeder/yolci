@@ -189,12 +189,12 @@ export function BoardRow({
   last?: boolean;
 }) {
   const body = (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: color.line }}>
-      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 64, paddingVertical: 11, borderBottomWidth: last ? 0 : 1, borderBottomColor: color.line }}>
+      <View style={{ width: 38, height: 38, borderRadius: radius.sm, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
         <Ionicons name={icon} size={19} color={color.primary} />
       </View>
-      <View style={{ flex: 1, gap: 1 }}>
-        <Text style={{ fontSize: 16, fontWeight: "700", color: color.text }}>{label}</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 15.5, fontWeight: "700", color: color.text }}>{label}</Text>
         {detail ? <Text style={{ fontSize: 13, color: color.muted }}>{detail}</Text> : null}
       </View>
       {value}
@@ -252,9 +252,14 @@ export function BoardChoice({
 export function BoardNote({ text, tone = "info" }: { text: string; tone?: "info" | "warn" }) {
   const warn = tone === "warn";
   return (
-    <View style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start", backgroundColor: warn ? color.warnSoft : color.ice, borderRadius: radius.lg, padding: space.md }}>
+    <View
+      style={{
+        flexDirection: "row", gap: 9, alignItems: "flex-start", padding: 13, borderRadius: radius.md,
+        backgroundColor: warn ? color.warnSoft : color.glassFill, borderWidth: 1, borderColor: color.glassEdge,
+      }}
+    >
       <Ionicons name={warn ? "alert-circle-outline" : "information-circle-outline"} size={18} color={warn ? color.warning : color.primary} />
-      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: warn ? color.warning : color.primary }}>{text}</Text>
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, letterSpacing: -0.22, color: warn ? color.warning : color.muted }}>{text}</Text>
     </View>
   );
 }
