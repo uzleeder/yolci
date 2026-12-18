@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
@@ -76,6 +76,7 @@ def config(tx: TaxiDep) -> s.TaxiConfigOut:
     return s.TaxiConfigOut(
         enabled=st.taxi_enabled,
         telegram_login=bool(st.telegram_bot_token and st.telegram_bot_username),
+        telegram_bot=st.telegram_bot_username if st.telegram_bot_token else None,
         payment_methods=tx.svc.online_methods(),
         home_regions=st.taxi_home_regions,
         default_origin_id=st.taxi_default_origin_id or None,
@@ -87,6 +88,7 @@ def config(tx: TaxiDep) -> s.TaxiConfigOut:
         emergency_numbers=st.taxi_emergency_numbers,
         sms_login=tx.request.app.state.taxi_sms is not None,
         sms_development=st.sms_provider == "console",
+        sms_dev_code=None if st.is_production else st.otp_dev_code,
         support_phone=st.taxi_support_phone,
         support_email=st.taxi_support_email,
         features=list(st.taxi_app_features),
@@ -96,8 +98,24 @@ def config(tx: TaxiDep) -> s.TaxiConfigOut:
 
 @router.get("/places", response_model=list[s.PlaceOut])
 def places(request: Request) -> list[s.PlaceOut]:
-    homes = request.app.state.settings.taxi_home_regions
-    out = [s.PlaceOut(id=p.id, name=p.name, region=p.region, home=in_home(p, homes)) for p in PLACES.values()]
+    st = request.app.state.settings
+    homes = st.taxi_home_regions
+    # Offer only what can actually be booked: while the pilot serves Surxondaryo alone, the rest of
+    # the country in the picker would be a list of trips no driver can take.
+    seen = list(PLACES.values())
+    if st.taxi_home_routes_only:
+        seen = [p for p in seen if in_home(p, homes)]
+    out = [
+        s.PlaceOut(
+            id=p.id,
+            name=p.name,
+            region=p.region,
+            home=in_home(p, homes),
+            latitude=p.latitude,
+            longitude=p.longitude,
+        )
+        for p in seen
+    ]
     return sorted(out, key=lambda p: (not p.home, p.region, p.name))
 
 
@@ -127,6 +145,21 @@ class TelegramFinishIn(BaseModel):
         description="The mobile app: return the session token for an Authorization: Bearer header "
         "instead of setting cookies.",
     )
+
+
+class TelegramWidgetIn(BaseModel):
+    """What Telegram's login button hands to the page.
+
+    Telegram signs every field it sends, and new ones may be added, so unknown fields are kept:
+    leaving one out would make the signature fail to match.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    id: int
+    auth_date: int
+    hash: str = Field(min_length=64, max_length=64)
+    mobile: bool = Field(default=False, description="Return a Bearer token instead of cookies.")
 
 
 class MobileAuthOut(AuthResponse):
@@ -170,6 +203,29 @@ def telegram_finish(body: TelegramFinishIn, tx: TaxiDep, response: Response):
     return AuthResponse(user=_user_out(tx.db, user), session_expires_at=issued.expires_at)
 
 
+@router.post("/auth/telegram/widget", response_model=MobileAuthOut | AuthResponse)
+def telegram_widget(body: TelegramWidgetIn, tx: TaxiDep, response: Response):
+    """Sign in with Telegram's own login button, for an account already tied to that Telegram.
+
+    It never creates an account: the button proves who somebody is on Telegram but gives no phone
+    number, and a TGO account without a verified phone cannot be used (404 ``telegram_not_linked``).
+    """
+    auth = tx.request.app.state.auth
+    data = {k: v for k, v in body.model_dump().items() if k != "mobile"}
+    user = tg.widget_login(tx.db, tx.svc.s, data, tx.svc.now)
+    old = tx.request.cookies.get(tx.svc.s.session_cookie_name)
+    if old and (prev := auth.resolve(tx.db, old, tx.svc.now)):
+        prev.revoked_at = tx.svc.now
+    issued = auth.issue_session(tx.db, user, tx.svc.now)
+    tx.done()
+    if body.mobile:
+        return MobileAuthOut(
+            user=_user_out(tx.db, user), session_expires_at=issued.expires_at, token=issued.token
+        )
+    _set_session_cookies(tx.request, response, issued)
+    return AuthResponse(user=_user_out(tx.db, user), session_expires_at=issued.expires_at)
+
+
 @router.post("/auth/sms/send", response_model=s.SmsSendOut, status_code=202)
 async def sms_send(body: s.SmsSendIn, tx: TaxiDep) -> s.SmsSendOut:
     """Send a one-time sign-in code to the phone (TGO app)."""
@@ -179,7 +235,7 @@ async def sms_send(body: s.SmsSendIn, tx: TaxiDep) -> s.SmsSendOut:
     phone = sms.check_phone(body.phone, tx.svc.s)
     code, expires = sms.issue_code(tx.db, tx.svc.s, phone, tx.svc.now)
     text = uz_out(f"TGO kirish kodi: {code}. Uni hech kimga aytmang.")
-    if not await provider.send(phone, text):
+    if not await provider.send(phone, text, code):
         raise sms.SmsUnavailable("The SMS could not be sent. Try again in a minute.")
     await run_in_threadpool(tx.db.commit)
     return s.SmsSendOut(phone=phone, expires_at=expires, resend_after_seconds=tx.svc.s.otp_resend_seconds)
@@ -255,6 +311,7 @@ def create_trip(body: s.TripIn, tx: TaxiDep, p: Writer) -> s.TripOut:
         destination_id=body.destination_id,
         departs_at=body.departs_at,
         seats=body.seats,
+        women_seats=body.women_seats,
         seat_price=body.seat_price,
         pickup_point_id=body.pickup_point_id,
         pickup_note=body.pickup_note,
@@ -382,7 +439,7 @@ def cancel_trip(trip_id: uuid.UUID, tx: TaxiDep, p: Writer, body: s.ReasonIn | N
 # --- bookings -------------------------------------------------------------------------------------
 @router.post("/trips/{trip_id}/bookings", response_model=s.BookingOut, status_code=201)
 def book(trip_id: uuid.UUID, body: s.BookingIn, tx: TaxiDep, p: Writer) -> s.BookingOut:
-    b = tx.svc.book(p.user, trip_id, body.seats, body.payment_method)
+    b = tx.svc.book(p.user, trip_id, body.seats, body.payment_method, for_women=body.for_women)
     out = s.BookingOut.of(tx.svc, b, "passenger")
     tx.done()
     return out

@@ -21,6 +21,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     TypeDecorator,
     Uuid,
     false,
@@ -77,6 +78,7 @@ class User(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     # Accounts are phone numbers verified by SMS code (or through the Telegram bot).
     display_name: Mapped[str | None] = mapped_column(String(80))
+    profile_photo: Mapped[str | None] = mapped_column(Text, deferred=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     phone: Mapped[str | None] = mapped_column(String(20), unique=True)  # E.164, e.g. +998901234567

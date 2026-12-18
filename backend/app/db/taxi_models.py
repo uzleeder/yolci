@@ -23,6 +23,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -170,6 +171,8 @@ class Trip(TimestampMixin, Base):
         ),
         CheckConstraint("seats_total between 1 and 8", name="ck_trip_seats"),
         CheckConstraint("seats_free between 0 and seats_total", name="ck_trip_seats_free"),
+        CheckConstraint("women_seats between 0 and seats_total", name="ck_trip_women_seats"),
+        CheckConstraint("women_free between 0 and women_seats", name="ck_trip_women_free"),
         CheckConstraint("seat_price > 0", name="ck_trip_price"),
         Index("ix_trip_route_time", "origin_id", "destination_id", "departs_at"),
         Index("ix_trip_driver", "driver_id"),
@@ -187,6 +190,12 @@ class Trip(TimestampMixin, Base):
     departs_at: Mapped[datetime] = mapped_column(UTCDateTime)
     seats_total: Mapped[int] = mapped_column(Integer)
     seats_free: Mapped[int] = mapped_column(Integer)
+    # Seats the driver keeps for women passengers, and how many of those are still open. They are
+    # part of seats_total and seats_free, not extra: a car with four seats and one women's seat has
+    # three that anybody may take. Nothing here verifies who a passenger is; the seat is a promise
+    # the driver makes about who will be sitting there, which is how it already works at the rank.
+    women_seats: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    women_free: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     seat_price: Mapped[int] = mapped_column(BigInteger)
     whole_car: Mapped[bool] = mapped_column(Boolean, default=False)  # created from a whole-car request
     note: Mapped[str | None] = mapped_column(String(280))
@@ -275,6 +284,10 @@ class Booking(TimestampMixin, Base):
     trip_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("taxi_trips.id", ondelete="CASCADE"))
     source: Mapped[str] = mapped_column(String(8))
     seats: Mapped[int] = mapped_column(Integer)
+    # Taken from the trip's women-only seats. Set by the passenger when they book; it tells the
+    # driver who to expect in that seat, and it is what keeps the block from being used up by
+    # everybody else.
+    for_women: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     price: Mapped[int] = mapped_column(BigInteger)  # the driver's fare for these seats
     commission: Mapped[int] = mapped_column(BigInteger, default=0)  # TGO's fee, shown before booking
     payment_method: Mapped[str] = mapped_column(String(8), default="cash")

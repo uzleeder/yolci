@@ -21,3 +21,20 @@ export async function pickDocumentPhoto(source: "camera" | "library"): Promise<B
   const saved = await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
   return (await fetch(saved.uri)).blob();
 }
+
+/** Centre crop before encoding so the preview matches the saved, metadata-free JPEG. */
+export async function pickProfilePhoto(): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 1,
+  });
+  if (result.canceled) return null;
+  const { uri, width, height } = result.assets[0];
+  const side = Math.min(width, height);
+  const image = await ImageManipulator.manipulate(uri)
+    .crop({ originX: Math.floor((width - side) / 2), originY: Math.floor((height - side) / 2), width: side, height: side })
+    .resize({ width: 320, height: 320 })
+    .renderAsync();
+  const saved = await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG, base64: true });
+  if (!saved.base64) throw new Error("Photo encoding failed");
+  return "data:image/jpeg;base64," + saved.base64;
+}

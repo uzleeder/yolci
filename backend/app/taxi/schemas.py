@@ -38,6 +38,9 @@ class _Text(BaseModel):
 class TaxiConfigOut(BaseModel):
     enabled: bool
     telegram_login: bool
+    telegram_bot: str | None = Field(
+        default=None, description="Bot username, for Telegram's login button. None = no bot."
+    )
     payment_methods: list[str] = Field(description="Online methods offered; empty means cash to the driver.")
     home_regions: list[str]
     default_origin_id: str | None
@@ -50,6 +53,9 @@ class TaxiConfigOut(BaseModel):
     sms_login: bool = Field(description="Sign-in with an SMS code is available.")
     sms_development: bool = Field(
         default=False, description="Codes are written to the API log, not sent (development only)."
+    )
+    sms_dev_code: str | None = Field(
+        default=None, description="The fixed development code, so the sign-in screen can show it."
     )
     support_phone: str | None = None
     support_email: str | None = None
@@ -64,6 +70,10 @@ class PlaceOut(BaseModel):
     name: str
     region: str
     home: bool = Field(description="In the pilot's home region (Surxondaryo).")
+    # Where the district centre is, for the map. Null where the reference data has no coordinates:
+    # the map leaves such a place off rather than putting a pin somewhere plausible.
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class PickupPointOut(BaseModel):
@@ -195,6 +205,8 @@ class TripIn(_Text):
     destination_id: str = Field(max_length=64)
     departs_at: AwareDatetime
     seats: int = Field(ge=1, le=8)
+    # Of those seats, how many are kept for women.
+    women_seats: int = Field(default=0, ge=0, le=8)
     seat_price: int = Field(gt=0, le=10_000_000, description="Soʻm for one seat.")
     pickup_point_id: uuid.UUID | None = None
     pickup_note: str | None = Field(default=None, max_length=280)
@@ -211,6 +223,8 @@ class TripOut(BaseModel):
     departs_at: datetime
     seats_total: int
     seats_free: int
+    women_seats: int = Field(default=0, description="Seats kept for women; part of seats_total.")
+    women_free: int = Field(default=0, description="How many of those are still open.")
     seat_price: int
     seat_commission: int = Field(description="TGO's fee per seat, added to the seat price.")
     pickup_point: PickupPointOut | None
@@ -234,6 +248,8 @@ class TripOut(BaseModel):
             departs_at=trip.departs_at,
             seats_total=trip.seats_total,
             seats_free=trip.seats_free,
+            women_seats=trip.women_seats,
+            women_free=trip.women_free,
             seat_price=trip.seat_price,
             seat_commission=svc._commission(trip.seat_price, percent),
             pickup_point=PickupPointOut.of(trip.pickup_point) if trip.pickup_point else None,
@@ -247,6 +263,7 @@ class TripOut(BaseModel):
 # --- bookings ------------------------------------------------------------------------------------
 class BookingIn(BaseModel):
     seats: int = Field(ge=1, le=8)
+    for_women: bool = Field(default=False, description="Take the seats from the trip's women-only block.")
     payment_method: PaymentMethod | None = None
 
 
@@ -267,6 +284,7 @@ class BookingOut(BaseModel):
     source: str
     trip: TripOut
     seats: int
+    for_women: bool = False
     price: int
     commission: int
     total: int
@@ -297,6 +315,7 @@ class BookingOut(BaseModel):
             source=b.source,
             trip=TripOut.of(svc, b.trip, show_plate=visible or role == "driver"),
             seats=b.seats,
+            for_women=b.for_women,
             price=b.price,
             commission=b.commission,
             total=b.total,

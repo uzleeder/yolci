@@ -12,9 +12,10 @@ import { color, font, radius, space, touch } from "@/theme";
  * Login and registration with the phone number and a one-time SMS code. Registration asks for the
  * name first; both end in the same verification. Recovery is the same: a code to the number.
  *
- * Telegram is offered as a second way in, and only when the server says the bot is configured
+ * Telegram leads, above the phone form, but only when the server says the bot is configured
  * (`config.telegram_login`): it opens the TGO bot, which confirms the number, while this screen
- * asks the API until the sign-in completes. There is no Google button: TGO has no Google sign-in,
+ * asks the API until the sign-in completes. The phone form stays below the divider, because
+ * Telegram reaches only people who have it. There is no Google button: TGO has no Google sign-in,
  * and a button that cannot sign anybody in does not belong on this screen.
  */
 export default function Login() {
@@ -122,15 +123,11 @@ export default function Login() {
     </View>
   );
 
-  const otherWays = config?.telegram_login ? (
+  // Telegram leads, as the fastest way in for anyone who already has it; the phone form follows
+  // the divider. Both are shown: Telegram reaches only people who have it.
+  const telegramWay = config?.telegram_login ? (
     <>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <View style={{ flex: 1, height: 1, backgroundColor: color.line }} />
-        <Small>{t("orContinueWith")}</Small>
-        <View style={{ flex: 1, height: 1, backgroundColor: color.line }} />
-      </View>
       <Button
-        kind="secondary"
         label={t("continueTelegram")}
         icon="paper-plane"
         busy={telegram.busy || tgCode !== null}
@@ -157,6 +154,14 @@ export default function Login() {
     </>
   ) : null;
 
+  const orPhone = telegramWay ? (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: color.line }} />
+      <Small>{t("orWithPhone")}</Small>
+      <View style={{ flex: 1, height: 1, backgroundColor: color.line }} />
+    </View>
+  ) : null;
+
   if (config && !config.sms_login) {
     return (
       <Screen>
@@ -165,7 +170,7 @@ export default function Login() {
           <Icon name="time-outline" size={32} />
           <Text style={font.body}>{t("smsOff")}</Text>
         </Card>
-        {otherWays}
+        {telegramWay}
       </Screen>
     );
   }
@@ -208,7 +213,11 @@ export default function Login() {
         <Pressable accessibilityRole="button" onPress={() => setSentTo(null)} style={{ alignItems: "center", minHeight: 44, justifyContent: "center" }}>
           <Text style={{ color: color.primary, fontWeight: "700" }}>{t("changePhone")}</Text>
         </Pressable>
-        {config?.sms_development && <Small style={{ textAlign: "center" }}>{t("devCode")}</Small>}
+        {config?.sms_development && (
+          <Small style={{ textAlign: "center" }}>
+            {config.sms_dev_code ? t("devFixedCode", { code: config.sms_dev_code }) : t("devCode")}
+          </Small>
+        )}
       </Screen>
     );
   }
@@ -217,6 +226,8 @@ export default function Login() {
     <Screen>
       {header}
       <Segmented value={mode} onChange={setMode} options={[{ value: "login", label: t("login") }, { value: "register", label: t("register") }]} />
+      {telegramWay}
+      {orPhone}
       <Card>
         {mode === "register" && <Field label={t("fullName")} value={name} onChangeText={setName} autoComplete="name" maxLength={80} />}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.surface, paddingHorizontal: space.md, minHeight: touch + 6 }}>
@@ -244,7 +255,6 @@ export default function Login() {
           onPress={requestCode}
         />
       </Card>
-      {otherWays}
       <Small style={{ textAlign: "center" }}>{t("terms")}</Small>
       <Small style={{ textAlign: "center" }}>{t("privacy")}</Small>
     </Screen>

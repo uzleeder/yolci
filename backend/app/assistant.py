@@ -252,6 +252,7 @@ def answer(
     *,
     today: date,
     home_regions: list[str],
+    home_routes_only: bool = False,
     default_origin_id: str | None,
     max_days_ahead: int,
 ) -> Reply:
@@ -303,7 +304,7 @@ def answer(
     if origin_id == destination.place_id:
         return Reply(lang, _say("same", lang), quick_replies=_examples(lang))
     try:
-        o, d = check_route(origin_id, destination.place_id, home_regions)
+        o, d = check_route(origin_id, destination.place_id, home_regions, home_routes_only)
     except ValidationFailed as exc:
         return Reply(lang, exc.message, quick_replies=_examples(lang))
 

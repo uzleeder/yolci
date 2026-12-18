@@ -31,9 +31,13 @@ def in_home(loc: Location, home_regions: Iterable[str]) -> bool:
 
 
 def check_route(
-    origin_id: str, destination_id: str, home_regions: Iterable[str]
+    origin_id: str, destination_id: str, home_regions: Iterable[str], home_only: bool = False
 ) -> tuple[Location, Location]:
-    """Both places must exist, differ, and at least one must be in the pilot's home region."""
+    """Both places must exist, differ, and sit in the regions the pilot serves.
+
+    With ``home_only`` both ends must be in a home region, which is what the Surxondaryo pilot
+    runs; otherwise one end is enough, for when a route out of the region opens.
+    """
     origin, destination = place(origin_id, "origin_id"), place(destination_id, "destination_id")
     if origin.id == destination.id:
         raise ValidationFailed(
@@ -41,7 +45,14 @@ def check_route(
             details=[{"field": "destination_id", "message": "Choose a different place."}],
         )
     homes = list(home_regions)
-    if not (in_home(origin, homes) or in_home(destination, homes)):
+    at_home = [in_home(origin, homes), in_home(destination, homes)]
+    if not (all(at_home) if home_only else any(at_home)):
+        field = "origin_id" if not at_home[0] else "destination_id"
+        if home_only:
+            raise ValidationFailed(
+                "The pilot only serves trips inside Surxondaryo.",
+                details=[{"field": field, "message": "Choose a place in Surxondaryo."}],
+            )
         raise ValidationFailed(
             "The pilot only serves trips that start or end in Surxondaryo.",
             details=[{"field": "origin_id", "message": "Start or end the trip in Surxondaryo."}],

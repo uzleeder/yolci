@@ -12,25 +12,58 @@ import { Platform, StyleSheet } from "react-native";
 
 export type ThemeName = "blue" | "orange" | "dark";
 
+/** How the blur behind glass is tinted, per theme. */
+export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = { blue: "light", orange: "light", dark: "dark" };
+/** Blur strength. Kept moderate on purpose: blur is the most expensive thing a cheap Android
+ *  GPU can be asked to do every frame, and past about 30 it costs more than it shows. */
+export const BLUR = 28;
+
 const blue = {
-  primary: "#1769E8",
-  navy: "#102A56",
-  electric: "#318BFF",
-  ice: "#EAF3FF",
+  primary: "#1A5CF5",
+  navy: "#0D1F4C",
+  electric: "#3E8BFF",
+  ice: "#E4EEFF",
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  background: "#F5F8FC",
-  text: "#172033",
-  muted: "#718096",
-  success: "#16A36A",
-  warning: "#F0A12B",
-  error: "#D94B4B",
-  line: "#DCE6F3",
+  background: "#E9F1FD",
+  text: "#10224A",
+  muted: "#5B6B86",
+  success: "#0E7A4D",
+  warning: "#8A5A12",
+  error: "#C0233C",
+  line: "#D6E3F5",
   glass: "rgba(255,255,255,0.78)",
   glassBorder: "rgba(255,255,255,0.9)",
-  deep: "#102A56",
-  onDeep: "#EAF3FF",
-  overlay: "rgba(16,42,86,0.35)",
+  deep: "#0D1F4C",
+  onDeep: "#E4EEFF",
+  overlay: "rgba(13,31,76,0.35)",
+  // The gradients the boards are built from. Every screen is a navy-to-blue header over a pale
+  // blue page, with near-white cards and a bright pill button; `soft` pairs are the quiet chips
+  // ("Fixed time", "15 min delay") that carry their own text colour.
+  headerFrom: "#071436",
+  headerTo: "#1763D8",
+  pageFrom: "#F2F7FF",
+  pageTo: "#DCE9FB",
+  cardFrom: "#FFFFFF",
+  cardTo: "#EAF2FD",
+  btnFrom: "#2B6BFF",
+  btnTo: "#1442D8",
+  dangerFrom: "#D62E46",
+  dangerTo: "#9E1430",
+  star: "#F5A623",
+  successSoft: "#D8F6E4",
+  warnSoft: "#FDEBC8",
+  // Glass: a blur behind every surface, a milky fill over it, a hairline edge and a lit top.
+  // `glassFill` is what makes it read as frosted rather than merely see-through, and it is what
+  // keeps text legible over a photo or a map.
+  glassFill: "rgba(255,255,255,0.56)",
+  glassDeep: "rgba(255,255,255,0.72)",
+  glassEdge: "rgba(255,255,255,0.78)",
+  glassSheen: "rgba(255,255,255,0.72)",
+  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
+  // the rider reading a caption to tell them apart.
+  women: "#C23E8F",
+  womenSoft: "#FBE4F2",
 };
 
 const orange: typeof blue = {
@@ -52,6 +85,27 @@ const orange: typeof blue = {
   deep: "#2E2A2B",
   onDeep: "#FFE9D6",
   overlay: "rgba(58,36,20,0.35)",
+  headerFrom: "#2A1405",
+  headerTo: "#E8702A",
+  pageFrom: "#FFF8F2",
+  pageTo: "#FBE6D4",
+  cardFrom: "#FFFFFF",
+  cardTo: "#FFF2E6",
+  btnFrom: "#FF8A3D",
+  btnTo: "#E05E12",
+  dangerFrom: "#D62E46",
+  dangerTo: "#9E1430",
+  star: "#E8920C",
+  successSoft: "#DCF5E6",
+  warnSoft: "#FBE4C4",
+  glassFill: "rgba(255,252,248,0.58)",
+  glassDeep: "rgba(255,252,248,0.74)",
+  glassEdge: "rgba(255,255,255,0.8)",
+  glassSheen: "rgba(255,255,255,0.75)",
+  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
+  // the rider reading a caption to tell them apart.
+  women: "#B33C85",
+  womenSoft: "#FBE0F0",
 };
 
 const dark: typeof blue = {
@@ -73,6 +127,27 @@ const dark: typeof blue = {
   deep: "#102A56",
   onDeep: "#EAF3FF",
   overlay: "rgba(0,0,0,0.55)",
+  headerFrom: "#05070F",
+  headerTo: "#15397A",
+  pageFrom: "#0D1524",
+  pageTo: "#0B1220",
+  cardFrom: "#172034",
+  cardTo: "#111A2B",
+  btnFrom: "#3F86F5",
+  btnTo: "#1E5ACB",
+  dangerFrom: "#E05068",
+  dangerTo: "#A3203A",
+  star: "#F5B942",
+  successSoft: "#12352A",
+  warnSoft: "#3A2C12",
+  glassFill: "rgba(18,27,45,0.58)",
+  glassDeep: "rgba(18,27,45,0.76)",
+  glassEdge: "rgba(120,150,200,0.24)",
+  glassSheen: "rgba(255,255,255,0.10)",
+  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
+  // the rider reading a caption to tell them apart.
+  women: "#E86FC0",
+  womenSoft: "#3A1230",
 };
 
 export const PALETTES: Record<ThemeName, typeof blue> = { blue, orange, dark };
@@ -80,7 +155,8 @@ export const PALETTES: Record<ThemeName, typeof blue> = { blue, orange, dark };
 /** The active palette (mutated in place by applyTheme, so existing imports see the change). */
 export const color: typeof blue = { ...blue };
 
-export const radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const;
+// `xl` is the big card corner the boards use; `lg` is the one inside it.
+export const radius = { sm: 10, md: 16, lg: 24, xl: 28, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 const makeFont = () => ({

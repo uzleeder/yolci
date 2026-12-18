@@ -1,17 +1,28 @@
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { Button, Card, Chips, DateChips, H2, Icon, IconButton, Money, PlacePicker, Screen, Small, Status, Stepper, TimeField, validTime } from "@/components/ui";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PageBackground } from "@/components/Glass";
+import { BoardButton, BoardRow } from "@/components/boards";
+import { Card, Chips, DateChips, DistrictMark, H2, Icon, IconButton, Money, PlacePicker, Small, Status, Stepper, TimeField, Wordmark, validTime } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
-import { tashkentDate, tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
+import { REGION_ART, regionKey, tashkentDate, tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
 
-/** Home: where from and to, when, how many; popular routes; the active booking. */
+/**
+ * Home, from board 1 of TGo 3.0: the region behind a navy wash, "Where to?" over it, and the
+ * search sitting half on the picture as one frosted sheet.
+ *
+ * The picture is the pilot region's own artwork, already shipped with the app, rather than a stock
+ * road: it is the place the rider is actually leaving from.
+ */
 export default function Home() {
   const { t, me, lang, config, places, unread } = useApp();
+  const insets = useSafeAreaInsets();
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [date, setDate] = useState(tashkentDate());
@@ -38,22 +49,47 @@ export default function Home() {
   const routes = popular.data ?? [];
   const features = config?.features ?? [];
 
-  return (
-    <Screen>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Icon name="location" size={20} />
-        <Text style={[font.body, { fontWeight: "700", flex: 1 }]} numberOfLines={1}>
-          {here?.name ?? "TGO"}
-        </Text>
-        <IconButton name="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
-      </View>
-      <View>
-        <Text style={font.title} accessibilityRole="header">
-          {me?.display_name ? `${t("hello", { name: me.display_name.split(" ")[0] })} 👋` : t("helloAnon")}
-        </Text>
-        <Text style={[font.body, { color: color.muted }]}>{t("whereToday")}</Text>
-      </View>
+  const art = REGION_ART[regionKey(here?.region) ?? ""] ?? null;
 
+  return (
+    <View style={{ flex: 1, backgroundColor: color.background }}>
+      <PageBackground />
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+        <View style={{ height: 392 }}>
+          <LinearGradient colors={[color.headerFrom, color.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+          {art && (
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 196 }} pointerEvents="none">
+              <Image source={art} accessible={false} alt="" resizeMode="cover" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+              {/* The picture fades up into the navy along its own top edge, so there is no hard
+                  seam across the screen whichever region's artwork is showing. */}
+              <LinearGradient colors={[color.headerFrom, "transparent"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74 }} />
+            </View>
+          )}
+          <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, gap: space.lg }}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Wordmark size={26} tint="#FFFFFF" />
+              <View style={{ flex: 1 }} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("language")}
+                onPress={() => router.push("/settings")}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}
+              >
+                <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
+                <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 13 }}>{lang.toUpperCase()}</Text>
+              </Pressable>
+              <IconButton name="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
+            </View>
+            <View style={{ alignItems: "center", marginTop: -space.sm }}>
+              <DistrictMark width={132} />
+            </View>
+            <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -0.6 }} accessibilityRole="header">
+              {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
+            </Text>
+          </View>
+        </View>
+
+      <View style={{ padding: space.lg, gap: space.lg, marginTop: -96 }}>
       <Card style={{ gap: space.xs }}>
         <PlacePicker label={t("from")} value={origin} onChange={setOrigin} places={places} icon="radio-button-on" />
         <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -88,8 +124,10 @@ export default function Home() {
             <Text style={{ color: color.primary, fontWeight: "600" }}>+ {t("category")}</Text>
           </Pressable>
         )}
-        <Button label={t("searchTaxi")} icon="search" disabled={!origin || !destination} onPress={() => router.push({ pathname: "/results", params })} style={{ marginTop: space.sm }} />
-        <Button kind="secondary" label={t("tabRequest")} icon="hand-left-outline" disabled={!origin || !destination} onPress={() => router.push({ pathname: "/request", params })} />
+        <View style={{ gap: space.sm, marginTop: space.sm }}>
+          <BoardButton label={t("searchTaxi")} icon="search" disabled={!origin || !destination} onPress={() => router.push({ pathname: "/results", params })} />
+          <BoardButton tone="ghost" label={t("tabRequest")} icon="hand-left-outline" disabled={!origin || !destination} onPress={() => router.push({ pathname: "/request", params })} />
+        </View>
       </Card>
 
       {active && (
@@ -140,7 +178,11 @@ export default function Home() {
       {recent.length > 0 && (
         <View style={{ gap: space.sm }}>
           <H2>{t("recent")}</H2>
-          <Chips value={destination} onChange={setDestination} options={recent.map(([id, name]) => ({ value: id, label: name }))} />
+          <Card style={{ paddingVertical: 0 }}>
+            {recent.map(([id, name], i) => (
+              <BoardRow key={id} icon="time-outline" label={`${here?.name ?? ""} → ${name}`} onPress={() => setDestination(id)} last={i === recent.length - 1} />
+            ))}
+          </Card>
         </View>
       )}
 
@@ -151,7 +193,9 @@ export default function Home() {
         </View>
       )}
       <Small style={{ textAlign: "center" }}>{t("pilot")}</Small>
-    </Screen>
+      </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -159,7 +203,7 @@ function Feature({ icon, title, text, onPress }: { icon: "compass" | "sparkles";
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1 }}>
       <Card style={{ minHeight: 140 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
           <Icon name={icon} size={24} />
         </View>
         <Text style={[font.body, { fontWeight: "800" }]}>{title}</Text>

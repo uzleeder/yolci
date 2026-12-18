@@ -10,14 +10,17 @@ The business specification (Uzbek) is [taxi-pilot-spec.md](taxi-pilot-spec.md).
 ```
 TGO app (mobile/, Expo) ──── Bearer token ──┐
                                             ├─> TGO API (backend/, FastAPI) ─> PostgreSQL
-TGO admin (web/, Next.js) ── cookies + CSRF ┘        ├─ SMS: Eskiz.uz (sign-in codes)
+TGO admin (web/, Next.js) ── cookies + CSRF ┘        ├─ sign-in codes: Eskiz.uz SMS or Telegram Gateway
                                                      ├─ Telegram Bot API (optional notifications)
                                                      └─ payment gateways (interface only, none live)
 ```
 
 * Accounts are phone numbers verified by a 6-digit SMS code. There are no passwords and no email.
-  Where the Telegram bot is configured, the app's sign-in screen also offers Telegram, which
-  confirms the number through the bot. There is no Google sign-in and no button for one.
+  Where the Telegram bot is configured, both sign-in screens lead with Telegram. In the app it opens
+  the bot, which confirms the number. On the admin website it is Telegram's own login button, which
+  gives no phone number and so only signs in an account already tied to that Telegram; it needs the
+  site's domain registered with BotFather (`/setdomain`). There is no Google sign-in and no button
+  for one.
 * Staff roles live in `taxi_staff_roles` and are described in `backend/app/taxi/access.py`:
   six roles, each with a set of permissions, and each (except the two platform-wide ones) limited
   to regions or districts. The phone numbers in `TGO_TAXI_ADMIN_PHONES` are super admins by
@@ -70,6 +73,7 @@ T-AI). Android and iOS builds need an Expo account (EAS) and the store accounts.
 | Feature | What it needs |
 |---|---|
 | Real SMS delivery | An Eskiz.uz account and an approved message template. The Eskiz adapter exists but is untested against the live service. |
+| Sign-in codes through Telegram (`telegram_gateway`) | A Telegram Gateway account, an access token and a prepaid balance funded through Fragment. Reaches only numbers that have Telegram, so it falls back to Eskiz. Adapter written, untested against the live service; Telegram publishes no country list, so +998 must be tried. |
 | Online payments (Click, Uzum Pay, Google/Apple Pay) | Merchant contracts, a legal entity and the providers' keys. Today passengers pay drivers in cash. |
 | Map with pins | Works with `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` (Google Maps Static API). |
 | Live driver location, route line, arrival times | Google Directions/Routes and live location from drivers' phones, plus a long-running server. |
@@ -97,7 +101,9 @@ open routes and pickup points are managed in the admin website.
 
 | Item | For |
 |---|---|
-| Eskiz.uz account | SMS sign-in codes |
+| Eskiz.uz account | SMS sign-in codes, and the fallback for anyone without Telegram |
+| Telegram Gateway account + balance | Sign-in codes delivered inside Telegram ($0.01 each) |
+| BotFather `/setdomain` for the admin site | Telegram's login button on the admin website |
 | Expo account + EAS, Google Play Console, Apple Developer | Phone builds and store publishing (in the company's name) |
 | Payment providers | Online payments |
 | A new, restricted Google Maps key | Maps (the key pasted in chat earlier must be deleted and replaced) |

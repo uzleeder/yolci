@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { OverlayHost } from "@/components/Overlay";
 import { PhoneFrame } from "@/components/PhoneFrame";
 import { AppProvider, useApp } from "@/lib/state";
 import { color } from "@/theme";
@@ -41,6 +42,7 @@ function Themed() {
   return (
     <PhoneFrame key={theme}>
       <SafeAreaProvider>
+        <OverlayHost>
         <StatusBar style={theme === "dark" ? "light" : "dark"} />
         <Stack
           screenOptions={{
@@ -51,6 +53,7 @@ function Themed() {
             headerTitleStyle: { color: color.text, fontWeight: "700" },
           }}
         />
+        </OverlayHost>
       </SafeAreaProvider>
     </PhoneFrame>
   );

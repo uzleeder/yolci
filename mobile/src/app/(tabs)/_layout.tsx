@@ -1,47 +1,55 @@
-import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { Redirect, Tabs } from "expo-router";
-import { Text, View, type ColorValue } from "react-native";
+import { Platform, View } from "react-native";
+import { BottomBar } from "@/components/BottomBar";
+import { RouteSheet } from "@/components/RouteSheet";
 import { useApp } from "@/lib/state";
 import { color } from "@/theme";
 
-type Glyph = keyof typeof Ionicons.glyphMap;
-
-const icon = (on: Glyph, off: Glyph, badge = 0) =>
-  function TabIcon({ color: c, focused }: { color: ColorValue; focused: boolean }) {
-    return (
-      <View>
-        <Ionicons name={focused ? on : off} size={24} color={c as string} />
-        {badge > 0 && (
-          <View style={{ position: "absolute", top: -4, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
-            <Text style={{ color: color.white, fontSize: 10, fontWeight: "800" }}>{badge > 9 ? "9+" : badge}</Text>
-          </View>
-        )}
-      </View>
-    );
-  };
-
-/** Passengers: Home, Trips, Notifications, Profile. Drivers also get the Driver tab. */
 export default function TabsLayout() {
-  const { me, t, unread, driverStatus } = useApp();
+  const { me, t, driverStatus } = useApp();
+  // The bar's middle button opens the route picker over whichever tab you are on.
+  const [routeOpen, openRoute] = useState(false);
   if (me === null) return <Redirect href="/welcome" />;
+
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: color.primary,
-        tabBarInactiveTintColor: color.muted,
-        tabBarStyle: { backgroundColor: color.surface, borderTopColor: color.line, height: 64, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "700" },
-      }}
+      screenOptions={{ headerShown: false }}
+      tabBar={({ state, insets, emitter, navigateToTab }) => (
+        <View
+          style={{
+            backgroundColor: color.background,
+            paddingTop: 8,
+            paddingLeft: 12 + insets.left,
+            paddingRight: 12 + insets.right,
+            paddingBottom: Math.max(insets.bottom, Platform.OS === "web" ? 22 : 10),
+          }}
+        >
+          <BottomBar
+            selected={state.routes[state.index].name}
+            onSelect={(name) => {
+              if (name === "route") return openRoute(true);
+              const route = state.routes.find((item) => item.name === name);
+              if (!route) return;
+              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!event.defaultPrevented && route !== state.routes[state.index]) navigateToTab(route.key);
+            }}
+            onLongPress={(name) => {
+              const route = state.routes.find((item) => item.name === name);
+              if (route) emitter.emit({ type: "tabLongPress", target: route.key });
+            }}
+          />
+        </View>
+      )}
     >
-      <Tabs.Screen name="index" options={{ title: t("tabHome"), tabBarIcon: icon("home", "home-outline") }} />
-      <Tabs.Screen name="trips" options={{ title: t("tabTrips"), tabBarIcon: icon("receipt", "receipt-outline") }} />
-      <Tabs.Screen
-        name="driver"
-        options={{ title: t("tabDriver"), tabBarIcon: icon("car-sport", "car-sport-outline"), href: driverStatus ? undefined : null }}
-      />
-      <Tabs.Screen name="inbox" options={{ title: t("tabInbox"), tabBarIcon: icon("notifications", "notifications-outline", unread) }} />
-      <Tabs.Screen name="profile" options={{ title: t("tabProfile"), tabBarIcon: icon("person", "person-outline") }} />
+      <Tabs.Screen name="index" options={{ title: t("tabHome") }} />
+      <Tabs.Screen name="trips" options={{ title: t("tabTrips") }} />
+      <Tabs.Screen name="driver" options={{ title: t("tabDriver"), href: driverStatus ? undefined : null }} />
+      <Tabs.Screen name="inbox" options={{ title: t("tabInbox") }} />
+      <Tabs.Screen name="profile" options={{ title: t("tabProfile") }} />
     </Tabs>
+    <RouteSheet open={routeOpen} onClose={() => openRoute(false)} />
+    </View>
   );
 }

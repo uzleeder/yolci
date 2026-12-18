@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { card, ErrorNote, input, label, primary, secondary, Tx, useTaxiData, useTx } from "./TaxiKit";
+import { TelegramLoginButton } from "./TelegramLoginButton";
 import { safeNextPath } from "@/lib/i18n";
 import { notifySessionChanged } from "@/lib/session";
 import { taxiApi } from "@/lib/taxi";
@@ -41,6 +42,11 @@ export function SmsSignIn({ next }: { next?: string }) {
     }
   }
 
+  function done() {
+    notifySessionChanged();
+    router.replace(safeNextPath(next) ?? "/admin");
+  }
+
   async function verify(e: React.FormEvent) {
     e.preventDefault();
     if (!sentTo) return;
@@ -48,8 +54,7 @@ export function SmsSignIn({ next }: { next?: string }) {
     setError(null);
     try {
       await taxiApi.smsVerify(sentTo, code);
-      notifySessionChanged();
-      router.replace(safeNextPath(next) ?? "/admin");
+      done();
     } catch (err) {
       setError(err);
       setBusy(false);
@@ -72,6 +77,7 @@ export function SmsSignIn({ next }: { next?: string }) {
       <p className="text-sm text-muted">
         <Tx k="signInWhy" />
       </p>
+      {!sentTo && <TelegramLoginButton onSignedIn={done} />}
       {!sentTo ? (
         <form
           className="space-y-3"
@@ -141,7 +147,11 @@ export function SmsSignIn({ next }: { next?: string }) {
       )}
       {config?.sms_development && (
         <p className="rounded-xl bg-gold/15 px-3 py-2 text-xs">
-          <Tx k="devCode" />
+          {config.sms_dev_code ? (
+            <Tx k="devFixedCode" vars={{ code: config.sms_dev_code }} />
+          ) : (
+            <Tx k="devCode" />
+          )}
         </p>
       )}
       <ErrorNote error={error} />

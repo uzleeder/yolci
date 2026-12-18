@@ -24,6 +24,7 @@ export const TX = {
 
   // sign-in
   signInTitle: t("Sign in to TGO admin", "TGO admin paneliga kirish", "Вход в админ-панель TGO"),
+  orWithPhone: t("or with your phone", "yoki telefon raqami bilan", "или по номеру телефона"),
   signInWhy: t(
     "Enter your phone number. We send a 6-digit code by SMS.",
     "Telefon raqamingizni kiriting. SMS orqali 6 xonali kod yuboramiz.",
@@ -41,6 +42,11 @@ export const TX = {
     "Development: the code is written to the API's log, not sent.",
     "Ishlab chiqish rejimi: kod yuborilmaydi, API jurnaliga yoziladi.",
     "Режим разработки: код не отправляется, он записан в журнал API.",
+  ),
+  devFixedCode: t(
+    "Development: the code is always {code}.",
+    "Ishlab chiqish rejimi: kod doim {code}.",
+    "Режим разработки: код всегда {code}.",
   ),
   signInOff: t(
     "SMS sign-in is not set up on this server (TGO_SMS_PROVIDER).",

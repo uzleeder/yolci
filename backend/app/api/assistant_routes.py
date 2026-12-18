@@ -57,6 +57,7 @@ def ask(body: AskIn, request: Request) -> AskOut:
         body.ui_language,
         today=today,
         home_regions=list(st.taxi_home_regions),
+        home_routes_only=st.taxi_home_routes_only,
         default_origin_id=st.taxi_default_origin_id or None,
         max_days_ahead=st.taxi_max_days_ahead,
     )

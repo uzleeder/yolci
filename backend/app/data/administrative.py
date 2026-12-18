@@ -117,19 +117,45 @@ def administrative_locations(cities: tuple[Location, ...], timezone: str) -> tup
     return tuple(locations)
 
 
+# Where each district centre is, for the map. Looked up from OpenStreetMap (Nominatim) rather than
+# estimated, and kept to four decimals -- about ten metres, which is as precise as a district centre
+# is meaningful. Only the pilot's region is filled in so far; a district with no entry simply has no
+# coordinates, and the map leaves it out rather than guessing.
+_CENTRES: dict[str, tuple[float, float]] = {
+    "district-surxondaryo-angor": (37.4422, 67.2423),
+    "district-surxondaryo-bandixon": (37.8165, 67.3594),
+    "district-surxondaryo-boysun": (38.1404, 67.1310),
+    "district-surxondaryo-denov": (38.3457, 67.8550),
+    "district-surxondaryo-jarqorgon": (37.5198, 67.4865),
+    "district-surxondaryo-muzrabot": (37.4152, 66.8545),
+    "district-surxondaryo-oltinsoy": (38.2233, 67.7069),
+    "district-surxondaryo-qiziriq": (37.6473, 67.2476),
+    "district-surxondaryo-qumqorgon": (38.0782, 67.5448),
+    "district-surxondaryo-sariosiyo": (38.7211, 67.8314),
+    "district-surxondaryo-sherobod": (37.6872, 66.9162),
+    "district-surxondaryo-shorchi": (37.9667, 67.8748),
+    "district-surxondaryo-termiz": (37.3321, 67.5164),
+    "district-surxondaryo-uzun": (38.2288, 68.1506),
+}
+
+
 def _districts(
     region: str, region_id: str, names: str, timezone: str, known_city_names: set[str]
 ) -> list[Location]:
-    return [
-        Location(
-            f"district-{region_id}-{_slug(name)}",
-            f"{name} tumani",
-            "UZ",
-            region,
-            timezone,
-            None,
-            None,
-            (name,) if _slug(name) not in known_city_names else (),
+    out = []
+    for name in names.split(", "):
+        place_id = f"district-{region_id}-{_slug(name)}"
+        lat, lon = _CENTRES.get(place_id, (None, None))
+        out.append(
+            Location(
+                place_id,
+                f"{name} tumani",
+                "UZ",
+                region,
+                timezone,
+                lat,
+                lon,
+                (name,) if _slug(name) not in known_city_names else (),
+            )
         )
-        for name in names.split(", ")
-    ]
+    return out

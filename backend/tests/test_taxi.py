@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import hmac
 import struct
 import zlib
 from datetime import timedelta
@@ -9,6 +12,8 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.taxi import sms
 from tests.conftest import ADMIN_PHONE, API, NOW, SECRET, csrf_headers
 
 SARIOSIYO = "district-surxondaryo-sariosiyo"
@@ -454,16 +459,14 @@ def test_browser_sessions_still_need_the_csrf_token(taxi):
 # --- SMS sign-in (the TGO app) ----------------------------------------------------------------------
 class SmsRecorder:
     def __init__(self) -> None:
-        self.sent: list[tuple[str, str]] = []
+        self.sent: list[tuple[str, str, str]] = []
 
-    async def send(self, phone: str, text: str) -> bool:
-        self.sent.append((phone, text))
+    async def send(self, phone: str, text: str, code: str) -> bool:
+        self.sent.append((phone, text, code))
         return True
 
     def code(self) -> str:
-        import re
-
-        return re.search(r"\d{6}", self.sent[-1][1]).group(0)
+        return self.sent[-1][2]
 
 
 def sms_app(taxi, **overrides):
@@ -821,3 +824,206 @@ def test_extra_sections_are_a_setting_and_complaints_get_an_owner(taxi):
     assert c["assigned_phone"] is None
     taken = post(admin, f"/admin/complaints/{c['id']}", {"status": "in_review"}).json()
     assert taken["assigned_phone"] == ADMIN_PHONE
+
+
+# --- Telegram Gateway (the code inside Telegram instead of an SMS) ----------------------------
+class _Fallback:
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str, str]] = []
+
+    async def send(self, phone: str, text: str, code: str) -> bool:
+        self.sent.append((phone, text, code))
+        return True
+
+
+def _gateway_that_cannot_deliver(monkeypatch, fallback):
+    async def refuse(self, phone: str, code: str) -> bool:
+        return False
+
+    monkeypatch.setattr(sms.TelegramGatewaySms, "_deliver", refuse)
+    return sms.TelegramGatewaySms("token", 300, fallback)
+
+
+def test_a_number_without_telegram_is_handed_to_sms(monkeypatch) -> None:
+    # Telegram reaches only people who have it, so the rest must still get their code.
+    fallback = _Fallback()
+    gateway = _gateway_that_cannot_deliver(monkeypatch, fallback)
+    assert asyncio.run(gateway.send("+998901234567", "TGO: 123456", "123456")) is True
+    assert fallback.sent == [("+998901234567", "TGO: 123456", "123456")]
+
+
+def test_without_a_fallback_a_failed_delivery_is_reported(monkeypatch) -> None:
+    # The route turns False into "could not send" rather than telling the caller a code is coming.
+    gateway = _gateway_that_cannot_deliver(monkeypatch, None)
+    assert asyncio.run(gateway.send("+998901234567", "TGO: 123456", "123456")) is False
+
+
+def test_the_gateway_is_built_with_eskiz_behind_it() -> None:
+    made = sms.make_sms(
+        Settings(
+            _env_file=None,
+            sms_provider="telegram_gateway",
+            telegram_gateway_token="gateway-token",
+            eskiz_email="pilot@example.com",
+            eskiz_password="secret",
+        )
+    )
+    assert isinstance(made, sms.TelegramGatewaySms)
+    assert isinstance(made.fallback, sms.EskizSms)
+
+
+def test_the_gateway_needs_a_token() -> None:
+    assert sms.make_sms(Settings(_env_file=None, sms_provider="telegram_gateway")) is None
+
+
+# --- Telegram's own login button ---------------------------------------------------------------
+def widget_payload(tg_id: int, *, when=NOW, token: str = "123:test", **extra) -> dict:
+    """What Telegram's button hands the page, signed the way Telegram signs it."""
+    data: dict = {"id": tg_id, "first_name": f"U{tg_id}", "auth_date": int(when.timestamp()), **extra}
+    checked = "\n".join(sorted(f"{k}={v}" for k, v in data.items()))
+    secret = hashlib.sha256(token.encode()).digest()
+    return data | {"hash": hmac.new(secret, checked.encode(), hashlib.sha256).hexdigest()}
+
+
+def test_the_telegram_button_signs_in_an_account_already_tied_to_it(taxi):
+    app = taxi()
+    sign_in(app, 5001, "+998901234501")  # the bot flow ties Telegram 5001 to the account
+    r = TestClient(app).post(f"{API}/auth/telegram/widget", json=widget_payload(5001))
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["phone"] == "+998901234501"
+
+
+def test_the_telegram_button_never_makes_an_account(taxi):
+    # The button gives no phone number, and TGO cannot use an account without a verified one.
+    app = taxi()
+    r = TestClient(app).post(f"{API}/auth/telegram/widget", json=widget_payload(5002))
+    assert r.status_code == 404
+    assert r.json()["error"]["code"] == "telegram_not_linked"
+
+
+def test_an_unsigned_or_altered_payload_is_refused(taxi):
+    app = taxi()
+    sign_in(app, 5003, "+998901234503")
+    c = TestClient(app)
+
+    forged = widget_payload(5003) | {"hash": "0" * 64}
+    assert c.post(f"{API}/auth/telegram/widget", json=forged).status_code == 410
+
+    # Signed for a different Telegram account, then the id swapped: the signature covers every field.
+    swapped = widget_payload(9999) | {"id": 5003}
+    assert c.post(f"{API}/auth/telegram/widget", json=swapped).status_code == 410
+
+    # Signed with something other than the bot token.
+    other_token = widget_payload(5003, token="999:other")
+    assert c.post(f"{API}/auth/telegram/widget", json=other_token).status_code == 410
+
+
+def test_an_old_payload_cannot_be_replayed(taxi):
+    app = taxi()
+    sign_in(app, 5004, "+998901234504")
+    stale = widget_payload(5004, when=NOW - timedelta(hours=2))
+    assert TestClient(app).post(f"{API}/auth/telegram/widget", json=stale).status_code == 410
+
+
+def test_the_button_is_off_without_a_bot(taxi):
+    app = taxi(telegram_bot_token=None)
+    r = TestClient(app).post(f"{API}/auth/telegram/widget", json=widget_payload(5005))
+    assert r.status_code == 503
+
+
+# --- the fixed development code ------------------------------------------------------------------
+def test_a_development_code_stays_the_same_but_is_still_used_once(taxi, clock):
+    app = sms_app(taxi, otp_dev_code="424242")
+    c = TestClient(app)
+    phone = {"phone": "+998907776644"}
+
+    assert c.post(f"{API}/auth/sms/send", json=phone).status_code == 202
+    assert app.state.taxi_sms.code() == "424242"
+    assert c.post(f"{API}/auth/sms/verify", json=phone | {"code": "424242"}).status_code == 200
+
+    # Knowing it is not enough: it is spent, and the next one has to be asked for.
+    assert c.post(f"{API}/auth/sms/verify", json=phone | {"code": "424242"}).status_code == 400
+
+    clock.at = NOW + timedelta(minutes=2)
+    assert c.post(f"{API}/auth/sms/send", json=phone).status_code == 202
+    assert app.state.taxi_sms.code() == "424242"
+    assert c.post(f"{API}/auth/sms/verify", json=phone | {"code": "424242"}).status_code == 200
+
+
+def test_the_development_code_does_not_escape_the_wait_between_codes(taxi):
+    app = sms_app(taxi, otp_dev_code="424242")
+    c = TestClient(app)
+    assert c.post(f"{API}/auth/sms/send", json={"phone": "+998907776633"}).status_code == 202
+    assert c.post(f"{API}/auth/sms/send", json={"phone": "+998907776633"}).status_code == 429
+
+
+def test_the_screens_are_told_the_development_code(taxi):
+    told = TestClient(sms_app(taxi, otp_dev_code="424242")).get(f"{API}/config").json()
+    assert told["sms_development"] is True and told["sms_dev_code"] == "424242"
+    plain = TestClient(sms_app(taxi)).get(f"{API}/config").json()
+    assert plain["sms_dev_code"] is None
+
+
+def test_the_womens_seats_are_kept_for_women(taxi):
+    """A reserved seat is reserved: everybody else books around the block, not into it."""
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body(seats=4, women_seats=2)).json()
+    assert (trip["women_seats"], trip["women_free"]) == (2, 2)
+
+    anyone = sign_in(app, 31, "+998901000031")
+    # Three of the four seats are open to anybody; the fourth would eat into the block.
+    assert post(anyone, f"/trips/{trip['id']}/bookings", {"seats": 3}).status_code == 409
+    taken = post(anyone, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert taken["for_women"] is False
+
+    now = TestClient(app).get(f"{API}/trips/{trip['id']}").json()
+    assert (now["seats_free"], now["women_free"]) == (2, 2)
+
+    # The block is still whole, and only a women's booking may take it.
+    woman = sign_in(app, 32, "+998901000032")
+    hers = post(woman, f"/trips/{trip['id']}/bookings", {"seats": 2, "for_women": True}).json()
+    assert hers["for_women"] is True
+    full = TestClient(app).get(f"{API}/trips/{trip['id']}").json()
+    assert (full["seats_free"], full["women_free"], full["status"]) == (0, 0, "full")
+
+    # Cancelling gives the seats back to the block they came from.
+    assert post(woman, f"/bookings/{hers['id']}/cancel").json()["status"] == "cancelled_by_passenger"
+    back = TestClient(app).get(f"{API}/trips/{trip['id']}").json()
+    assert (back["seats_free"], back["women_free"]) == (2, 2)
+
+
+def test_a_driver_cannot_reserve_more_seats_than_the_car_has(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    assert post(driver, "/trips", trip_body(seats=3, women_seats=4)).status_code == 422
+
+
+def test_the_pilot_can_be_held_to_its_own_region(taxi):
+    """With taxi_home_routes_only the app offers, and accepts, Surxondaryo and nothing else."""
+    app = taxi(taxi_home_routes_only=True)
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+
+    offered = TestClient(app).get(f"{API}/places").json()
+    assert offered, "the pilot still has places to offer"
+    # The reference data spells the region both ways, and both are configured as home.
+    assert {p["region"] for p in offered} <= {"Surxondaryo viloyati", "Surkhandarya Region"}
+    assert all(p["home"] for p in offered)
+
+    # A trip with one end outside is refused by the server, not merely hidden by the picker.
+    out = post(driver, "/trips", trip_body(origin_id=SARIOSIYO, destination_id=TASHKENT))
+    assert out.status_code == 422
+    assert out.json()["error"]["details"][0]["field"] == "destination_id"
+    assert post(driver, "/trips", trip_body(origin_id=SARIOSIYO, destination_id=TERMIZ)).status_code == 201
+
+
+def test_without_that_rule_one_end_in_the_region_is_enough(taxi):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    assert post(driver, "/trips", trip_body(origin_id=SARIOSIYO, destination_id=TASHKENT)).status_code == 201
+    wide = TestClient(app).get(f"{API}/places").json()
+    assert any(not p["home"] for p in wide)

@@ -21,6 +21,8 @@ export interface TaxiConfig {
   sms_login: boolean;
   /** Codes go to the API log instead of SMS (development only). */
   sms_development?: boolean;
+  /** The fixed development code, when one is configured. Never set in production. */
+  sms_dev_code?: string | null;
   support_phone: string | null;
   support_email: string | null;
   features: string[];
@@ -32,6 +34,9 @@ export interface Place {
   name: string;
   region: string;
   home: boolean;
+  /** District centre, for the map. Null where the reference data has none. */
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface PickupPoint {
@@ -69,6 +74,9 @@ export interface Trip {
   departs_at: string;
   seats_total: number;
   seats_free: number;
+  /** Seats kept for women. Part of seats_total, not extra. */
+  women_seats: number;
+  women_free: number;
   seat_price: number;
   seat_commission: number;
   pickup_point: PickupPoint | null;
@@ -95,6 +103,8 @@ export interface Booking {
   source: "trip" | "request";
   trip: Trip;
   seats: number;
+  /** These seats came out of the trip's women-only block. */
+  for_women: boolean;
   price: number;
   commission: number;
   total: number;
@@ -150,7 +160,7 @@ export interface DriverProfile {
 }
 
 export interface Me {
-  user: { id: string; phone?: string | null; display_name: string | null; is_admin?: boolean };
+  user: { id: string; phone?: string | null; display_name: string | null; profile_photo?: string | null; is_admin?: boolean };
 }
 
 export interface PopularRoute {
@@ -230,6 +240,8 @@ export const taxi = {
     api<{ phone: string; expires_at: string; resend_after_seconds: number }>(`${T}/auth/sms/send`, { method: "POST", body: { phone } }),
   smsVerify: (phone: string, code: string) =>
     api<{ token: string; user: Me["user"] }>(`${T}/auth/sms/verify`, { method: "POST", body: { phone, code, mobile: true } }),
+  updateProfile: (body: { display_name?: string; profile_photo?: string | null }) =>
+    api<Me["user"]>("/api/v1/me", { method: "PATCH", body }),
   setName: (name: string) => api<Me["user"]>("/api/v1/me", { method: "PATCH", body: { display_name: name } }),
   notifications: () => api<{ unread: number; items: Notice[] }>(`${T}/notifications`),
   readNotifications: () => api<void>(`${T}/notifications/read`, { method: "POST", body: {} }),
@@ -239,13 +251,16 @@ export const taxi = {
   regionGuide: (id: string, lang: string) => api<RegionGuide>(`/api/v1/regions/${id}/guide?lang=${lang}`),
   ask: (text: string, uiLanguage: string) => api<TaiReply>("/api/v1/assistant", { method: "POST", body: { text, ui_language: uiLanguage } }),
   trip: (id: string) => api<Trip>(`${T}/trips/${id}`),
-  book: (tripId: string, seats: number, paymentMethod: string | null) =>
-    api<Booking>(`${T}/trips/${tripId}/bookings`, { method: "POST", body: { seats, payment_method: paymentMethod } }),
+  book: (tripId: string, seats: number, paymentMethod: string | null, forWomen = false) =>
+    api<Booking>(`${T}/trips/${tripId}/bookings`, { method: "POST", body: { seats, payment_method: paymentMethod, for_women: forWomen } }),
   myBookings: () => api<Booking[]>(`${T}/bookings/mine`),
   bookingAction: (id: string, action: "confirm" | "reject" | "cancel" | "no-show", reason?: string) =>
     api<Booking>(`${T}/bookings/${id}/${action}`, { method: "POST", body: { reason: reason || null } }),
   pay: (id: string) =>
     api<{ payment_id: string; amount: number; method: string; checkout_url: string }>(`${T}/bookings/${id}/payments`, { method: "POST", body: {} }),
+  /** Sandbox only: finish a test payment. The endpoint does not exist in production. */
+  completeTestPayment: (paymentId: string, paid: boolean) =>
+    api<Booking>(`${T}/payments/test/${paymentId}/complete`, { method: "POST", body: { paid } }),
   rate: (id: string, stars: number, comment: string) =>
     api(`${T}/bookings/${id}/rating`, { method: "POST", body: { stars, comment: comment || null } }),
   complain: (id: string, kind: string, text: string) => api(`${T}/bookings/${id}/complaints`, { method: "POST", body: { kind, text } }),
@@ -284,6 +299,7 @@ export const taxi = {
     destination_id: string;
     departs_at: string;
     seats: number;
+    women_seats?: number;
     seat_price: number;
     pickup_point_id: string | null;
     pickup_note: string | null;

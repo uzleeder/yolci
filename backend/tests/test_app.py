@@ -17,7 +17,7 @@ def sms_user(app_factory, settings, phone: str = "+998901234500") -> tuple[TestC
     sent = []
 
     class Inbox:
-        async def send(self, to: str, text: str) -> bool:
+        async def send(self, to: str, text: str, code: str) -> bool:
             sent.append(text)
             return True
 
@@ -107,3 +107,56 @@ def test_production_refuses_development_settings():
     # _env_file=None so a developer's own backend/.env cannot change what is being checked.
     with pytest.raises(ValueError, match="development password"):
         Settings(_env_file=None, environment="production", cors_origins=["https://admin.tgo.uz"])
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["tgo_bot", "@tgo_bot", "t.me/tgo_bot", "https://t.me/tgo_bot", "https://t.me/tgo_bot/"],
+)
+def test_bot_username_is_taken_out_of_a_pasted_link(written: str) -> None:
+    # The sign-in link is built as https://t.me/{username}; a pasted URL left as it was written
+    # would make https://t.me/https://t.me/tgo_bot and the button would open nothing.
+    s = Settings(_env_file=None, telegram_bot_username=written)
+    assert s.telegram_bot_username == "tgo_bot"
+
+
+def test_production_refuses_the_gateway_without_a_token() -> None:
+    with pytest.raises(ValueError, match="TGO_TELEGRAM_GATEWAY_TOKEN"):
+        Settings(
+            _env_file=None,
+            environment="production",
+            cors_origins=["https://admin.tgo.uz"],
+            session_secret="x" * 64,
+            sms_provider="telegram_gateway",
+        )
+
+
+def test_production_refuses_a_fixed_sign_in_code() -> None:
+    # It would let anybody sign in as anybody; it must not be reachable outside development.
+    with pytest.raises(ValueError, match="TGO_OTP_DEV_CODE"):
+        Settings(
+            _env_file=None,
+            environment="production",
+            cors_origins=["https://admin.tgo.uz"],
+            session_secret="x" * 64,
+            otp_dev_code="424242",
+        )
+
+
+def test_private_profile_photo(app_factory, settings):
+    import base64
+
+    c, auth = sms_user(app_factory, settings)
+    url = f"{API}/me"
+    header = bytes.fromhex("ffd8 ffc0 0011 08 0100 0100 03 012200 021101 031101 ffd9")
+    photo = "data:image/jpeg;base64," + base64.b64encode(header).decode()
+    body = {"display_name": "Ali Karimov", "profile_photo": photo}
+    assert c.patch(url, json=body, headers=auth).json()["profile_photo"] == photo
+    assert c.patch(url, json={"display_name": "Ali"}, headers=auth).status_code == 200
+    assert c.get(url, headers=auth).json()["user"]["profile_photo"] == photo
+    for invalid in ("invalid", "data:image/jpeg;base64,!!", "data:image/jpeg;base64,YWJj"):
+        assert c.patch(url, json={"profile_photo": invalid}, headers=auth).status_code == 422
+    assert c.get(url, headers=auth).json()["user"]["profile_photo"] == photo
+    r = c.patch(url, json={"profile_photo": None}, headers=auth)
+    assert r.json()["display_name"] == "Ali" and r.json()["profile_photo"] is None
+    assert c.get(url, headers=auth).json()["user"]["profile_photo"] is None

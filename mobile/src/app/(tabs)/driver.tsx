@@ -26,7 +26,7 @@ export default function Driver() {
     <Screen onRefresh={reload}>
       {profile?.status === "approved" ? (
         <View style={{ alignItems: "center", gap: 4 }}>
-          <Avatar name={me?.display_name ?? profile.full_name} size={80} />
+          <Avatar photo={me?.profile_photo} name={me?.display_name ?? profile.full_name} size={80} />
           <Text style={font.h2}>{profile.full_name || me?.display_name}</Text>
           <Small>
             {t("driverId")}: #{profile.id.slice(0, 6).toUpperCase()}

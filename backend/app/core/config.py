@@ -62,6 +62,27 @@ class Settings(BaseSettings):
     telegram_bot_username: str | None = None  # without @, for the t.me link
     telegram_webhook_secret: SecretStr | None = Field(default=None, repr=False)
     telegram_login_ttl_minutes: int = Field(default=5, ge=1, le=30)
+
+    @field_validator("telegram_bot_username", mode="before")
+    @classmethod
+    def _bot_username(cls, value: object) -> object:
+        """Take the name out of whatever BotFather's reply was copied from.
+
+        ``@tgo_bot``, ``t.me/tgo_bot`` and the full link all mean ``tgo_bot``. The sign-in link is
+        built as ``https://t.me/{username}``, so a pasted URL would otherwise make
+        ``https://t.me/https://t.me/tgo_bot`` and the button would open nothing.
+        """
+        if not isinstance(value, str):
+            return value
+        name = value.strip().rstrip("/")
+        for prefix in ("https://", "http://"):
+            if name.lower().startswith(prefix):
+                name = name[len(prefix) :]
+        for host in ("t.me/", "telegram.me/", "telegram.dog/"):
+            if name.lower().startswith(host):
+                name = name[len(host) :]
+        return name.lstrip("@") or None
+
     # Phone numbers (E.164, e.g. +998901234567) that become admins when they sign in.
     taxi_admin_phones: list[str] = Field(default_factory=list)
     # Where the app's place pickers start (the owner-confirmed pilot stand); empty = no default.
@@ -70,6 +91,11 @@ class Settings(BaseSettings):
     taxi_home_regions: list[str] = Field(
         default_factory=lambda: ["Surxondaryo viloyati", "Surkhandarya Region"]
     )
+    # True: both ends must be in taxi_home_regions, and the place pickers offer nothing else. That
+    # is the pilot — TGO serves Surxondaryo and has no drivers anywhere else, so offering the rest
+    # of the country would be offering trips nobody can take. Set it False to open the long routes
+    # once a region beyond the home one is actually served.
+    taxi_home_routes_only: bool = False
     # Online payment methods offered. Empty = the passenger pays the driver in cash.
     # "test" is a sandbox for development and automated tests; it is refused in production.
     taxi_payment_methods: list[Literal["test", "click", "uzum", "wallet"]] = Field(default_factory=list)
@@ -98,13 +124,22 @@ class Settings(BaseSettings):
     # --- sign-in by SMS code ----------------------------------------------------------------------
     # "none": SMS sign-in is off. "eskiz": Eskiz.uz (needs the account below). "console": DEVELOPMENT
     # ONLY, the code is written to the server log instead of sent; refused in production.
-    sms_provider: Literal["none", "console", "eskiz"] = "none"
+    sms_provider: Literal["none", "console", "eskiz", "telegram_gateway"] = "none"
+    # Telegram's Verification Platform (https://gateway.telegram.org) delivers the code inside
+    # Telegram instead of by SMS. It reaches only people who have Telegram, so it falls back to
+    # Eskiz when those settings are present as well.
+    telegram_gateway_token: SecretStr | None = Field(default=None, repr=False)
     eskiz_email: str | None = None
     eskiz_password: SecretStr | None = Field(default=None, repr=False)
     eskiz_sender: str = "4546"  # Eskiz's default sender id until your own is approved
     otp_ttl_minutes: int = Field(default=5, ge=1, le=15)
     otp_max_attempts: int = Field(default=5, ge=1, le=10)
     otp_resend_seconds: int = Field(default=60, ge=10, le=600)
+    # Development only: always issue this code, so signing in locally does not mean reading the
+    # log every time. Production refuses it below, because it would let anybody sign in as
+    # anybody. It changes only what the code is: the resend wait, the hourly limit, the single
+    # use and the expiry all still apply.
+    otp_dev_code: str | None = Field(default=None, pattern=r"^\d{6}$")
     otp_max_per_phone_per_hour: int = Field(default=5, ge=1, le=30)
     # Phone numbers allowed to sign in (country codes). Uzbekistan for the pilot.
     phone_prefixes: list[str] = Field(default_factory=lambda: ["+998"])
@@ -121,10 +156,14 @@ class Settings(BaseSettings):
             problems.append("TGO_CORS_ORIGINS must list only https:// origins")
         if self.database_echo:
             problems.append("TGO_DATABASE_ECHO must be off (it logs query parameters)")
+        if self.otp_dev_code:
+            problems.append("TGO_OTP_DEV_CODE is for development only")
         if self.sms_provider == "console":
             problems.append("TGO_SMS_PROVIDER=console is for development only")
         if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
             problems.append("TGO_ESKIZ_EMAIL and TGO_ESKIZ_PASSWORD are required for SMS")
+        if self.sms_provider == "telegram_gateway" and not self.telegram_gateway_token:
+            problems.append("TGO_TELEGRAM_GATEWAY_TOKEN is required for telegram_gateway")
         if "test" in self.taxi_payment_methods:
             problems.append("TGO_TAXI_PAYMENT_METHODS must not include the test sandbox")
         if self.telegram_bot_token and (

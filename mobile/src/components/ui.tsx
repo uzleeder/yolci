@@ -2,12 +2,11 @@
  * TGO interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
  * Text always comes from the translation table (lib/strings.ts) via useApp().t.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,12 +18,14 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useOverlay } from "@/components/Overlay";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "@/lib/api";
+import { GlassLayers, PageBackground } from "@/components/Glass";
 import { useApp } from "@/lib/state";
-import { TX, type TxKey } from "@/lib/strings";
+import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
 import { color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
 
@@ -42,6 +43,9 @@ export function Screen({
   const body = <View style={styles.screenBody}>{children}</View>;
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
+      {/* Glass needs something behind it to blur: on a flat background every surface would read
+          as a plain translucent box rather than frosted. */}
+      <PageBackground />
       <View style={styles.glow} pointerEvents="none" />
       {scroll ? (
         <ScrollView
@@ -63,7 +67,12 @@ export function Screen({
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return (
+    <View style={[styles.card, style]}>
+      <GlassLayers />
+      {children}
+    </View>
+  );
 }
 
 export function Title({ children }: { children: ReactNode }) {
@@ -288,6 +297,7 @@ export function PlacePicker({
   icon?: IconName;
 }) {
   const { t } = useApp();
+  const pickerId = useId();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<"popular" | "all">("popular");
@@ -299,11 +309,69 @@ export function PlacePicker({
     const sorted = [...base].sort((a, b) => Number(b.home) - Number(a.home) || a.name.localeCompare(b.name));
     return needle ? sorted.filter((p) => `${p.name} ${p.region}`.toLowerCase().includes(needle)) : sorted;
   }, [places, q, scope]);
+
+  // The chooser covers the app, not the browser window: a Modal would mount outside the frame.
+  useOverlay(
+    `place:${pickerId}`,
+    open,
+      <SafeAreaView style={{ flex: 1, backgroundColor: color.background }}>
+        <View style={{ padding: space.lg, gap: space.md, flex: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("close")} onPress={() => setOpen(false)} style={{ padding: space.xs }}>
+              <Ionicons name="chevron-back" size={26} color={color.navy} />
+            </Pressable>
+            <Text style={[font.h2, { flex: 1, textAlign: "center" }]}>{t("selectLocation")}</Text>
+            <View style={{ width: 34 }} />
+          </View>
+          <View style={[styles.input, { flexDirection: "row", alignItems: "center", gap: space.sm }]}>
+            <Ionicons name="search" size={18} color={color.muted} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder={t("searchPlace")}
+              placeholderTextColor={color.muted}
+              accessibilityLabel={t("searchPlace")}
+              style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.text, minHeight: 40 }}
+            />
+          </View>
+          <Segmented value={scope} onChange={setScope} options={[{ value: "popular", label: t("popularTab") }, { value: "all", label: t("allTab") }]} />
+          <FlatList
+            data={list}
+            keyExtractor={(p) => p.id}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: item.id === pick }}
+                onPress={() => setPick(item.id)}
+                style={[styles.placeRow, item.id === pick && { backgroundColor: color.ice, borderRadius: radius.md }]}
+              >
+                <Ionicons name="location" size={20} color={color.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[font.body, { fontWeight: "600" }]}>{item.name}</Text>
+                  <Small>{item.region}</Small>
+                </View>
+                {item.id === pick && <Ionicons name="checkmark-circle" size={22} color={color.primary} />}
+              </Pressable>
+            )}
+          />
+          <Button
+            label={t("selectLocation")}
+            disabled={!pick}
+            onPress={() => {
+              onChange(pick);
+              setOpen(false);
+              setQ("");
+            }}
+          />
+        </View>
+      </SafeAreaView>,
+  );
+
   return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${chosen?.name ?? t("choose")}`}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${chosen?.name ?? t("choose")}`}
         onPress={() => {
           setPick(value);
           setOpen(true);
@@ -319,63 +387,8 @@ export function PlacePicker({
             {chosen ? chosen.name : t("choose")}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={color.muted} />
-      </Pressable>
-      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: color.background }}>
-          <View style={{ padding: space.lg, gap: space.md, flex: 1 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t("close")} onPress={() => setOpen(false)} style={{ padding: space.xs }}>
-                <Ionicons name="chevron-back" size={26} color={color.navy} />
-              </Pressable>
-              <Text style={[font.h2, { flex: 1, textAlign: "center" }]}>{t("selectLocation")}</Text>
-              <View style={{ width: 34 }} />
-            </View>
-            <View style={[styles.input, { flexDirection: "row", alignItems: "center", gap: space.sm }]}>
-              <Ionicons name="search" size={18} color={color.muted} />
-              <TextInput
-                value={q}
-                onChangeText={setQ}
-                placeholder={t("searchPlace")}
-                placeholderTextColor={color.muted}
-                accessibilityLabel={t("searchPlace")}
-                style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.text, minHeight: 40 }}
-              />
-            </View>
-            <Segmented value={scope} onChange={setScope} options={[{ value: "popular", label: t("popularTab") }, { value: "all", label: t("allTab") }]} />
-            <FlatList
-              data={list}
-              keyExtractor={(p) => p.id}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: item.id === pick }}
-                  onPress={() => setPick(item.id)}
-                  style={[styles.placeRow, item.id === pick && { backgroundColor: color.ice, borderRadius: radius.md }]}
-                >
-                  <Ionicons name="location" size={20} color={color.primary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[font.body, { fontWeight: "600" }]}>{item.name}</Text>
-                    <Small>{item.region}</Small>
-                  </View>
-                  {item.id === pick && <Ionicons name="checkmark-circle" size={22} color={color.primary} />}
-                </Pressable>
-              )}
-            />
-            <Button
-              label={t("selectLocation")}
-              disabled={!pick}
-              onPress={() => {
-                onChange(pick);
-                setOpen(false);
-                setQ("");
-              }}
-            />
-          </View>
-        </SafeAreaView>
-      </Modal>
-    </>
+      <Ionicons name="chevron-forward" size={18} color={color.muted} />
+    </Pressable>
   );
 }
 
@@ -404,22 +417,26 @@ const styles = themedStyles(() => ({
   screen: { flex: 1, backgroundColor: color.background },
   glow: {
     position: "absolute",
-    top: -160,
+    top: -200,
     left: -80,
     right: -80,
-    height: 360,
-    borderRadius: 360,
+    height: 380,
+    borderRadius: 380,
+    // Faint now: the page gradient does most of the work, and this is only the soft lift behind
+    // the top of the screen that the boards show.
     backgroundColor: color.ice,
+    opacity: 0.55,
   },
   scroll: { paddingBottom: 120 },
   screenBody: { padding: space.lg, gap: space.lg },
   refresh: { alignSelf: "flex-end", paddingHorizontal: space.lg, paddingTop: space.sm, minHeight: 32 },
   refreshText: { fontSize: 22, color: color.primary },
   card: {
-    backgroundColor: color.glass,
-    borderColor: color.glassBorder,
+    // No background of its own: GlassLayers paints it, so the card is frosted rather than filled.
+    backgroundColor: "transparent",
+    borderColor: color.glassEdge,
     borderWidth: 1,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: space.lg,
     gap: space.md,
     ...shadow,
@@ -531,8 +548,42 @@ export function BrandBar({ right }: { right?: ReactNode }) {
   );
 }
 
-/** The theme switch: Phone (follows the phone), Blue, Orange, Dark. `column` = the demo page panel. */
-export function ThemePicker({ column = false }: { column?: boolean }) {
+/** The three interface languages, laid out like ThemePicker so they pair in Settings. */
+export function LanguagePicker({ compact = false }: { compact?: boolean }) {
+  const { t, lang, setLang } = useApp();
+  const options: { value: Lang; label: string; code: string }[] = [
+    { value: "uz", label: "Oʻzbek", code: "UZ" },
+    { value: "ru", label: "Русский", code: "RU" },
+    { value: "en", label: "English", code: "EN" },
+  ];
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={t("language")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+      {options.map((o) => {
+        const on = lang === o.value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${t("language")}: ${o.label}`}
+            onPress={() => setLang(o.value)}
+            style={{ flexBasis: "47%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: compact ? 5 : space.sm, minHeight: 44, paddingHorizontal: compact ? 8 : space.md, borderRadius: radius.md, borderWidth: 2, borderColor: on ? color.primary : color.line, backgroundColor: color.surface }}
+          >
+            <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: on ? color.primary : color.line }}>
+              <Text style={{ fontSize: 9, fontWeight: "900", color: on ? color.white : color.muted }}>{o.code}</Text>
+            </View>
+            <Text style={{ flex: 1, fontSize: compact ? 13 : 14, fontWeight: "700", color: color.text }} numberOfLines={compact ? 2 : 1}>
+              {o.label}
+            </Text>
+            {on && <Ionicons name="checkmark-circle" size={18} color={color.primary} />}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const { t, themePref, setThemePref } = useApp();
   const options: { value: "system" | "blue" | "orange" | "dark"; label: string; swatch: [string, string] }[] = [
     { value: "system", label: t("themeSystem"), swatch: ["#1769E8", "#0B1220"] },
@@ -541,7 +592,7 @@ export function ThemePicker({ column = false }: { column?: boolean }) {
     { value: "dark", label: t("themeDark"), swatch: ["#131C2E", "#0B1220"] },
   ];
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t("theme")} style={{ flexDirection: column ? "column" : "row", flexWrap: "wrap", gap: space.sm }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={t("theme")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
       {options.map((o) => {
         const on = themePref === o.value;
         return (
@@ -551,16 +602,58 @@ export function ThemePicker({ column = false }: { column?: boolean }) {
             accessibilityState={{ checked: on }}
             accessibilityLabel={`${t("theme")}: ${o.label}`}
             onPress={() => setThemePref(o.value)}
-            style={{ flexBasis: column ? undefined : "47%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 2, borderColor: on ? color.primary : color.line, backgroundColor: color.surface }}
+            style={{ flexBasis: "47%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: compact ? 5 : space.sm, minHeight: 44, paddingHorizontal: compact ? 8 : space.md, borderRadius: radius.md, borderWidth: 2, borderColor: on ? color.primary : color.line, backgroundColor: color.surface }}
           >
             <LinearGradient colors={o.swatch} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.12)" }} />
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: "700", color: color.text }} numberOfLines={1}>
+            <Text style={{ flex: 1, fontSize: compact ? 13 : 14, fontWeight: "700", color: color.text }} numberOfLines={compact ? 2 : 1}>
               {o.label}
             </Text>
             {on && <Ionicons name="checkmark-circle" size={18} color={color.primary} />}
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+export function BrandMark({ size }: { size: number }) {
+  return (
+    <Image
+      accessible={false}
+      alt=""
+      source={require("../../assets/brand-mark.png")}
+      style={{ width: size * (391 / 316), height: size }}
+      resizeMode="contain"
+    />
+  );
+}
+
+/**
+ * The district's own emblem, which sits at the top of every screen.
+ *
+ * The artwork is 2000x750 with no transparency, so it always travels on a white chip rather than
+ * being laid straight onto a coloured header, where its white background would show as a block.
+ * The chip doubles as the app's own language: a light surface over the navy wash.
+ */
+export function DistrictMark({ width = 124 }: { width?: number }) {
+  return (
+    <View
+      style={{
+        backgroundColor: "#FFFFFF",
+        borderRadius: radius.pill,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.75)",
+        boxShadow: "0 3px 10px rgba(8,22,54,0.18)",
+      }}
+    >
+      <Image
+        accessibilityLabel="Sariosiyo tumani"
+        source={require("../../assets/sariosiyo.webp")}
+        style={{ width, height: width / (2000 / 750) }}
+        resizeMode="contain"
+      />
     </View>
   );
 }
@@ -575,7 +668,7 @@ export const WORDMARK_FONT = "Exo2_800ExtraBold_Italic";
 export function Wordmark({ size = 48, tint }: { size?: number; tint?: string }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="TGO" style={{ flexDirection: "row", alignItems: "flex-end" }}>
-      <Image source={require("../../assets/brand-mark.png")} style={{ width: size * (391 / 316), height: size }} resizeMode="contain" />
+      <BrandMark size={size} />
       <Text style={{ fontFamily: WORDMARK_FONT, fontSize: size * 0.82, lineHeight: size * 0.9, color: tint ?? color.navy, marginLeft: -size * 0.14, marginBottom: -size * 0.04, letterSpacing: size * 0.01 }}>
         GO
       </Text>
@@ -615,6 +708,10 @@ export function IconBadge({ name, tint = color.primary, size = 40 }: { name: Ico
 export function TopBar({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const { t } = useApp();
   return (
+    <View style={{ gap: space.sm }}>
+    <View style={{ alignItems: "center" }}>
+      <DistrictMark width={104} />
+    </View>
     <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
       <View style={{ width: 44 }}>
         {onBack && (
@@ -627,6 +724,7 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
         {title}
       </Text>
       <View style={{ width: 44, alignItems: "flex-end" }}>{right}</View>
+    </View>
     </View>
   );
 }

@@ -8,14 +8,21 @@ Sign-in (Telegram's website login widget gives no phone number, so the bot asks 
    "share my phone number" button.
 3. The contact is accepted only if it is the sender's own (``contact.user_id == from.id``).
 4. ``finish_login`` (polled by the website) turns a verified code into a signed-in account, once.
+
+Telegram's own login widget (``oauth.telegram.org``) is handled separately by ``widget_login``. It
+proves which Telegram account somebody holds but never reveals their phone number, so it can only
+sign in a person whose Telegram is already tied to a TGO account by the flow above. A TGO account
+without a verified phone would be useless: drivers ring passengers on it.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import secrets
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from sqlalchemy import select
@@ -42,6 +49,13 @@ class LoginUnavailable(AppError):
 class LoginExpired(AppError):
     status_code = 410
     code = "login_expired"
+
+
+class NotLinked(AppError):
+    """The Telegram account is genuine but no TGO account has been tied to it yet."""
+
+    status_code = 404
+    code = "telegram_not_linked"
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,6 +219,52 @@ def handle_update(db: DbSession, update: dict[str, Any], now: datetime, outbox: 
         return
 
     outbox.add(tg_id, "Bu bot TGO xabarnomalari uchun. Safarlarni TGO ilovasida boshqaring.")
+
+
+# Telegram's widget signs its payload with the bot token. A stale payload is refused so that one
+# captured from a browser's history or a server log cannot be replayed later.
+WIDGET_MAX_AGE = timedelta(minutes=5)
+
+
+def check_widget(settings: Settings, data: dict[str, str], now: datetime) -> int:
+    """The Telegram user id behind a login-widget payload, if the signature and age hold.
+
+    Telegram's rule (https://core.telegram.org/widgets/login#checking-authorization): every field
+    except ``hash``, written ``key=value``, sorted, joined with newlines, then HMAC-SHA-256 keyed by
+    the SHA-256 of the bot token.
+    """
+    if not (settings.telegram_bot_token and settings.telegram_bot_username):
+        raise LoginUnavailable("Sign-in with Telegram is not set up yet.")
+    supplied = str(data.get("hash") or "")
+    checked = "\n".join(sorted(f"{k}={v}" for k, v in data.items() if k != "hash" and v is not None))
+    secret = hashlib.sha256(settings.telegram_bot_token.get_secret_value().encode()).digest()
+    expected = hmac.new(secret, checked.encode(), hashlib.sha256).hexdigest()
+    if not supplied or not hmac.compare_digest(expected, supplied):
+        raise LoginExpired("This Telegram sign-in could not be verified. Try again.")
+    try:
+        signed_at = datetime.fromtimestamp(int(data["auth_date"]), tz=UTC)
+        tg_id = int(data["id"])
+    except (KeyError, TypeError, ValueError, OSError, OverflowError):
+        raise LoginExpired("This Telegram sign-in could not be read. Try again.") from None
+    if not -WIDGET_MAX_AGE < now - signed_at < WIDGET_MAX_AGE:
+        raise LoginExpired("This Telegram sign-in has expired. Try again.")
+    return tg_id
+
+
+def widget_login(db: DbSession, settings: Settings, data: dict[str, str], now: datetime) -> m.User:
+    """Sign in with Telegram's own button. Never creates an account: see the module docstring."""
+    tg_id = check_widget(settings, data, now)
+    user = db.scalar(select(m.User).where(m.User.telegram_id == tg_id))
+    if user is None:
+        raise NotLinked(
+            "No TGO account uses this Telegram yet. Sign in with your phone number once, "
+            "and Telegram will work from then on."
+        )
+    if not user.is_active:
+        raise Conflict("This account is blocked. Contact support.")
+    user.last_login_at = now
+    db.flush()
+    return user
 
 
 def _login(db: DbSession, code: str, now: datetime) -> t.TelegramLogin | None:

@@ -11,6 +11,10 @@ import { taxi, type Me, type Place, type TaxiConfig } from "./taxi";
 import { uzOut } from "./uz";
 
 const LANG_KEY = "tgo.lang";
+const BAR_KEY = "tgo.bottomBar";
+export const barStyles = ["glass", "dock", "rise", "tiles", "line"] as const;
+export type BarStyle = (typeof barStyles)[number];
+
 const THEME_KEY = "tgo.theme";
 
 /** "system" follows the phone: blue when it is light, dark when it is dark. */
@@ -20,6 +24,8 @@ interface AppState {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (k: TxKey, vars?: Record<string, string | number>) => string;
+  barStyle: BarStyle;
+  setBarStyle: (style: BarStyle) => void;
   themePref: ThemePref;
   setThemePref: (p: ThemePref) => void;
   /** The theme in use now. */
@@ -35,6 +41,7 @@ interface AppState {
   refreshUnread: () => void;
   signIn: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
+  updateProfile: (body: Parameters<typeof taxi.updateProfile>[0]) => Promise<void>;
   refreshMe: () => Promise<void>;
 }
 
@@ -48,6 +55,7 @@ export function translate(lang: Lang, k: TxKey, vars?: Record<string, string | n
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("uz");
+  const [barStyle, setBarStyleState] = useState<BarStyle>("glass");
   const [themePref, setThemePrefState] = useState<ThemePref>("system");
   const system = useColorScheme();
   const theme: ThemeName = themePref === "system" ? (system === "dark" ? "dark" : "blue") : themePref;
@@ -84,6 +92,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getItem(LANG_KEY).then((l) => {
       if (l === "uz" || l === "ru" || l === "en") setLangState(l);
     });
+    getItem(BAR_KEY).then((value) => {
+      const saved = barStyles.find((style) => style === value);
+      if (saved) setBarStyleState(saved);
+    });
     getItem(THEME_KEY).then((v) => {
       if (v === "system" || v === "blue" || v === "orange" || v === "dark") setThemePrefState(v);
     });
@@ -111,6 +123,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setItem(LANG_KEY, l);
       },
       t: (k, vars) => translate(lang, k, vars),
+      barStyle,
+      setBarStyle: (style) => {
+        setBarStyleState(style);
+        setItem(BAR_KEY, style);
+      },
       themePref,
       setThemePref: (p) => {
         setThemePrefState(p);
@@ -124,6 +141,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshDriver,
       unread,
       refreshUnread,
+      updateProfile: async (body) => {
+        const saved = await taxi.updateProfile(body);
+        setMe((current) => current?.id === saved.id ? saved : current);
+      },
       signIn: async (token) => {
         await saveToken(token);
         await refreshMe();
@@ -138,7 +159,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       refreshMe,
     }),
-    [lang, themePref, theme, me, config, places, driverStatus, refreshDriver, unread, refreshUnread, refreshMe],
+    [lang, themePref, theme, barStyle, me, config, places, driverStatus, refreshDriver, unread, refreshUnread, refreshMe],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

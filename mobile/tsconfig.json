@@ -10,7 +10,8 @@
   },
   "include": [
     "**/*.ts",
-    "**/*.tsx"
+    "**/*.tsx",
+    "src/types/*.d.ts"
   ],
   "exclude": [
     "**/*.test.ts",

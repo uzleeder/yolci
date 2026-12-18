@@ -5,18 +5,21 @@ Signing in is in app/taxi/routes.py (SMS code; optionally the Telegram bot).
 
 from __future__ import annotations
 
+import base64
 import uuid
 from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.api.deps import Principal, get_db, require_csrf, require_principal
 from app.db import models as m
 from app.db.repositories import SessionRepository, UserRepository
 from app.services.auth import IssuedSession
+from app.services.images import inspect_image
 
 router = APIRouter(prefix="/api/v1")
 
@@ -25,6 +28,7 @@ class UserOut(BaseModel):
     id: uuid.UUID
     phone: str | None = Field(default=None, description="Verified by SMS code; only shown to its owner.")
     display_name: str | None
+    profile_photo: str | None = None
     created_at: datetime
     is_admin: bool = False
 
@@ -86,12 +90,35 @@ def logout(
 def me(
     principal: Annotated[Principal, Depends(require_principal)], db: Annotated[DbSession, Depends(get_db)]
 ) -> MeResponse:
-    return MeResponse(user=_user_out(db, principal.user), session_expires_at=principal.session.expires_at)
+    user = _user_out(db, principal.user)
+    user.profile_photo = db.scalar(select(m.User.profile_photo).where(m.User.id == user.id))
+    return MeResponse(user=user, session_expires_at=principal.session.expires_at)
 
 
 class ProfileIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     display_name: str | None = Field(default=None, max_length=80, description="Empty clears it.")
+
+    profile_photo: str | None = Field(default=None, max_length=350_000)
+
+    @field_validator("profile_photo")
+    @classmethod
+    def _photo(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        prefix = "data:image/jpeg;base64,"
+        if not value.startswith(prefix):
+            raise ValueError("Choose a JPEG profile photo.")
+        data = base64.b64decode(value[len(prefix):], validate=True)
+        info = inspect_image(data)
+        if (
+            info.content_type != "image/jpeg"
+            or not data.endswith(b"\xff\xd9")
+            or info.width != info.height
+            or info.width > 512
+        ):
+            raise ValueError("Choose a square JPEG up to 512 pixels.")
+        return value
 
     @field_validator("display_name")
     @classmethod
@@ -110,11 +137,16 @@ def update_profile(
     principal: Annotated[Principal, Depends(require_csrf)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> UserOut:
-    """Change the display name."""
+    """Update only the supplied account fields."""
     user = db.merge(principal.user)
-    user.display_name = body.display_name
+    if "display_name" in body.model_fields_set:
+        user.display_name = body.display_name
+    if "profile_photo" in body.model_fields_set:
+        user.profile_photo = body.profile_photo
     db.commit()
-    return _user_out(db, user)
+    result = _user_out(db, user)
+    result.profile_photo = user.profile_photo
+    return result
 
 
 @router.delete("/me", status_code=204, tags=["account"])

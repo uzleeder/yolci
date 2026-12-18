@@ -1,9 +1,12 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { color, space } from "@/theme";
 
-/** A person's initial in a blue circle (no photos of other people are shown). */
-export function Avatar({ name, size = 56 }: { name: string | null | undefined; size?: number }) {
+/** Other people are represented by initials. Only the account owner has a photo. */
+export function Avatar({ name, photo, size = 56 }: { photo?: string | null; name: string | null | undefined; size?: number }) {
+  if (photo) {
+    return <Image alt="" source={{ uri: photo }} style={{ width: size, height: size, borderRadius: size / 2 }} />;
+  }
   const letter = (name ?? "?").trim().charAt(0).toUpperCase() || "?";
   return (
     <LinearGradient

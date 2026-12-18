@@ -16,6 +16,8 @@ export default function Publish() {
   const [date, setDate] = useState(tashkentDate(1));
   const [time, setTime] = useState("08:00");
   const [seats, setSeats] = useState(4);
+  // How many of those seats this driver keeps for women. Zero unless they say otherwise.
+  const [womenSeats, setWomenSeats] = useState(0);
   const [price, setPrice] = useState("");
   const [points, setPoints] = useState<PickupPoint[]>([]);
   const [point, setPoint] = useState<string | null>(null);
@@ -58,7 +60,9 @@ export default function Publish() {
         <Field label={t("pickupNote")} value={pickupNote} onChangeText={setPickupNote} maxLength={280} />
         <DateChips label={t("date")} value={date} onChange={setDate} />
         <TimeField label={t("departure")} value={time} onChange={setTime} />
-        <Stepper label={t("seats")} value={seats} onChange={setSeats} />
+        <Stepper label={t("seats")} value={seats} onChange={(n) => { setSeats(n); setWomenSeats((w) => Math.min(w, n)); }} />
+        <Stepper label={t("womenSeats")} value={womenSeats} min={0} max={seats} onChange={setWomenSeats} />
+        <Small>{t("womenPublish")}</Small>
         <Field label={t("seatPrice")} value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ""))} keyboardType="number-pad" />
         <Field label={t("note")} value={note} onChangeText={setNote} maxLength={280} />
         <ErrorText error={action.error} />
@@ -77,6 +81,7 @@ export default function Publish() {
                 destination_id: destination,
                 departs_at: tashkentIso(date, time),
                 seats,
+                women_seats: womenSeats,
                 seat_price: Number(price),
                 pickup_point_id: point,
                 pickup_note: pickupNote.trim() || null,

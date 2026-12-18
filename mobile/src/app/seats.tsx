@@ -2,9 +2,11 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Avatar, SuccessTick } from "@/components/people";
-import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Segmented, Small, Title, TopBar, goBack } from "@/components/ui";
+import { BoardChoice } from "@/components/boards";
+import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Small, Title, TopBar, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
+import type { TxKey } from "@/lib/strings";
 import { som, tashkentDay, tashkentTime, taxi, type Booking } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
 
@@ -19,9 +21,12 @@ export default function Seats() {
   const { data: trip, error } = useLoad(load, 0);
   const [count, setCount] = useState(Number(p.seats) || 1);
   const online = config?.payment_methods ?? [];
-  const [method, setMethod] = useState<string>(online[0] ?? "cash");
+  // Cash is the default: it is what the pilot runs on, and board 13 shows it already chosen.
+  const [method, setMethod] = useState<string>("cash");
   const action = useAction();
   const [booking, setBooking] = useState<Booking | null>(null);
+  // Whether these seats come out of the driver's women-only block.
+  const [forWomen, setForWomen] = useState(false);
 
   if (!trip) return <Screen>{error ? <ErrorText error={error} /> : <Loading />}</Screen>;
   const perSeat = trip.seat_price + trip.seat_commission;
@@ -62,6 +67,14 @@ export default function Seats() {
   const seatIndex = Array.from({ length: seatsInCar }, (_, i) => i);
   const rows: number[][] = [[0], ...Array.from({ length: Math.ceil((seatsInCar - 1) / 3) }, (_, r) => seatIndex.slice(1 + r * 3, 4 + r * 3))];
   const takenCount = seatsInCar - free;
+  // The block starts in the back row, not in the front seat beside the driver: that is where a
+  // woman travelling alone is put at the rank, and the app should not say otherwise. Only a car
+  // given over entirely to the block takes the front seat in as well.
+  const womenSeats = trip.women_seats;
+  const isWomen = (i: number) => (womenSeats >= seatsInCar ? true : i >= 1 && i <= womenSeats);
+  const womenFree = trip.women_free;
+  const general = free - womenFree;
+  const limit = Math.max(1, forWomen ? womenFree : general);
   const state = (i: number) => (i >= seatsInCar - takenCount ? "taken" : i < count ? "chosen" : "free");
 
   return (
@@ -73,12 +86,12 @@ export default function Seats() {
         <View style={{ width: 210, borderRadius: 60, borderWidth: 3, borderColor: color.line, padding: space.lg, gap: space.md, backgroundColor: color.surface }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <Seat kind="driver" label={t("driverSeat")} />
-            <SeatButton index={0} state={state(0)} onPress={(i) => setCount(Math.min(free, i + 1))} />
+            <SeatButton index={0} state={state(0)} women={isWomen(0)} onPress={(i) => setCount(Math.min(limit, i + 1))} />
           </View>
           {rows.slice(1).map((row, r) => (
             <View key={r} style={{ flexDirection: "row", justifyContent: "space-between" }}>
               {row.map((i) => (
-                <SeatButton key={i} index={i} state={state(i)} onPress={(n) => setCount(Math.min(free, n + 1))} />
+                <SeatButton key={i} index={i} state={state(i)} women={isWomen(i)} onPress={(n) => setCount(Math.min(limit, n + 1))} />
               ))}
             </View>
           ))}
@@ -87,6 +100,7 @@ export default function Seats() {
           <Legend tint={color.primary} label={t("selected", { n: count })} />
           <Legend tint={color.white} label={t("freeSeat")} />
           <Legend tint={color.line} label={t("takenSeat")} />
+          {womenSeats > 0 && <Legend tint={color.women} label={t("womenSeat")} />}
         </View>
       </Card>
       <Card>
@@ -106,11 +120,42 @@ export default function Seats() {
           <Text style={[font.h2]}>{t("total")}</Text>
           <Money amount={total} style={{ fontSize: 24 }} />
         </View>
-        {online.length > 0 ? (
-          <Segmented value={method} onChange={setMethod} options={online.map((m) => ({ value: m, label: m }))} />
-        ) : (
-          <Small>{t("payCash")}</Small>
+        {womenFree > 0 && (
+          <>
+            <BoardChoice
+              icon="female-outline"
+              label={t("womenBook")}
+              detail={t("womenFree", { n: womenFree })}
+              selected={forWomen}
+              onPress={() => {
+                setForWomen(!forWomen);
+                setCount(1);
+              }}
+            />
+            <Small>{t("womenNote")}</Small>
+          </>
         )}
+        {/* Cash is a choice of its own, not the absence of one: board 13 lists it first, and it
+            is what the pilot actually runs on. A card method sends the passenger to that
+            gateway's own checkout page — TGO never sees or stores a card number. */}
+        <Text style={[font.h2, { marginTop: space.sm }]}>{t("howPay")}</Text>
+        <BoardChoice
+          icon="cash-outline"
+          label={t("payCashRow")}
+          detail={t("payCashNote")}
+          selected={method === "cash"}
+          onPress={() => setMethod("cash")}
+        />
+        {online.map((m) => (
+          <BoardChoice
+            key={m}
+            icon="card-outline"
+            label={t(`method.${m}` as TxKey)}
+            detail={t("payAtCheckout")}
+            selected={method === m}
+            onPress={() => setMethod(m)}
+          />
+        ))}
       </Card>
       <ErrorText error={action.error} />
       <Button
@@ -118,7 +163,7 @@ export default function Seats() {
         icon="checkmark-circle"
         busy={action.busy}
         onPress={async () => {
-          const b = await action.run(() => taxi.book(trip.id, count, online.length ? method : null));
+          const b = await action.run(() => taxi.book(trip.id, count, method === "cash" ? null : method, forWomen));
           if (b) setBooking(b);
         }}
       />
@@ -137,8 +182,10 @@ function Seat({ kind, label }: { kind: "driver"; label: string }) {
   );
 }
 
-function SeatButton({ index, state, onPress }: { index: number; state: "free" | "chosen" | "taken"; onPress: (i: number) => void }) {
-  const bg = state === "chosen" ? color.primary : state === "taken" ? color.line : color.surface;
+function SeatButton({ index, state, women, onPress }: { index: number; state: "free" | "chosen" | "taken"; women?: boolean; onPress: (i: number) => void }) {
+  // A women's seat keeps its own colour whether it is free or taken, so the block reads as a block.
+  const tint = women ? color.women : color.primary;
+  const bg = state === "chosen" ? tint : state === "taken" ? color.line : women ? color.womenSoft : color.surface;
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -146,9 +193,9 @@ function SeatButton({ index, state, onPress }: { index: number; state: "free" | 
       accessibilityLabel={`${index + 1}`}
       disabled={state === "taken"}
       onPress={() => onPress(index)}
-      style={{ width: 48, height: 52, borderRadius: radius.md, backgroundColor: bg, borderWidth: 2, borderColor: state === "free" ? color.primary : bg, alignItems: "center", justifyContent: "center" }}
+      style={{ width: 48, height: 52, borderRadius: radius.md, backgroundColor: bg, borderWidth: 2, borderColor: state === "free" ? tint : bg, alignItems: "center", justifyContent: "center" }}
     >
-      <Icon name="person" size={20} tint={state === "chosen" ? color.white : state === "taken" ? color.muted : color.primary} />
+      <Icon name={women ? "female" : "person"} size={20} tint={state === "chosen" ? color.white : state === "taken" ? color.muted : tint} />
     </Pressable>
   );
 }

@@ -1,49 +1,92 @@
 import { router, Stack } from "expo-router";
-import { Pressable, Text, View } from "react-native";
-import { Card, Empty, ErrorText, Loading, Money, Screen, Small, TopBar, goBack } from "@/components/ui";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { PageBackground } from "@/components/Glass";
+import { BoardHeader, BoardNote, BoardRow, Sheet } from "@/components/boards";
+import { Card, Empty, ErrorText, Loading, Money, Small, goBack } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDay, taxi } from "@/lib/taxi";
-import { color, font, space } from "@/theme";
+import { color, font, radius, space } from "@/theme";
 
-/** Payment history: every booking's amount and payment status, as the server records it. */
+/**
+ * Payments, from board 13: how the ride is paid for, then what has been paid.
+ *
+ * The methods come from the server (`config.payment_methods`), never from this file. The boards
+ * draw saved UZCARD and HUMO cards; TGO has no acquirer and must not hold a card number, so a card
+ * row appears only once a gateway is configured, and there is no "add a card" button to press
+ * until then. Cash is always there because cash is what the pilot actually runs on.
+ */
 export default function Payments() {
-  const { t, lang } = useApp();
+  const { t, lang, config } = useApp();
   const { data, error } = useLoad(taxi.myBookings, 0);
   const rows = (data ?? []).filter((b) => !["rejected", "expired"].includes(b.status));
+  const online = config?.payment_methods ?? [];
+
   return (
-    <Screen>
+    <View style={{ flex: 1, backgroundColor: color.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("payments")} onBack={goBack} />
-      <Small>{t("payCash")}</Small>
-      <ErrorText error={error} />
-      {!data ? (
-        !error && <Loading />
-      ) : rows.length === 0 ? (
-        <Empty text={t("nothingYet")} />
-      ) : (
-        rows.map((b) => (
-          <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push(`/booking/${b.id}`)}>
-            <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-              <View style={{ flex: 1 }}>
-                <Text style={[font.body, { fontWeight: "600" }]}>
-                  {b.trip.origin_name} → {b.trip.destination_name}
-                </Text>
-                <Small>
-                  {tashkentDay(b.trip.departs_at, lang)} · #{b.id.slice(0, 8).toUpperCase()}
-                </Small>
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Money amount={b.total} style={{ fontSize: 16 }} />
-                <Text style={{ fontSize: 12, color: b.payment_status === "paid" ? color.success : color.muted }}>
-                  {t(`pay.${b.payment_status}` as TxKey)}
-                </Text>
-              </View>
+      <PageBackground />
+      <BoardHeader title={t("payments")} onBack={goBack} />
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: 140, gap: space.lg }}>
+        <Sheet>
+          <Text style={font.h2} accessibilityRole="header">
+            {t("howPay")}
+          </Text>
+          <View
+            style={{ flexDirection: "row", alignItems: "center", gap: space.md, borderWidth: 2, borderColor: color.primary, borderRadius: radius.lg, padding: space.md }}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 16, fontWeight: "800", color: color.text }}>{t("payCashRow")}</Text>
+              <Small>{t("payCashNote")}</Small>
+            </View>
+            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.primary, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: color.primary }} />
+            </View>
+          </View>
+
+          {online.length > 0 ? (
+            <Card style={{ paddingVertical: 0 }}>
+              {online.map((m, i) => (
+                <BoardRow key={m} icon="card-outline" label={t(`method.${m}` as TxKey)} last={i === online.length - 1} />
+              ))}
             </Card>
-          </Pressable>
-        ))
-      )}
-    </Screen>
+          ) : (
+            <BoardNote text={t("payNoCards")} />
+          )}
+        </Sheet>
+
+        <Text style={font.h2} accessibilityRole="header">
+          {t("payHistory")}
+        </Text>
+        <ErrorText error={error} />
+        {!data ? (
+          !error && <Loading />
+        ) : rows.length === 0 ? (
+          <Empty text={t("nothingYet")} />
+        ) : (
+          rows.map((b) => (
+            <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push(`/booking/${b.id}`)}>
+              <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[font.body, { fontWeight: "700" }]}>
+                    {b.trip.origin_name} → {b.trip.destination_name}
+                  </Text>
+                  <Small>
+                    {tashkentDay(b.trip.departs_at, lang)} · #{b.id.slice(0, 8).toUpperCase()}
+                  </Small>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Money amount={b.total} style={{ fontSize: 17 }} />
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: b.payment_status === "paid" ? color.success : color.muted }}>
+                    {t(`pay.${b.payment_status}` as TxKey)}
+                  </Text>
+                </View>
+              </Card>
+            </Pressable>
+          ))
+        )}
+      </ScrollView>
+    </View>
   );
 }

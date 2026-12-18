@@ -19,11 +19,14 @@ if (process.env.NODE_ENV === "production") {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      // telegram.org serves the login button's script, and the button itself is an iframe from
+      // oauth.telegram.org. Nothing else off-site is allowed, and the API stays same-origin.
+      "script-src 'self' 'unsafe-inline' https://telegram.org",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",
       "connect-src 'self'",
+      "frame-src https://oauth.telegram.org",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

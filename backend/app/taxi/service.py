@@ -236,20 +236,34 @@ class TaxiService:
                     self._set(o, "offer", "expired", None, "request expired")
         self.db.flush()
 
-    def _hold(self, trip: t.Trip, seats: int) -> None:
-        """Take seats atomically: two passengers can never get the same seat."""
+    def _hold(self, trip: t.Trip, seats: int, *, for_women: bool = False) -> None:
+        """Take seats atomically: two passengers can never get the same seat.
+
+        A women's seat comes out of that block as well as out of the general count. Everybody else
+        has to leave the block alone, so the condition for an ordinary booking is the free seats
+        that are *not* reserved. Both run as one UPDATE, so the rule holds under a race too.
+        """
+        if for_women:
+            enough = t.Trip.women_free >= seats
+            values = {"seats_free": t.Trip.seats_free - seats, "women_free": t.Trip.women_free - seats}
+        else:
+            enough = t.Trip.seats_free - t.Trip.women_free >= seats
+            values = {"seats_free": t.Trip.seats_free - seats}
         taken = self.db.execute(
             update(t.Trip)
             .where(
                 t.Trip.id == trip.id,
                 t.Trip.status == "published",
                 t.Trip.seats_free >= seats,
+                enough,
                 t.Trip.departs_at > self.now,
             )
-            .values(seats_free=t.Trip.seats_free - seats)
+            .values(**values)
             .execution_options(synchronize_session=False)
         ).rowcount
         if taken != 1:
+            if for_women:
+                raise Conflict("No free seats for women on this trip.")
             raise Conflict("Not enough free seats on this trip.")
         self.db.refresh(trip)
         if trip.seats_free == 0:
@@ -261,10 +275,13 @@ class TaxiService:
             if trip.status in ("published", "full"):
                 self._set(trip, "trip", "cancelled", None, "its only booking ended")
             return
+        back: dict[str, object] = {"seats_free": t.Trip.seats_free + b.seats}
+        if b.for_women:
+            back["women_free"] = t.Trip.women_free + b.seats
         self.db.execute(
             update(t.Trip)
             .where(t.Trip.id == trip.id)
-            .values(seats_free=t.Trip.seats_free + b.seats)
+            .values(**back)
             .execution_options(synchronize_session=False)
         )
         self.db.refresh(trip)
@@ -399,13 +416,14 @@ class TaxiService:
         departs_at: datetime,
         seats: int,
         seat_price: int,
+        women_seats: int = 0,
         pickup_point_id: uuid.UUID | None,
         pickup_note: str | None,
         note: str | None,
         publish: bool = True,
     ) -> t.Trip:
         d = self.approved_driver(user)
-        check_route(origin_id, destination_id, self.s.taxi_home_regions)
+        check_route(origin_id, destination_id, self.s.taxi_home_regions, self.s.taxi_home_routes_only)
         self._check_departure(departs_at)
         car = next((v for v in d.vehicles if v.is_active), None)
         if car is None:
@@ -417,6 +435,11 @@ class TaxiService:
             raise ValidationFailed(
                 f"Your car has {car.seats} passenger seats.",
                 details=[{"field": "seats", "message": "Too many."}],
+            )
+        if not 0 <= women_seats <= seats:
+            raise ValidationFailed(
+                "Seats for women cannot be more than the seats on offer.",
+                details=[{"field": "women_seats", "message": "Too many."}],
             )
         self._check_price(origin_id, destination_id, seat_price, 1, whole_car=False)
         if pickup_point_id is not None:
@@ -436,6 +459,8 @@ class TaxiService:
             departs_at=departs_at,
             seats_total=seats,
             seats_free=seats,
+            women_seats=women_seats,
+            women_free=women_seats,
             seat_price=seat_price,
             whole_car=False,
             note=note,
@@ -474,7 +499,7 @@ class TaxiService:
         after: time | None = None,
     ) -> list[t.Trip]:
         """Exact place match (deterministic: no guessing that nearby places are the same route)."""
-        check_route(origin_id, destination_id, self.s.taxi_home_regions)
+        check_route(origin_id, destination_id, self.s.taxi_home_regions, self.s.taxi_home_routes_only)
         start = datetime.combine(day, time.min, self.tz)
         earliest = max(datetime.combine(day, after, self.tz) if after else start, self.now)
         in_category = (
@@ -607,7 +632,15 @@ class TaxiService:
         return trip
 
     # --- bookings ------------------------------------------------------------------------------
-    def book(self, user: m.User, trip_id: uuid.UUID, seats: int, payment_method: str | None) -> t.Booking:
+    def book(
+        self,
+        user: m.User,
+        trip_id: uuid.UUID,
+        seats: int,
+        payment_method: str | None,
+        *,
+        for_women: bool = False,
+    ) -> t.Booking:
         trip = self.trip(trip_id)
         if trip.whole_car:
             raise NotFound("Trip not found.")
@@ -630,7 +663,7 @@ class TaxiService:
         )
         if already is not None:
             raise Conflict("You already have a booking on this trip.")
-        self._hold(trip, seats)
+        self._hold(trip, seats, for_women=for_women)
         price = trip.seat_price * seats
         percent = (
             b.commission_percent
@@ -642,6 +675,7 @@ class TaxiService:
             trip_id=trip.id,
             source="trip",
             seats=seats,
+            for_women=for_women,
             price=price,
             commission=self._commission(price, percent),
             payment_method=method,
@@ -654,7 +688,7 @@ class TaxiService:
         self._log("booking", booking.id, None, "pending", user)
         self._notify(
             trip.driver.user,
-            f"Yangi band qilish: {seats} joy, {self._when(trip)}. "
+            f"Yangi band qilish: {seats} joy{' (ayollar uchun)' if for_women else ''}, {self._when(trip)}. "
             f"{self.s.taxi_driver_reply_minutes} daqiqa ichida tasdiqlang.",
             kind="booking_request",
         )
@@ -788,7 +822,7 @@ class TaxiService:
         wanted_price: int | None,
         note: str | None,
     ) -> t.RideRequest:
-        check_route(origin_id, destination_id, self.s.taxi_home_regions)
+        check_route(origin_id, destination_id, self.s.taxi_home_regions, self.s.taxi_home_routes_only)
         self._check_route_open(origin_id, destination_id)
         self._check_departure(latest_at, "latest_at")
         if earliest_at.tzinfo is None or latest_at <= earliest_at:

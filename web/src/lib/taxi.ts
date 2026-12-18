@@ -6,12 +6,27 @@
 import { clientApi } from "./api";
 import { uzOut } from "./uz-alphabet";
 
+/** What Telegram's login button hands the page. Telegram signs every field; the API checks it. */
+export interface TelegramUser {
+  id: number;
+  auth_date: number;
+  hash: string;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  photo_url?: string;
+}
+
 export interface TaxiConfig {
   enabled: boolean;
   telegram_login: boolean;
+  /** Bot username, for Telegram's login button. Null when no bot is configured. */
+  telegram_bot?: string | null;
   /** SMS sign-in is set up; `sms_development` = codes go to the API log (development only). */
   sms_login: boolean;
   sms_development?: boolean;
+  /** The fixed development code, when one is configured. Never set in production. */
+  sms_dev_code?: string | null;
   payment_methods: string[];
   home_regions: string[];
   /** Where place pickers start (a setting: TGO_TAXI_DEFAULT_ORIGIN_ID). */
@@ -156,6 +171,8 @@ export const taxiApi = {
   smsSend: (phone: string) => post<{ phone: string; expires_at: string; resend_after_seconds: number }>("/auth/sms/send", { phone }),
   smsVerify: (phone: string, code: string) => post<{ user: { is_admin?: boolean } }>("/auth/sms/verify", { phone, code }),
   telegramStart: () => post<{ code: string; bot_url: string; expires_at: string }>("/auth/telegram/start"),
+  /** Telegram's login button. Signs in an account already tied to that Telegram; never makes one. */
+  telegramWidget: (user: TelegramUser) => post<{ user: { is_admin?: boolean } }>("/auth/telegram/widget", user),
   telegramFinish: async (code: string): Promise<"waiting" | "done"> => {
     const res = await fetch(`${BASE}/auth/telegram/finish`, {
       method: "POST",

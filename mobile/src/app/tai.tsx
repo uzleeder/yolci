@@ -4,6 +4,7 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, V
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ErrorText, Icon } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
+import { canListen } from "@/lib/speech";
 import { useApp } from "@/lib/state";
 import { taxi, type TaiReply } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
@@ -98,6 +99,13 @@ export default function Tai() {
             maxLength={500}
             style={{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, paddingHorizontal: space.lg, fontSize: 16, color: color.text }}
           />
+          {/* Only where the device can really hear: a microphone that cannot listen is worse
+              than no microphone. lib/speech.ts decides. */}
+          {canListen && (
+            <Pressable accessibilityRole="button" accessibilityLabel={t("taiSpeak")} onPress={() => router.push("/tai-speech")} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="mic" size={20} tint={color.primary} />
+            </Pressable>
+          )}
           <Pressable accessibilityRole="button" accessibilityLabel="Send" onPress={() => ask(text)} disabled={action.busy} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: color.primary, alignItems: "center", justifyContent: "center", opacity: action.busy ? 0.5 : 1 }}>
             <Icon name="send" size={20} tint={color.white} />
           </Pressable>

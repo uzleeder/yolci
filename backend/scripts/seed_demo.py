@@ -1,0 +1,187 @@
+"""Seed a demo database with departures, so the screens have something real to show.
+
+The pilot's own database starts empty on purpose: TGO never ships invented drivers, fares or
+journeys to passengers. This script exists for the beta build and for demos, and it protects that
+rule three ways.
+
+* It refuses to run against a production configuration, and says so.
+* Every row it writes belongs to a reserved phone block, ``+99890000000x``, which no operator
+  issues. That block is the definition of "demo": nothing else is touched.
+* ``--remove`` deletes exactly what it wrote, so a demo database can be returned to empty.
+
+Run it from ``backend/``::
+
+    .venv/Scripts/python scripts/seed_demo.py          # create
+    .venv/Scripts/python scripts/seed_demo.py --remove # delete
+
+The drivers, cars and prices below are made up for the demo and are labelled as such on every
+journey. They are not a claim that anybody drives this route for this money.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import uuid
+from datetime import UTC, datetime, time, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from sqlalchemy import select  # noqa: E402
+
+from app.core.config import Settings  # noqa: E402
+from app.db import taxi_models as m  # noqa: E402
+from app.db.models import User  # noqa: E402
+from app.db.session import make_engine, make_session_factory, transaction  # noqa: E402
+
+# The reserved block. Ten numbers, one per demo driver, none of them dialable.
+PHONE = "+9989000000%d"
+TASHKENT = ZoneInfo("Asia/Tashkent")
+LABEL = "Demo data (beta) - seeded by scripts/seed_demo.py"
+
+# Drivers, with the car each one drives. Invented for the demo.
+DRIVERS = [
+    ("Shahruh M.", "Chevrolet Cobalt", "White", "75A241AB", 4, "economy", 2021),
+    ("Jasur A.", "Chevrolet Lacetti", "Blue", "75B512CD", 4, "economy", 2019),
+    ("Otabek B.", "Chevrolet Malibu", "Black", "75C873EF", 4, "comfort", 2022),
+    ("Dilshod T.", "Chevrolet Damas", "White", "75D104GH", 7, "minivan", 2020),
+    ("Akmal R.", "Chevrolet Nexia 3", "Silver", "75E335IJ", 4, "economy", 2018),
+    ("Sardor Q.", "Chevrolet Gentra", "Grey", "75F967KL", 4, "comfort", 2021),
+]
+
+# Where demo cars wait. Real landmarks in the pilot district.
+PICKUPS = [
+    ("district-surxondaryo-sariosiyo", "Markaziy bozor", "Main gate, by the pharmacy"),
+    ("district-surxondaryo-sariosiyo", "Avtobekat", "Main entrance"),
+    ("district-surxondaryo-denov", "Denov avtobekat", "Main entrance"),
+    ("district-surxondaryo-termiz", "Termiz avtobekat", "Main entrance"),
+]
+
+# Ten departures: route, hour, minute, seats in the car, seats still free, price per seat in so'm,
+# and how many of the seats the driver keeps for women. Day 0 is today where today still has room,
+# otherwise tomorrow.
+DEPARTURES = [
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-termiz", 0, 8, 0, 4, 2, 120_000, 0),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-termiz", 0, 8, 30, 4, 3, 100_000, 1),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-termiz", 0, 9, 0, 4, 4, 140_000, 2),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-denov", 0, 7, 30, 4, 2, 45_000, 0),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-denov", 0, 13, 0, 7, 6, 40_000, 2),
+    ("district-surxondaryo-denov", "district-surxondaryo-sariosiyo", 0, 15, 0, 4, 3, 45_000, 1),
+    ("district-surxondaryo-termiz", "district-surxondaryo-sariosiyo", 0, 16, 30, 4, 4, 120_000, 0),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-boysun", 1, 8, 0, 4, 4, 70_000, 1),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-termiz", 1, 8, 0, 4, 4, 120_000, 2),
+    ("district-surxondaryo-sariosiyo", "district-surxondaryo-shorchi", 1, 9, 30, 7, 7, 35_000, 2),
+]
+
+
+def departs(day: int, hour: int, minute: int) -> datetime:
+    """The next time this departure is still in the future, as an aware UTC moment."""
+    now = datetime.now(TASHKENT)
+    when = datetime.combine(now.date() + timedelta(days=day), time(hour, minute), TASHKENT)
+    if when <= now:
+        when += timedelta(days=1)
+    return when.astimezone(UTC)
+
+
+def remove(db) -> int:
+    users = db.scalars(select(User).where(User.phone.like("+9989000000%"))).all()
+    for user in users:
+        db.delete(user)  # driver profile, vehicles and trips cascade from the account
+    return len(users)
+
+
+def seed(db) -> tuple[int, int]:
+    if db.scalars(select(User).where(User.phone.like("+9989000000%"))).first():
+        raise SystemExit("Demo data is already there. Run with --remove first.")
+
+    points: dict[tuple[str, str], m.PickupPoint] = {}
+    for location_id, name, note in PICKUPS:
+        point = m.PickupPoint(location_id=location_id, name=name, note=note, is_active=True)
+        db.add(point)
+        points[(location_id, name)] = point
+
+    drivers: list[tuple[m.DriverProfile, m.Vehicle]] = []
+    for i, (name, model, colour, plate, seats, category, year) in enumerate(DRIVERS):
+        user = User(
+            id=uuid.uuid4(),
+            display_name=name,
+            phone=PHONE % i,
+            phone_verified_at=datetime.now(UTC),
+            is_active=True,
+        )
+        db.add(user)
+        profile = m.DriverProfile(
+            user_id=user.id,
+            full_name=name,
+            service_region="Surxondaryo viloyati",
+            status="approved",
+            reviewed_at=datetime.now(UTC),
+        )
+        db.add(profile)
+        db.flush()
+        car = m.Vehicle(
+            driver_id=profile.id,
+            make_model=model,
+            color=colour,
+            plate=plate,
+            seats=seats,
+            category=category,
+            year=year,
+            status="approved",
+            is_active=True,
+        )
+        db.add(car)
+        drivers.append((profile, car))
+
+    db.flush()
+    trips = 0
+    for i, (origin, destination, day, hour, minute, seats_total, seats_free, price, women) in enumerate(
+        DEPARTURES
+    ):
+        profile, car = drivers[i % len(drivers)]
+        pickup = next((p for (loc, _), p in points.items() if loc == origin), None)
+        db.add(
+            m.Trip(
+                driver_id=profile.id,
+                vehicle_id=car.id,
+                origin_id=origin,
+                destination_id=destination,
+                pickup_point_id=pickup.id if pickup else None,
+                departs_at=departs(day, hour, minute),
+                seats_total=seats_total,
+                seats_free=min(seats_free, seats_total),
+                women_seats=min(women, seats_total),
+                women_free=min(women, seats_free, seats_total),
+                seat_price=price,
+                status="published",
+                note=LABEL,
+            )
+        )
+        trips += 1
+    return len(drivers), trips
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--remove", action="store_true", help="delete the demo rows instead")
+    args = parser.parse_args()
+
+    settings = Settings()
+    if settings.is_production:
+        raise SystemExit("Refusing to seed demo data into a production configuration.")
+
+    engine = make_engine(settings.database_url)
+    factory = make_session_factory(engine)
+    with transaction(factory) as db:
+        if args.remove:
+            gone = remove(db)
+            print(f"Removed {gone} demo accounts and everything hanging off them.")
+        else:
+            drivers, trips = seed(db)
+            print(f"Seeded {drivers} demo drivers and {trips} departures. Remove them with --remove.")
+
+
+if __name__ == "__main__":
+    main()

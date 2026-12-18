@@ -1,7 +1,7 @@
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
-import { Card, MenuRow, Screen, Small } from "@/components/ui";
+import { Card, Icon, MenuRow, Screen, Small } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color, font, space } from "@/theme";
 
@@ -9,6 +9,7 @@ import { color, font, space } from "@/theme";
 export default function Profile() {
   const { t, me, signOut, unread, driverStatus, config } = useApp();
   const features = config?.features ?? [];
+  const edit = () => router.push("/account");
   const leave = async () => {
     await signOut();
     router.replace("/welcome");
@@ -16,11 +17,17 @@ export default function Profile() {
   return (
     <Screen>
       <View style={{ alignItems: "center", gap: space.xs, marginTop: space.md }}>
-        <Avatar name={me?.display_name ?? me?.phone} size={88} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t("myAccount")} onPress={edit}>
+          <Avatar photo={me?.profile_photo} name={me?.display_name ?? me?.phone} size={88} />
+          <View style={{ position: "absolute", right: 0, bottom: 0, padding: 6, borderRadius: 18, backgroundColor: color.surface }}>
+            <Icon name="camera" size={18} />
+          </View>
+        </Pressable>
         <Text style={font.title}>{me?.display_name ?? "TGO"}</Text>
         <Small>{me?.phone ?? ""}</Small>
       </View>
       <Card style={{ gap: 0 }}>
+        <MenuRow icon="person-outline" label={t("myAccount")} onPress={edit} />
         <MenuRow icon="receipt-outline" label={t("myTrips")} onPress={() => router.push("/(tabs)/trips")} />
         <MenuRow icon="car-sport-outline" label={driverStatus ? t("driverMode") : t("becomeTitle")} onPress={() => router.push("/(tabs)/driver")} />
         <MenuRow icon="wallet-outline" label={t("wallet")} onPress={() => router.push("/payments")} />

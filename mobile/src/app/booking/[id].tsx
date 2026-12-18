@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Share, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
@@ -152,7 +152,14 @@ export default function BookingScreen() {
           busy={action.busy}
           onPress={async () => {
             const started = await action.run(() => taxi.pay(b.id));
-            if (started) Linking.openURL(started.checkout_url);
+            if (!started) return;
+            // A gateway's own page is a real URL and opens outside the app; the sandbox hands back
+            // a path of ours, which belongs in the app's own navigator (and Linking cannot open it).
+            if (started.checkout_url.startsWith("/")) {
+              router.push({ pathname: started.checkout_url as never, params: { amount: String(started.amount) } });
+            } else {
+              Linking.openURL(started.checkout_url);
+            }
           }}
         />
       )}
