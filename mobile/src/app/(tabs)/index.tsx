@@ -12,6 +12,7 @@ import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { REGION_ART, regionKey, tashkentDate, tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { HeaderWash } from "@/components/HeaderWash";
 
 /**
  * Home, from board 1 of TGo 3.0: the region behind a navy wash, "Where to?" over it, and the
@@ -56,7 +57,7 @@ export default function Home() {
       <PageBackground />
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
         <View style={{ height: 332 }}>
-          <LinearGradient colors={[color.headerFrom, color.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+          <HeaderWash />
           {art && (
             <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 196 }} pointerEvents="none">
               <Image source={art} accessible={false} alt="" resizeMode="cover" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />

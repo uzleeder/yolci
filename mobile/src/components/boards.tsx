@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
 import { BrandMark, DistrictMark, goBack, type IconName } from "@/components/ui";
 import { color, radius, shadow, space } from "@/theme";
+import { HeaderWash } from "@/components/HeaderWash";
 
 /**
  * The pieces every screen in the TGo 3.0 boards is built from.
@@ -22,12 +23,7 @@ export function BoardHeader({ title, onBack, right }: { title: string; onBack?: 
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: insets.top, overflow: "hidden" }}>
-      <LinearGradient
-        colors={[color.headerFrom, color.headerTo]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
-      />
+      <HeaderWash />
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, paddingBottom: space.md, paddingTop: space.sm, gap: space.md }}>
         <Pressable
           accessibilityRole="button"
