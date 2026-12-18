@@ -99,7 +99,7 @@ class VehicleIn(_Text):
 
 class DriverProfileIn(_Text):
     full_name: str = Field(min_length=3, max_length=120)
-    vehicle: VehicleIn
+    vehicle: VehicleIn | None = None
     service_region: str | None = Field(
         default=None, max_length=80, description="The region the driver serves."
     )

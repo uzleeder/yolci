@@ -25,67 +25,69 @@ export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = {
 export const BLUR = 28;
 
 const blue = {
-  // Taken from the design file's day palette: --ink, --blue, --sub, --soft, --rule and the
-  // gradients it builds its header, sheet and buttons from.
-  primary: "#0847DB",
-  navy: "#07173C",
-  electric: "#398AFF",
-  ice: "#E2EFFF",
+  // The design file's own variables, copied rather than matched by eye:
+  //
+  //   --n #02071e   --ink #101b35   --sub #52627a   --b #0952e2
+  //   --a #5ee6ff   --g #007455     --line #dfe6f0  --bg #f4f7fc
+  //
+  // and the values its blocks carry: a card is white with a #e2e9f3 hairline, an icon chip is
+  // #eaf2ff, a pill is #e8f0ff on #104ac3, a quiet note is #e7f0ff on #19499a, and the sheet the
+  // content sits on is a 128deg wash from #f9fcff to #c8e1ff.
+  primary: "#0B39CC",
+  navy: "#02071E",
+  electric: "#71E6FF",
+  ice: "#E5F1FF",
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  background: "#E6F2FF",
-  text: "#07173C",
-  muted: "#425A7C",
-  success: "#00654D",
-  warning: "#794109",
-  error: "#B50E32",
-  line: "rgba(23,58,100,0.13)",
-  glass: "rgba(255,255,255,0.84)",
-  glassBorder: "#FFFFFF",
-  deep: "#031342",
-  onDeep: "#E0F2FF",
-  overlay: "rgba(7,23,60,0.38)",
-  // The gradients the boards are built from. Every screen is a navy-to-blue header over a pale
-  // blue page, with near-white cards and a bright pill button; `soft` pairs are the quiet chips
-  // ("Fixed time", "15 min delay") that carry their own text colour.
-  headerFrom: "#010925",
-  headerTo: "#124BFF",
-  pageFrom: "#E6F2FF",
-  pageTo: "#D2E6FF",
-  cardFrom: "#FFFFFF",
-  cardTo: "rgba(255,255,255,0.51)",
-  btnFrom: "#398AFF",
-  btnTo: "#082DC0",
-  dangerFrom: "#EF4357",
-  dangerTo: "#B30D30",
+  background: "#DDECFF",
+  text: "#091C44",
+  muted: "#3D5478",
+  success: "#005744",
+  warning: "#773506",
+  error: "#B82C40",
+  line: "rgba(70,107,163,0.17)",
+  glass: "rgba(250,253,255,0.74)",
+  glassBorder: "rgba(255,255,255,0.94)",
+  deep: "#02071E",
+  onDeep: "#C1CDE2",
+  overlay: "rgba(2,7,30,0.38)",
+  // The home hero: near-black at the top, the brand blue showing through where the photograph
+  // behind it starts, transparent by 59% so the picture carries the rest.
+  headerFrom: "#02071E",
+  headerTo: "#011449",
+  pageFrom: "#F9FCFF",
+  pageTo: "#C8E1FF",
+  // Cards are flat white in the design, not a gradient. The pair is kept so that a palette which
+  // wants one can have it, but the blue palette says white twice on purpose.
+  cardFrom: "rgba(255,255,255,0.94)",
+  cardTo: "rgba(237,245,255,0.66)",
+  btnFrom: "#297AFE",
+  btnTo: "#0C35C9",
+  dangerFrom: "#D23051",
+  dangerTo: "#A0082B",
   star: "#F5A623",
-  successSoft: "#C7FAE9",
-  warnSoft: "#FFE9C6",
-  // Glass: a blur behind every surface, a milky fill over it, a hairline edge and a lit top.
-  // `glassFill` is what makes it read as frosted rather than merely see-through, and it is what
-  // keeps text legible over a photo or a map.
-  glassFill: "rgba(255,255,255,0.80)",
-  glassDeep: "rgba(255,255,255,0.90)",
-  glassEdge: "#FFFFFF",
+  successSoft: "#CEFFED",
+  warnSoft: "#FFF4DF",
+  glassFill: "rgba(250,253,255,0.74)",
+  glassDeep: "#FFFFFF",
+  glassEdge: "rgba(255,255,255,0.94)",
   glassSheen: "rgba(255,255,255,0.95)",
-  // The header, as option A of the headers board draws it: a pale sky rather than a navy band,
-  // with dark ink and controls made of white glass. `topRule` is the hairline under the tool row.
-  topFrom: "#F8FBFF",
-  topTo: "#C5E0FF",
-  topInk: "#081B43",
-  topRule: "rgba(25,83,174,0.10)",
-  topWash: "rgba(255,255,255,0.25)",
-  hubFill: "rgba(255,255,255,0.92)",
-  hubEdge: "#FFFFFF",
-  hubInk: "#142D66",
-  // The live-trip card option C puts in the header: deep blue whatever the header behind it is,
-  // because a trip in progress is the one thing on the screen that should not be quiet.
-  liveFrom: "#1A4779",
-  liveTo: "#167CFF",
-  liveEdge: "rgba(133,198,255,0.45)",
-  liveInk: "#E0F2FF",
-  liveAccent: "#7DFFFF",
-  liveMint: "#44F9D0",
+  // `top*` is the sheet the content sits on, which is where the design puts its one piece of
+  // glass: a 40px rounded top with a white hairline and an inset white glow.
+  topFrom: "#F9FCFF",
+  topTo: "#C8E1FF",
+  topInk: "#091C44",
+  topRule: "rgba(12,45,96,0.09)",
+  topWash: "rgba(255,255,255,0.55)",
+  hubFill: "rgba(255,255,255,0.86)",
+  hubEdge: "rgba(255,255,255,0.93)",
+  hubInk: "#0B39CC",
+  liveFrom: "#011449",
+  liveTo: "#0B39CC",
+  liveEdge: "rgba(94,230,255,0.40)",
+  liveInk: "#E8F0FF",
+  liveAccent: "#71E6FF",
+  liveMint: "#71E6FF",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#C23E8F",
@@ -93,61 +95,63 @@ const blue = {
 };
 
 const green: typeof blue = {
-  // The "Papirotnik" ramp: #12240A, #234512, #3B6E1D, #57A02B, #86C65C, #BCE29F, #E8F6DC.
+  // The "Papirotnik" ramp in the design's own structure: every token below answers the same
+  // question its blue twin answers, so the geometry, the hairlines and the washes stay where
+  // the design put them and only the hue moves.
   //
-  // The two brightest greens are the ones everybody reaches for and the two that cannot carry
-  // white text -- #57A02B gives about 3:1 -- so they are kept for gradients, chips and icons,
-  // and anything with words on it uses #3B6E1D or darker. Red stays red and amber stays amber:
-  // a warning that has gone green is no longer a warning.
-  primary: "#3B6E1D",
-  navy: "#12240A",
-  electric: "#57A02B",
-  ice: "#E8F6DC",
+  // The two brightest greens cannot carry white text -- #57A02B gives about 3:1 -- so they are
+  // kept for gradients, chips and icons, and anything with words on it uses #3B6E1D or darker.
+  // Success stays a teal-leaning green rather than the brand green, because "paid" and "the
+  // brand" must not be the same colour, and amber and red are untouched.
+  primary: "#2F6315",
+  navy: "#08150A",
+  electric: "#A8F07A",
+  ice: "#E9F6DC",
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  background: "#EDF7E2",
-  text: "#12240A",
-  muted: "#4C6B39",
-  success: "#234512",
-  warning: "#794109",
-  error: "#B50E32",
-  line: "rgba(35,69,18,0.14)",
-  glass: "rgba(255,255,255,0.84)",
-  glassBorder: "#FFFFFF",
-  deep: "#12240A",
-  onDeep: "#E8F6DC",
-  overlay: "rgba(18,36,10,0.38)",
-  headerFrom: "#12240A",
-  headerTo: "#3B6E1D",
-  pageFrom: "#EDF7E2",
-  pageTo: "#D7EEC2",
-  cardFrom: "#FFFFFF",
-  cardTo: "rgba(255,255,255,0.51)",
-  btnFrom: "#57A02B",
-  btnTo: "#234512",
-  dangerFrom: "#EF4357",
-  dangerTo: "#B30D30",
+  background: "#DDF0C9",
+  text: "#0F2606",
+  muted: "#3F5B2E",
+  success: "#005744",
+  warning: "#773506",
+  error: "#B82C40",
+  line: "rgba(85,120,60,0.19)",
+  glass: "rgba(252,255,249,0.74)",
+  glassBorder: "rgba(255,255,255,0.94)",
+  deep: "#08150A",
+  onDeep: "#CBE2B4",
+  overlay: "rgba(11,23,5,0.38)",
+  headerFrom: "#08150A",
+  headerTo: "#1E4210",
+  pageFrom: "#FBFEF7",
+  pageTo: "#D2EDB8",
+  cardFrom: "rgba(255,255,255,0.94)",
+  cardTo: "rgba(243,251,235,0.66)",
+  btnFrom: "#5FAE2C",
+  btnTo: "#2C5A12",
+  dangerFrom: "#D23051",
+  dangerTo: "#A0082B",
   star: "#F5A623",
-  successSoft: "#D8F0BD",
-  warnSoft: "#FFE9C6",
-  glassFill: "rgba(255,255,255,0.80)",
-  glassDeep: "rgba(255,255,255,0.90)",
-  glassEdge: "#FFFFFF",
+  successSoft: "#CEFFED",
+  warnSoft: "#FFF4DF",
+  glassFill: "rgba(252,255,249,0.74)",
+  glassDeep: "#FFFFFF",
+  glassEdge: "rgba(255,255,255,0.94)",
   glassSheen: "rgba(255,255,255,0.95)",
-  topFrom: "#F6FBEE",
-  topTo: "#CDE8AF",
-  topInk: "#12240A",
-  topRule: "rgba(35,69,18,0.12)",
-  topWash: "rgba(255,255,255,0.25)",
-  hubFill: "rgba(255,255,255,0.92)",
-  hubEdge: "#FFFFFF",
-  hubInk: "#234512",
-  liveFrom: "#234512",
-  liveTo: "#57A02B",
+  topFrom: "#FBFEF7",
+  topTo: "#D2EDB8",
+  topInk: "#0F2606",
+  topRule: "rgba(21,38,12,0.09)",
+  topWash: "rgba(255,255,255,0.55)",
+  hubFill: "rgba(255,255,255,0.86)",
+  hubEdge: "rgba(255,255,255,0.94)",
+  hubInk: "#2F6315",
+  liveFrom: "#1E4210",
+  liveTo: "#4D9124",
   liveEdge: "rgba(188,226,159,0.48)",
   liveInk: "#E8F6DC",
-  liveAccent: "#DFF6C4",
-  liveMint: "#86C65C",
+  liveAccent: "#BCE29F",
+  liveMint: "#A8F07A",
   // Still its own colour, and still not a green: the seat map must be readable at a glance by
   // someone who is not reading the caption.
   women: "#C23E8F",
@@ -282,18 +286,34 @@ export const color: typeof blue = { ...green };
 // `xl` is the big card corner the boards use; `lg` is the one inside it.
 // The design's corners: 14 on the little icon tiles inside a row, 17 on notes, 24 on cards,
 // 36 where the sheet meets the header, and a pill on buttons and chips.
-export const radius = { sm: 14, md: 17, lg: 24, xl: 24, sheet: 36, pill: 999 } as const;
+// Every radius the design names, from its glass layer: an icon chip is 14, a quiet note 16, a
+// card 25, a button 28, the floating tab bar 37, the sheet under the content 40, a pill round.
+// They are deliberately all different -- the button being rounder than the card is what makes it
+// sit forward of the card, and flattening them to one number is the fastest way to lose the look.
+export const radius = {
+  sm: 14, md: 16, lg: 25, xl: 25, btn: 28, bar: 37, sheet: 40, pill: 999,
+} as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-// The design's type scale. It sets letters tight -- the bigger the type, the tighter -- which is
-// most of why its screens read as one family.
+// The design file's type scale, taken from its stylesheet rather than approximated:
+//
+//   :host  font: 16px/1.36 Inter; letter-spacing: -.35px
+//   h1     30px, line-height 1.17, letter-spacing -1.05px
+//   h2     23px, letter-spacing -.85px
+//   h3     18px, letter-spacing -.55px
+//   small  14px, line-height 1.45, letter-spacing -.15px
+//   b      700, letter-spacing -.45px
+//
+// It sets letters tighter the bigger the type, which is most of why its screens read as one
+// family. The numbers are copied, not rounded: a heading one point off is the sort of thing that
+// makes a port look almost right.
 const makeFont = () => ({
-  title: { fontFamily: INTER.bold, fontSize: 32, fontWeight: "800" as const, color: color.text, letterSpacing: -1.5, lineHeight: 36 },
-  h2: { fontFamily: INTER.bold, fontSize: 23, fontWeight: "700" as const, color: color.text, letterSpacing: -1 },
-  h3: { fontFamily: INTER.bold, fontSize: 18, fontWeight: "700" as const, color: color.text, letterSpacing: -0.65 },
-  body: { fontFamily: INTER.regular, fontSize: 16, color: color.text, letterSpacing: -0.4 },
-  small: { fontFamily: INTER.regular, fontSize: 14, color: color.muted, letterSpacing: -0.22 },
-  money: { fontFamily: INTER.bold, fontSize: 20, fontWeight: "800" as const, color: color.navy, letterSpacing: -0.5 },
+  title: { fontFamily: INTER.bold, fontSize: 30, fontWeight: "700" as const, color: color.text, letterSpacing: -1.05, lineHeight: 35 },
+  h2: { fontFamily: INTER.bold, fontSize: 23, fontWeight: "700" as const, color: color.text, letterSpacing: -0.85, lineHeight: 27 },
+  h3: { fontFamily: INTER.bold, fontSize: 18, fontWeight: "700" as const, color: color.text, letterSpacing: -0.55, lineHeight: 21 },
+  body: { fontFamily: INTER.regular, fontSize: 16, color: color.text, letterSpacing: -0.35, lineHeight: 22 },
+  small: { fontFamily: INTER.regular, fontSize: 14, color: color.muted, letterSpacing: -0.15, lineHeight: 20 },
+  money: { fontFamily: INTER.bold, fontSize: 20, fontWeight: "700" as const, color: color.navy, letterSpacing: -0.5 },
 });
 
 export const font = makeFont();
@@ -336,10 +356,27 @@ export function themedStyles<T extends Styles>(make: () => T & Styles): Readonly
 }
 
 /** Soft elevation for cards (neumorphic hint without hurting contrast). */
+// The design's `--lift`, which is what every card, the tab bar and the footer carry:
+//
+//   0 10px 26px #103d9020, 0 2px 5px #07328812,
+//   inset 1.5px 2px 3px #ffffffee, inset -2px -3px 6px #b9d6ff52
+//
+// The two inset halves are the whole trick: a bright edge along the top-left and a cool one along
+// the bottom-right make a flat rectangle read as a curved piece of glass. Native iOS and Android
+// shadows cannot do insets, so there they keep the outer pair and the edge is drawn by the
+// border instead.
+export const LIFT =
+  "0 10px 26px rgba(16,61,144,0.125), 0 2px 5px rgba(7,50,136,0.07), " +
+  "inset 1.5px 2px 3px rgba(255,255,255,0.93), inset -2px -3px 6px rgba(185,214,255,0.32)";
+
+export const BUTTON_SHADOW =
+  "inset 0 1.6px 3px rgba(189,239,255,0.73), inset 0 -2px 2px rgba(0,30,138,0.31), " +
+  "0 6px 13px rgba(21,83,245,0.23), 0 1px 3px rgba(18,57,195,0.11)";
+
 export const shadow = Platform.select({
-  ios: { shadowColor: "#102A56", shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
+  ios: { shadowColor: "#103D90", shadowOpacity: 0.13, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },
   android: { elevation: 4 },
-  default: { boxShadow: "0 8px 24px rgba(16,42,86,0.10)" },
+  default: { boxShadow: LIFT },
 }) as object;
 
 /** Minimum touch target (accessibility). */

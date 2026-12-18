@@ -299,8 +299,15 @@ class TaxiService:
         return d
 
     def save_profile(
-        self, user: m.User, full_name: str, vehicle: dict, service_region: str | None = None
+        self, user: m.User, full_name: str, vehicle: dict | None, service_region: str | None = None
     ) -> t.DriverProfile:
+        """Save who the driver is, and their car if they have given it yet.
+
+        The sign-up is three screens -- who you are, your documents, your car -- so the first of
+        them has to be saveable on its own. ``submit_for_review`` still refuses a profile with no
+        car, which is where that requirement belongs: a driver may fill the form in any order,
+        but nobody is reviewed without a vehicle.
+        """
         d = self.driver_of(user)
         if d is None:
             d = t.DriverProfile(user_id=user.id, full_name=full_name, status="draft")
@@ -316,6 +323,9 @@ class TaxiService:
                 details=[{"field": "service_region", "message": "Choose a region from the list."}],
             )
         d.service_region = service_region
+        if vehicle is None:
+            self.db.flush()
+            return d
         plate = "".join(vehicle["plate"].split()).upper()
         clash = self.db.scalar(select(t.Vehicle).where(t.Vehicle.plate == plate))
         if clash is not None and clash.driver_id != d.id:

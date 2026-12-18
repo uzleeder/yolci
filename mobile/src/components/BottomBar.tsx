@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { GlassLayers } from "@/components/Glass";
 import { useApp } from "@/lib/state";
-import { color } from "@/theme";
+import { BUTTON_SHADOW, LIFT, color, radius } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 type Glyph = keyof typeof Ionicons.glyphMap;
@@ -70,7 +70,18 @@ export function BottomBar({
           pressed && { opacity: 0.76 },
         ]}
       >
-        <View style={[styles.slot, route && { height: 82, justifyContent: "flex-end", gap: 3 }, focused && !route && { backgroundColor: color.ice }]}>
+        {/* `nav .blue`: the tab you are on is a filled pill carrying the button's own shadow,
+            not a pale tint behind the icon. It is the clearest single difference between the
+            design's bar and an ordinary one, and it is what makes the bar read as a control. */}
+        <View style={[styles.slot, route && { height: 82, justifyContent: "flex-end", gap: 3 }]}>
+          {focused && !route && (
+            <LinearGradient
+              colors={[color.btnFrom, color.btnTo]}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.8, y: 1 }}
+              style={[StyleSheet.absoluteFill, { borderRadius: 29, boxShadow: BUTTON_SHADOW }]}
+            />
+          )}
           {route ? (
             <LinearGradient
               colors={[color.electric, color.btnFrom, color.btnTo]}
@@ -84,9 +95,9 @@ export function BottomBar({
               <Ionicons name={driving ? "add" : "location"} size={26} color="#FFFFFF" />
             </LinearGradient>
           ) : (
-            <Ionicons name={focused ? filled : outline} size={21} color={focused ? color.primary : color.muted} />
+            <Ionicons name={focused ? filled : outline} size={21} color={focused ? "#FFFFFF" : color.muted} />
           )}
-          <Text numberOfLines={1} style={[styles.label, { color: focused ? color.primary : color.muted }]}>
+          <Text numberOfLines={1} style={[styles.label, { color: focused && !route ? "#FFFFFF" : focused ? color.primary : color.muted }]}>
             {route ? t(driving ? "publishTrip" : "navRoute") : name === "driver" && driving ? t("tabMain") : t(key)}
           </Text>
           {badge && (
@@ -119,21 +130,23 @@ export function BottomBar({
 }
 
 const styles = StyleSheet.create({
-  // Bar B of the design: a floating pill 70 tall with a 35 corner, held 10 clear of each side.
+  // Bar B of the design, to its glass layer's numbers:
+  //   nav { height:69; margin:auto 13px 23px; padding:5px 6px; border-radius:37;
+  //         border:1.4px solid white; box-shadow: var(--lift), 0 4px 22px #2555ab29 }
   bar: {
     width: "100%", maxWidth: 460, alignSelf: "center",
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    height: 70, paddingHorizontal: 5, borderRadius: 35,
+    height: 69, paddingHorizontal: 6, paddingVertical: 5, borderRadius: radius.bar,
     backgroundColor: "transparent",
-    borderWidth: 1, borderColor: color.glassEdge,
-    boxShadow: "0 6px 16px rgba(41,86,156,0.15), inset 0 2px 6px rgba(255,255,255,0.9), inset 0 -3px 5px rgba(209,230,255,0.6)",
+    borderWidth: 1.4, borderColor: "#FFFFFF",
+    boxShadow: LIFT + ", 0 4px 22px rgba(37,85,171,0.16)",
   },
   side: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   tab: { flexBasis: 0, flexGrow: 1, minWidth: 0, alignItems: "stretch", justifyContent: "center" },
   /** The middle one is the action: wider, and lifted clear of the bar. */
   routeTab: { flexBasis: 73, flexGrow: 0, marginTop: -11 },
-  /** A tab's box: 58 tall with a 22 corner, the icon over its name. */
-  slot: { flex: 1, minWidth: 0, height: 58, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 4 },
+  /** A tab's box: `nav div { height:56 }`, with the design's 29 corner for the selected pill. */
+  slot: { flex: 1, minWidth: 0, height: 56, borderRadius: 29, alignItems: "center", justifyContent: "center", gap: 3 },
   label: { fontFamily: INTER.bold, fontSize: 11.5, fontWeight: "700", letterSpacing: -0.22, maxWidth: "100%" },
   route: {
     width: 61, height: 61, borderRadius: 31,

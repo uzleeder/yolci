@@ -70,11 +70,22 @@ export function Glass({
  * out in a row still does.
  */
 export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true }: { tone?: Tone; corner?: number; sheen?: boolean }) {
-  const fill = tone === "deep" ? color.glassDeep : color.glassFill;
+  // The design's `--glass`, a 128deg wash rather than one flat fill:
+  //   linear-gradient(128deg, #ffffffef 0%, #fafdffbd 42%, #edf5ffa8 84%, #fff9)
+  // and behind it `backdrop-filter: blur(17px) saturate(125%)`. The wash is what gives the pane
+  // a direction -- bright where the light falls, cooler as it turns away -- which a single
+  // translucent fill cannot do however carefully it is tuned.
+  const deep = tone === "deep";
   return (
     <View style={[StyleSheet.absoluteFill, { borderRadius: corner, overflow: "hidden" }]} pointerEvents="none">
       <BlurView intensity={tone === "bar" ? BLUR + 12 : BLUR} tint={BLUR_TINT[currentTheme()]} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: fill }]} />
+      <LinearGradient
+        colors={deep ? [color.glassDeep, color.glassDeep] : [color.cardFrom, color.glassFill, color.cardTo, color.glassSheen]}
+        locations={deep ? [0, 1] : [0, 0.42, 0.84, 1]}
+        start={{ x: 0.12, y: 0 }}
+        end={{ x: 0.88, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       {sheen && (
         <LinearGradient colors={[color.glassSheen, "transparent"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 1.5 }} />
       )}
@@ -83,18 +94,30 @@ export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true }:
 }
 
 /**
- * The page behind the glass: the pale gradient from the boards. Glass has to have something to
- * blur, so a flat background would make every surface look like a plain translucent box.
+ * The page behind the glass, as the design builds it: a flat `--bg` with one wash at the top.
+ *
+ * The design does not tint the whole page. `main` is a flat `#f4f7fc`, and the only gradient is
+ * `.content:before` -- a 222px sheet with 40px top corners, a white hairline along its top edge
+ * and an inset white glow, washed 128deg from `#f9fcff` to `#c8e1ff`. That sheet is what makes
+ * the content read as lifted off the page, and running the gradient the whole way down instead
+ * (which is what this used to do) loses the lift and tints every screen far bluer than the
+ * design ever does.
  */
-export function PageBackground() {
+export function PageBackground({ sheet = true }: { sheet?: boolean }) {
   return (
-    <LinearGradient
-      colors={[color.pageFrom, color.pageTo]}
-      start={{ x: 0.1, y: 0 }}
-      end={{ x: 0.9, y: 1 }}
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    />
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: color.background }]} />
+      {sheet && (
+        <View style={{ position: "absolute", left: 0, right: 0, top: -10, height: 222, borderTopLeftRadius: radius.sheet, borderTopRightRadius: 44, overflow: "hidden", borderTopWidth: 1, borderTopColor: color.white }}>
+          <LinearGradient
+            colors={[color.pageFrom, color.pageTo]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.62, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+      )}
+    </View>
   );
 }
 

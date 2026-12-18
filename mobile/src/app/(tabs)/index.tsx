@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageBackground } from "@/components/Glass";
 import { BoardButton, BoardRow } from "@/components/boards";
@@ -57,47 +57,52 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: color.background }}>
       <PageBackground />
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
-        <View style={{ height: 332 }}>
-          <HeaderWash />
+        {/* The home hero, as the design draws it (`main.s1 .hero`): 377 tall, pulled up under the
+            status bar, near-black at the top and clearing to the region's own photograph by
+            about three fifths down. Dark, not pale -- it is the one screen in the app that opens
+            on the brand rather than on a form, and the card below overlaps it by 24.
+
+            The toolbar sits on the dark, so everything in it takes white; the greeting takes
+            white with it. The other screens keep the pale sheet, which is where the design puts
+            its glass. */}
+        <View style={{ height: 377 }}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: color.headerFrom }]} />
           {art && (
-            <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 196 }} pointerEvents="none">
-              <Image source={art} accessible={false} alt="" resizeMode="cover" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-              {/* The picture fades up into the navy along its own top edge, so there is no hard
-                  seam across the screen whichever region's artwork is showing. */}
-              <LinearGradient colors={[color.topTo, "transparent"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74 }} />
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 262 }} pointerEvents="none">
+              <Image source={art} accessible={false} alt="" resizeMode="cover" style={StyleSheet.absoluteFill} />
+              {/* The design's photograph is a road at dusk, so its gradient alone is enough to
+                  hold the hero dark. Ours is whichever daytime picture the region has, and a
+                  bright one would walk straight through that gradient, so it is taken down to
+                  about the same value first. Without this the wordmark and the greeting sit on
+                  sunlit rock and stop being readable. */}
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(2,7,30,0.46)" }]} />
             </View>
           )}
-          {/* The tool row is its own band, as option A draws it: a white wash over the pale header
-              with a hairline under it, and controls made of glass. What sits below is the region's
-              own picture, and the hairline is what makes two bands in one header read as chrome
-              above, content below.
-
-              The greeting takes `topInk` rather than a fixed white: the header is pale in the day
-              palettes, where white would all but vanish, and `topInk` is already white in the
-              night one. A colour that follows the header is the only kind that stays legible as
-              the palette changes under it. */}
-          <View style={{ paddingTop: insets.top }}>
-            <View
-              style={{
-                flexDirection: "row", alignItems: "center", gap: 7, height: 72, paddingHorizontal: 18, paddingBottom: 10,
-                backgroundColor: color.topWash, borderBottomWidth: 1, borderBottomColor: color.topRule,
-              }}
-            >
-              <Wordmark size={26} tint={color.topInk} />
+          {/* The design's own stops, over the whole hero rather than over the photograph:
+              `linear-gradient(177deg, #02071e 3%, #011449e8 22%, #0726a26e 43%, transparent 59%)`.
+              Running it over the picture alone leaves a seam where the picture starts; running it
+              over the hero is what makes the brand colour sink into the region's photograph. */}
+          <LinearGradient
+            colors={[color.headerFrom, "rgba(1,20,73,0.91)", "rgba(7,38,162,0.43)", "transparent"]}
+            locations={[0.03, 0.22, 0.43, 0.59]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+          <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 22 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 7, minHeight: 44 }}>
+              <Wordmark size={27} tint="#FFFFFF" />
               <DistrictMark width={74} />
               <View style={{ flex: 1 }} />
-              <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onPress={() => router.push("/settings")} />
-              <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} dot={unread > 0} onPress={() => router.push("/(tabs)/inbox")} />
+              <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onDark onPress={() => router.push("/settings")} />
+              <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} dot={unread > 0} onDark onPress={() => router.push("/(tabs)/inbox")} />
             </View>
-            <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}>
-              <Text numberOfLines={1} style={{ fontFamily: INTER.bold, color: color.topInk, fontSize: 32, fontWeight: "800", letterSpacing: -1.45 }} accessibilityRole="header">
-                {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
-              </Text>
-            </View>
+            <Text numberOfLines={1} style={{ marginTop: 19, fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 30, fontWeight: "700", letterSpacing: -1.05 }} accessibilityRole="header">
+              {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
+            </Text>
           </View>
         </View>
 
-      <View style={{ padding: space.lg, gap: space.lg, marginTop: -96 }}>
+      <View style={{ padding: 20, gap: 13, marginTop: -24 }}>
       <Card style={{ gap: space.xs }}>
         <PlacePicker label={t("from")} value={origin} onChange={setOrigin} places={places} icon="radio-button-on" />
         <View style={{ flexDirection: "row", alignItems: "center" }}>

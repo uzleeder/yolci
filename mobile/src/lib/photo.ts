@@ -5,7 +5,14 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
-export async function pickDocumentPhoto(source: "camera" | "library"): Promise<Blob | null> {
+/**
+ * The same photo, but with the file URI kept so a screen can show it before anything is sent.
+ *
+ * The design has the driver check the picture before it goes anywhere, which only works if
+ * picking and uploading are two steps. `pickDocumentPhoto` below is the one-step version the
+ * older screen uses, and it is written in terms of this one so there is a single pipeline.
+ */
+export async function pickDocumentPhotoPreview(source: "camera" | "library"): Promise<{ blob: Blob; uri: string } | null> {
   const permission =
     source === "camera" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) return null;
@@ -19,7 +26,11 @@ export async function pickDocumentPhoto(source: "camera" | "library"): Promise<B
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
-  return (await fetch(saved.uri)).blob();
+  return { blob: await (await fetch(saved.uri)).blob(), uri: saved.uri };
+}
+
+export async function pickDocumentPhoto(source: "camera" | "library"): Promise<Blob | null> {
+  return (await pickDocumentPhotoPreview(source))?.blob ?? null;
 }
 
 /** Centre crop before encoding so the preview matches the saved, metadata-free JPEG. */

@@ -302,7 +302,8 @@ export const taxi = {
   saveDriverProfile: (body: {
     full_name: string;
     service_region: string | null;
-    vehicle: { make_model: string; color: string; plate: string; seats: number; category: string; year: number | null };
+    // Absent on the first sign-up screen: the car is asked for two screens later.
+    vehicle?: { make_model: string; color: string; plate: string; seats: number; category: string; year: number | null };
   }) =>
     api<DriverProfile>(`${T}/driver/profile`, { method: "POST", body }),
   uploadDocument: (kind: string, photo: Blob, contentType: string, expiresOn: string | null) =>

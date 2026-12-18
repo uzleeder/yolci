@@ -670,7 +670,8 @@ def driver_profile(tx: TaxiDep, p: User) -> s.DriverProfileOut | None:
 
 @router.post("/driver/profile", response_model=s.DriverProfileOut)
 def save_driver_profile(body: s.DriverProfileIn, tx: TaxiDep, p: Writer) -> s.DriverProfileOut:
-    d = tx.svc.save_profile(p.user, body.full_name, body.vehicle.model_dump(), body.service_region)
+    car = body.vehicle.model_dump() if body.vehicle else None
+    d = tx.svc.save_profile(p.user, body.full_name, car, body.service_region)
     out = s.DriverProfileOut.of(d, REQUIRED_DOCUMENTS)
     tx.done()
     return out

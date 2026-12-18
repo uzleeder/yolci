@@ -1115,3 +1115,29 @@ def test_a_card_belongs_to_the_person_who_saved_it(taxi):
     assert theirs.delete(f"{API}/cards/{card['id']}", headers=csrf_headers(theirs)).status_code == 404
     assert post(theirs, f"/cards/{card['id']}/default").status_code == 404
     assert len(mine.get(f"{API}/cards").json()) == 1
+
+
+def test_a_driver_can_save_who_they_are_before_naming_a_car(taxi):
+    """The sign-up is three screens, so the first one must be saveable on its own.
+
+    Nothing is reviewable without a car; that rule lives in the submit step, which is where it
+    belongs. What must not happen is the first screen refusing to save because the driver has
+    not reached the third one yet.
+    """
+    app = taxi()
+    d = sign_in(app, 601, "+998901112244")
+    first = post(d, "/driver/profile", {"full_name": "Vali Aliyev"})
+    assert first.status_code == 200, first.text
+    assert first.json()["vehicle"] is None
+    assert first.json()["status"] == "draft"
+
+    # And submitting is still refused while there is no car.
+    assert post(d, "/driver/submit", {}).status_code in (409, 422)
+
+    body = {
+        "full_name": "Vali Aliyev",
+        "vehicle": {"make_model": "Chevrolet Cobalt", "color": "oq", "plate": "75 A 601 BC", "seats": 4},
+    }
+    second = post(d, "/driver/profile", body)
+    assert second.status_code == 200, second.text
+    assert second.json()["vehicle"]["plate"] == "75A601BC"

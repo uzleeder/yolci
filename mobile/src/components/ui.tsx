@@ -27,7 +27,7 @@ import { GlassLayers, PageBackground } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
-import { color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+import { BUTTON_SHADOW, color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 export function Screen({
@@ -191,12 +191,15 @@ export function Hub({
   onPress,
   accessibilityLabel,
   dot,
+  onDark,
 }: {
   icon: IconName;
   label?: string;
   onPress?: () => void;
   accessibilityLabel?: string;
   dot?: boolean;
+  /** On the home hero, which the design paints near-black: white glass instead of white paper. */
+  onDark?: boolean;
 }) {
   return (
     <Pressable
@@ -208,15 +211,17 @@ export function Hub({
         {
           height: 44, minWidth: 44, borderRadius: 32, flexDirection: "row", alignItems: "center",
           justifyContent: "center", gap: 6, paddingHorizontal: label ? 13 : 0,
-          backgroundColor: color.hubFill, borderWidth: 1, borderColor: color.hubEdge,
-          boxShadow: "0 3px 12px rgba(61,87,144,0.10), inset 0 -2px 2px rgba(161,206,255,0.26)",
+          backgroundColor: onDark ? "rgba(255,255,255,0.13)" : color.hubFill,
+          borderWidth: 1,
+          borderColor: onDark ? "rgba(255,255,255,0.22)" : color.hubEdge,
+          boxShadow: onDark ? "none" : "0 3px 12px rgba(61,87,144,0.10), inset 0 -2px 2px rgba(161,206,255,0.26)",
         },
         pressed && { opacity: 0.85 },
       ]}
     >
-      <Ionicons name={icon} size={19} color={color.hubInk} />
+      <Ionicons name={icon} size={19} color={onDark ? "#FFFFFF" : color.hubInk} />
       {label ? (
-        <Text style={{ fontFamily: INTER.bold, fontSize: 14, fontWeight: "700", letterSpacing: -0.3, color: color.hubInk }}>{label}</Text>
+        <Text style={{ fontFamily: INTER.bold, fontSize: 14, fontWeight: "700", letterSpacing: -0.3, color: onDark ? "#FFFFFF" : color.hubInk }}>{label}</Text>
       ) : null}
       {dot ? (
         <View
@@ -534,13 +539,17 @@ const styles = themedStyles(() => ({
     gap: 14,
     ...shadow,
   },
+  // The design's button, from its glass layer: `height:56; border-radius:28; border:1px #598fff`
+  // over the `--blue` gradient, carrying `--buttonshadow` -- a bright inset along the top, a
+  // dark one along the bottom and two outer drops. The card beside it is 25, so the button being
+  // 28 is what makes it sit forward of the card rather than flush into it.
   btn: {
-    minHeight: 55, borderRadius: radius.pill, paddingHorizontal: space.xl,
+    minHeight: 56, borderRadius: radius.btn, paddingHorizontal: 14,
     alignItems: "center", justifyContent: "center", overflow: "hidden",
-    borderWidth: 1, borderColor: color.glassEdge,
-    boxShadow: "0 6px 13px rgba(12,67,201,0.22)",
+    borderWidth: 1, borderColor: "rgba(89,143,255,0.55)",
+    boxShadow: BUTTON_SHADOW,
   },
-  btnText: { fontFamily: INTER.bold, fontSize: 16, fontWeight: "700" },
+  btnText: { fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", letterSpacing: -0.4 },
   label: { fontFamily: INTER.bold, fontSize: 13, color: color.muted, fontWeight: "600" },
   input: { fontFamily: INTER.regular,
     minHeight: touch,
@@ -569,6 +578,16 @@ const styles = themedStyles(() => ({
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.line },
   badgeDot: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
+  stepLabel: { fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: color.muted, letterSpacing: 0.6, textTransform: "uppercase" },
+  bar: { height: 6, borderRadius: radius.pill, backgroundColor: color.ice, overflow: "hidden" },
+  line: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 54, paddingVertical: space.sm },
+  lineIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
+  lineValue: { fontFamily: INTER.bold, fontSize: 15, fontWeight: "600", color: color.text },
+  tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  note: { flexDirection: "row", gap: space.sm, alignItems: "flex-start", paddingHorizontal: space.xs },
+  footer: { gap: space.sm, paddingTop: space.md },
+  art: { borderRadius: radius.lg, overflow: "hidden", justifyContent: "flex-start" },
+  artImage: { position: "absolute", right: -6, bottom: -4, width: 150, height: 150 },
   menuIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
   placeRow: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md, paddingHorizontal: space.sm, minHeight: touch },
   pickRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingVertical: space.sm },
@@ -816,6 +835,122 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
         {title}
       </Text>
       <View style={{ width: 44, alignItems: "flex-end" }}>{right}</View>
+    </View>
+  );
+}
+
+/**
+ * The pieces the design builds its step-by-step screens out of.
+ *
+ * Every one of them is in the design file as a named block -- `label` + `bar`, `card list > line`,
+ * `tag`, `note`, `footer`, `art` -- used on screen after screen. They live here rather than being
+ * redrawn per screen so that a change to the kit moves every screen at once, which is the whole
+ * point of the design having them.
+ */
+
+/** "Step 2 of 3" over a progress bar: the registration and publish chains both run on it. */
+export function Steps({ step, of }: { step: number; of: number }) {
+  const { t } = useApp();
+  const share = Math.max(0, Math.min(1, step / of));
+  return (
+    <View style={{ gap: space.sm }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: of, now: step }}>
+      <Text style={styles.stepLabel}>{t("stepOf", { step: String(step), of: String(of) })}</Text>
+      <View style={styles.bar}>
+        <LinearGradient
+          colors={[color.btnFrom, color.btnTo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ width: `${share * 100}%`, height: "100%", borderRadius: radius.pill }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * One row of a `card list`: an icon, a title with a note under it, and something on the right.
+ *
+ * `value` is the line's answer and `label` says what it answers, which is the way round the
+ * design has it -- the plate is what you are checking, "Plate" is only the caption. Give it
+ * `onPress` and it becomes a button with a chevron; give it `tag` and it carries that instead.
+ */
+export function Line({
+  icon,
+  value,
+  label,
+  tag,
+  tone,
+  onPress,
+}: {
+  icon: IconName;
+  value: string;
+  label?: string;
+  tag?: string;
+  tone?: "good" | "warn";
+  onPress?: () => void;
+}) {
+  const inner = (
+    <>
+      <View style={styles.lineIcon}>
+        <Ionicons name={icon} size={17} color={color.primary} />
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={styles.lineValue}>{value}</Text>
+        {label ? <Text style={font.small}>{label}</Text> : null}
+      </View>
+      {tag ? <Tag label={tag} tone={tone} /> : null}
+      {onPress ? <Ionicons name="chevron-forward" size={17} color={color.muted} /> : null}
+    </>
+  );
+  if (!onPress) return <View style={styles.line}>{inner}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label ? `${value}, ${label}` : value} onPress={onPress} style={styles.line}>
+      {inner}
+    </Pressable>
+  );
+}
+
+/** A small pill: the design's `tag`, green when something is done and amber when it is waiting. */
+export function Tag({ label, tone }: { label: string; tone?: "good" | "warn" }) {
+  const fill = tone === "good" ? color.successSoft : tone === "warn" ? color.warnSoft : color.ice;
+  const ink = tone === "good" ? color.success : tone === "warn" ? color.warning : color.primary;
+  return (
+    <View style={[styles.tag, { backgroundColor: fill }]}>
+      <Text style={{ fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: ink }}>{label}</Text>
+    </View>
+  );
+}
+
+/** The design's `note`: a quiet line of guidance under a card, with an icon to mark it as such. */
+export function Note({ children, icon = "information-circle-outline" }: { children: ReactNode; icon?: IconName }) {
+  return (
+    <View style={styles.note}>
+      <Ionicons name={icon} size={16} color={color.muted} style={{ marginTop: 1 }} />
+      <Text style={[font.small, { flex: 1 }]}>{children}</Text>
+    </View>
+  );
+}
+
+/**
+ * The design's `footer`: the screen's one action, held at the bottom rather than scrolled to.
+ *
+ * On a step-by-step screen the button is the whole point of the screen, so it does not wait at
+ * the end of a list the way an ordinary form's would.
+ */
+export function Footer({ children }: { children: ReactNode }) {
+  return <View style={styles.footer}>{children}</View>;
+}
+
+/** The design's `art` panel: a heading and a caption over a picture, as the finished screens use. */
+export function ArtPanel({ title, caption, source, height = 156 }: { title: string; caption?: string; source: number; height?: number }) {
+  return (
+    <View style={[styles.art, { height }]}>
+      <LinearGradient colors={[color.headerFrom, color.headerTo]} style={StyleSheet.absoluteFill} />
+      <View style={{ flex: 1, padding: space.lg, gap: 2 }}>
+        <Text style={{ fontFamily: INTER.bold, fontSize: 21, fontWeight: "700", color: color.onDeep, letterSpacing: -0.8 }}>{title}</Text>
+        {caption ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.onDeep, opacity: 0.78 }}>{caption}</Text> : null}
+      </View>
+      <Image source={source} alt="" accessibilityElementsHidden style={styles.artImage} resizeMode="contain" />
     </View>
   );
 }
