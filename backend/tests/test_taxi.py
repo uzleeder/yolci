@@ -811,7 +811,7 @@ def test_route_switches_close_unlisted_and_disabled_routes(taxi):
 
 
 def test_extra_sections_are_a_setting_and_complaints_get_an_owner(taxi):
-    assert TestClient(taxi()).get(f"{API}/config").json()["features"] == ["explore", "tai"]
+    assert TestClient(taxi()).get(f"{API}/config").json()["features"] == ["explore", "tai", "stays"]
     assert TestClient(taxi(taxi_app_features=[])).get(f"{API}/config").json()["features"] == []
     app = taxi()
     admin = sign_in(app, 1, ADMIN_PHONE)

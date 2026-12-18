@@ -106,5 +106,6 @@ class Session(Base):
     user: Mapped[User] = relationship(back_populates="sessions")
 
 
-# The taxi tables share this metadata (imported last: they build on the classes above).
-from app.db import taxi_models  # noqa: E402, F401
+# The taxi and stays tables share this metadata, imported last because they build on the
+# classes above.
+from app.db import stay_models, taxi_models  # noqa: E402, F401

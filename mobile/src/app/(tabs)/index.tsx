@@ -6,7 +6,7 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageBackground } from "@/components/Glass";
 import { BoardButton, BoardRow } from "@/components/boards";
-import { Card, Chips, DateChips, DistrictMark, H2, Hub, Icon, IconButton, Money, PlacePicker, Small, Status, Stepper, TimeField, Wordmark, validTime } from "@/components/ui";
+import { Card, Chips, DateChips, DistrictMark, H2, Hub, Icon, IconButton, Money, PlacePicker, Small, Status, Stepper, TimeField, Wordmark, validTime, type IconName } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
@@ -69,8 +69,13 @@ export default function Home() {
           )}
           {/* The tool row is its own band, as option A draws it: a white wash over the pale header
               with a hairline under it, and controls made of glass. What sits below is the region's
-              own picture, and the greeting stays white over it -- the hairline is what makes two
-              inks in one header read as chrome above, content below. */}
+              own picture, and the hairline is what makes two bands in one header read as chrome
+              above, content below.
+
+              The greeting takes `topInk` rather than a fixed white: the header is pale in the day
+              palettes, where white would all but vanish, and `topInk` is already white in the
+              night one. A colour that follows the header is the only kind that stays legible as
+              the palette changes under it. */}
           <View style={{ paddingTop: insets.top }}>
             <View
               style={{
@@ -85,7 +90,7 @@ export default function Home() {
               <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} dot={unread > 0} onPress={() => router.push("/(tabs)/inbox")} />
             </View>
             <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}>
-              <Text numberOfLines={1} style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -1.45 }} accessibilityRole="header">
+              <Text numberOfLines={1} style={{ fontFamily: INTER.bold, color: color.topInk, fontSize: 32, fontWeight: "800", letterSpacing: -1.45 }} accessibilityRole="header">
                 {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
               </Text>
             </View>
@@ -193,6 +198,7 @@ export default function Home() {
         <View style={{ flexDirection: "row", gap: space.md }}>
           {features.includes("explore") && <Feature icon="compass" title={t("exploreTitle")} text={t("exploreSub")} onPress={() => router.push("/explore")} />}
           {features.includes("tai") && <Feature icon="sparkles" title={t("taiTitle")} text={t("taiSub")} onPress={() => router.push("/tai")} />}
+          {features.includes("stays") && <Feature icon="bed-outline" title={t("stays")} text={t("staysLead")} onPress={() => router.push("/stays")} />}
         </View>
       )}
       <Small style={{ textAlign: "center" }}>{t("pilot")}</Small>
@@ -202,7 +208,7 @@ export default function Home() {
   );
 }
 
-function Feature({ icon, title, text, onPress }: { icon: "compass" | "sparkles"; title: string; text: string; onPress: () => void }) {
+function Feature({ icon, title, text, onPress }: { icon: IconName; title: string; text: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1 }}>
       <Card style={{ minHeight: 140 }}>

@@ -111,7 +111,9 @@ class Settings(BaseSettings):
     # True: journeys and requests only on corridors an admin has enabled (admin → Fares).
     taxi_routes_restricted: bool = False
     # Extra app sections next to the taxi service (Explore: region guide; T-AI: trip assistant).
-    taxi_app_features: list[Literal["explore", "tai"]] = Field(default_factory=lambda: ["explore", "tai"])
+    taxi_app_features: list[Literal["explore", "tai", "stays"]] = Field(
+        default_factory=lambda: ["explore", "tai", "stays"]
+    )
     # Shown on every booking. Defaults: Uzbekistan's fire, police and ambulance numbers.
     taxi_emergency_numbers: dict[str, str] = Field(
         default_factory=lambda: {"fire": "101", "police": "102", "ambulance": "103"}

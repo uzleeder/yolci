@@ -25,6 +25,7 @@ from app.core.errors import error_body, install_error_handlers
 from app.core.logs import configure_logging
 from app.db.session import make_engine, make_session_factory
 from app.services.auth import AuthService
+from app.stays.routes import router as stays_router
 from app.taxi.admin_routes import router as taxi_admin_router
 from app.taxi.payments import gateways as taxi_gateways
 from app.taxi.routes import MAX_DOCUMENT_BYTES
@@ -165,6 +166,7 @@ def create_app(
     app.include_router(assistant_router)
     app.include_router(taxi_router)
     app.include_router(taxi_admin_router)
+    app.include_router(stays_router)
     return app
 
 

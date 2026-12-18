@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import select  # noqa: E402
 
 from app.core.config import Settings  # noqa: E402
+from app.db import stay_models as s  # noqa: E402
 from app.db import taxi_models as m  # noqa: E402
 from app.db.models import User  # noqa: E402
 from app.db.session import make_engine, make_session_factory, transaction  # noqa: E402
@@ -58,6 +59,38 @@ DRIVERS = [
 # because a booking that no passenger ever made is exactly the kind of invented record this demo
 # must not carry.
 PASSENGER = ("Yoʻlovchi (demo)", 9)
+HOST = ("Mezbon (demo)", 8)
+
+# Guesthouses for the stays screens. These are invented, like the drivers above, and labelled the
+# same way: the names say "demo", every row carries LABEL, and --remove takes them away again.
+# Real houses along the Sangardak gorge are entered by an operator who has spoken to them, with
+# their own prices; nothing here is a claim that any of this can be booked.
+HOUSES = [
+    (
+        "Sangardak mehmon uyi (demo)",
+        "Sangardak",
+        "Shaloladan 10 daqiqa. Hovlida choyxona, mehmonlar uchun 6 xona.",
+        ["wifi", "parking", "breakfast", "riverside", "halal_food"],
+        3,
+        (("Standart", 450_000, 2, 4), ("Oilaviy", 700_000, 4, 2)),
+    ),
+    (
+        "Chinor bogʻi (demo)",
+        "Sangardak",
+        "Chinorlar ostida kichik uylar, har birida oshxona.",
+        ["parking", "kitchen", "family_rooms", "tent_places"],
+        None,
+        (("Kichik uy", 380_000, 3, 5),),
+    ),
+    (
+        "Togʻ havosi (demo)",
+        "Sariosiyo markazi",
+        "Markazdagi mehmonxona, avtobekatdan 5 daqiqa.",
+        ["wifi", "heating", "hot_water", "parking"],
+        1,
+        (("Yakka xona", 250_000, 1, 3), ("Ikki kishilik", 390_000, 2, 6)),
+    ),
+]
 
 # Where demo cars wait. Real landmarks in the pilot district.
 PICKUPS = [
@@ -94,6 +127,12 @@ def departs(day: int, hour: int, minute: int) -> datetime:
 
 
 def remove(db) -> int:
+    # Properties first: a stay booking holds its room, so the rooms cannot go while one stands.
+    for prop in db.scalars(select(s.Property).where(s.Property.note == LABEL)).all():
+        for room in prop.rooms:
+            for stay in db.scalars(select(s.Stay).where(s.Stay.room_id == room.id)).all():
+                db.delete(stay)
+        db.delete(prop)
     users = db.scalars(select(User).where(User.phone.like("+9989000000%"))).all()
     for user in users:
         db.delete(user)  # driver profile, vehicles and trips cascade from the account
@@ -178,7 +217,46 @@ def seed(db) -> tuple[int, int]:
             )
         )
         trips += 1
+    seed_houses(db)
     return len(drivers), trips
+
+
+def seed_houses(db) -> int:
+    """Guesthouses and their rooms, hung off a demo host account so --remove reaches them."""
+    host = User(
+        id=uuid.uuid4(),
+        display_name=HOST[0],
+        phone=PHONE % HOST[1],
+        phone_verified_at=datetime.now(UTC),
+        is_active=True,
+    )
+    db.add(host)
+    db.flush()
+    for name, area, about, amenities, free_cancel, rooms in HOUSES:
+        prop = s.Property(
+            region="Surxondaryo viloyati",
+            location_id="district-surxondaryo-sariosiyo",
+            area=area,
+            name=name,
+            about=about,
+            phone=PHONE % HOST[1],
+            amenities=amenities,
+            check_in_from="14:00",
+            check_out_by="12:00",
+            free_cancel_days=free_cancel,
+            host_id=host.id,
+            is_active=True,
+            note=LABEL,
+        )
+        db.add(prop)
+        db.flush()
+        for room_name, price, capacity, count in rooms:
+            db.add(
+                s.Room(
+                    property_id=prop.id, name=room_name, price=price, capacity=capacity, count=count
+                )
+            )
+    return len(HOUSES)
 
 
 def main() -> None:
