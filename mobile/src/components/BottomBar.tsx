@@ -70,25 +70,25 @@ export function BottomBar({
           pressed && { opacity: 0.76 },
         ]}
       >
-        <View style={[route ? [styles.route, { backgroundColor: accent }] : styles.slot, focused && styles.onTab]}>
-          {focused && !route && (
+        <View style={[styles.slot, route && { height: 82, justifyContent: "flex-end", gap: 3 }, focused && !route && { backgroundColor: color.ice }]}>
+          {route ? (
             <LinearGradient
-              colors={[color.btnFrom, color.btnTo]}
-              start={{ x: 0.18, y: 0 }}
-              end={{ x: 0.82, y: 1 }}
-              style={[StyleSheet.absoluteFill, { borderRadius: 18 }]}
-            />
+              colors={[color.electric, color.btnFrom, color.btnTo]}
+              locations={[0, 0.53, 1]}
+              start={{ x: 0.2, y: 0 }}
+              end={{ x: 0.8, y: 1 }}
+              style={styles.route}
+            >
+              {/* The gloss on the raised button: a lit ellipse near its top, as the design draws it. */}
+              <View style={styles.routeGloss} pointerEvents="none" />
+              <Ionicons name={driving ? "add" : "location"} size={26} color="#FFFFFF" />
+            </LinearGradient>
+          ) : (
+            <Ionicons name={focused ? filled : outline} size={21} color={focused ? color.primary : color.muted} />
           )}
-          <Ionicons
-            name={route ? (driving ? "add" : "location") : focused ? filled : outline}
-            size={route ? 26 : 21}
-            color={route || focused ? "#FFFFFF" : color.muted}
-          />
-          {!route && (
-            <Text numberOfLines={1} style={[styles.label, { color: focused ? "#FFFFFF" : color.muted }]}>
-              {name === "driver" && driving ? t("tabMain") : t(key)}
-            </Text>
-          )}
+          <Text numberOfLines={1} style={[styles.label, { color: focused ? color.primary : color.muted }]}>
+            {route ? t(driving ? "publishTrip" : "navRoute") : name === "driver" && driving ? t("tabMain") : t(key)}
+          </Text>
           {badge && (
             <View style={styles.badge}>
               <Text style={styles.count}>{unread > 9 ? "9+" : unread}</Text>
@@ -108,7 +108,7 @@ export function BottomBar({
   const middle = shown.findIndex((tab) => tab[0] === "route");
   return (
     <View accessibilityRole="tablist" accessibilityLabel={t("navBar")} style={styles.bar}>
-      <GlassLayers tone="bar" corner={30} />
+      <GlassLayers tone="bar" corner={35} />
       <View style={styles.side}>{shown.slice(0, middle).map(renderTab)}</View>
       {renderTab(shown[middle])}
       <View style={styles.side}>{shown.slice(middle + 1).map(renderTab)}</View>
@@ -117,27 +117,31 @@ export function BottomBar({
 }
 
 const styles = StyleSheet.create({
+  // Bar B of the design: a floating pill 70 tall with a 35 corner, held 10 clear of each side.
   bar: {
     width: "100%", maxWidth: 460, alignSelf: "center",
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    padding: 6, borderRadius: 30, overflow: "hidden",
+    height: 70, paddingHorizontal: 5, borderRadius: 35,
     backgroundColor: "transparent",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.55)",
-    boxShadow: "0 5px 12px rgba(8,17,34,0.16)",
+    borderWidth: 1, borderColor: color.glassEdge,
+    boxShadow: "0 6px 16px rgba(41,86,156,0.15), inset 0 2px 6px rgba(255,255,255,0.9), inset 0 -3px 5px rgba(209,230,255,0.6)",
   },
-  side: { flex: 1, minWidth: 0, flexDirection: "row" },
-  tab: { flexBasis: 0, flexGrow: 1, minHeight: 54, alignItems: "stretch", justifyContent: "center" },
-  routeTab: { flexBasis: 54, flexGrow: 0 },
-  /** The resting size of an icon's box, so nothing shifts when the lozenge appears around it. */
-  /** A tab's box, sized as in the design: 54 tall, the icon over its name. */
-  slot: { flex: 1, minWidth: 0, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden" },
-  onTab: { boxShadow: "0 4px 10px rgba(12,67,201,0.26)" },
-  label: { fontFamily: INTER.bold, fontSize: 11, fontWeight: "700", letterSpacing: -0.3, maxWidth: "100%" },
+  side: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
+  tab: { flexBasis: 0, flexGrow: 1, minWidth: 0, alignItems: "stretch", justifyContent: "center" },
+  /** The middle one is the action: wider, and lifted clear of the bar. */
+  routeTab: { flexBasis: 73, flexGrow: 0, marginTop: -11 },
+  /** A tab's box: 58 tall with a 22 corner, the icon over its name. */
+  slot: { flex: 1, minWidth: 0, height: 58, borderRadius: 22, alignItems: "center", justifyContent: "center", gap: 4 },
+  label: { fontFamily: INTER.bold, fontSize: 11.5, fontWeight: "700", letterSpacing: -0.22, maxWidth: "100%" },
   route: {
-    width: 50, height: 50, borderRadius: 25,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.85)",
-    boxShadow: "0 4px 10px rgba(14,47,110,0.35)",
+    width: 61, height: 61, borderRadius: 31,
+    alignItems: "center", justifyContent: "center", overflow: "hidden",
+    borderWidth: 2, borderColor: "#EFF7FF",
+    boxShadow: "inset 1px 3px 5px #72D9FF, inset 0 -3px 8px #07249D, 0 5px 13px rgba(13,81,228,0.27), 0 0 0 4px #ECF6FF",
+  },
+  routeGloss: {
+    position: "absolute", top: 3, left: 12, width: 32, height: 14, borderRadius: 7,
+    backgroundColor: "rgba(255,255,255,0.27)",
   },
   badge: {
     position: "absolute", top: 2, right: 8, minWidth: 16, height: 16,
