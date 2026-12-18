@@ -95,6 +95,23 @@ export function Small({ children, style }: { children: ReactNode; style?: object
   return <Text style={[font.small, style]}>{children}</Text>;
 }
 
+/**
+ * Every button in TBOR is a piece of glass: a frosted pane with a lit top edge and a gloss curving
+ * down its face, so a button reads as a raised surface rather than as a painted rectangle.
+ *
+ * The three kinds differ in what is behind the glass, not in whether they are glass:
+ *
+ * `secondary` is the pane alone, so the page shows through it.
+ *
+ * `primary` carries the accent behind the glass. It stays nearly opaque, because a primary action
+ * is the one thing on the screen that has to be found at a glance, and over the app's pale pages a
+ * see-through primary is neither findable nor legible: its white label would fall below the 4.5:1
+ * the rest of the app holds to. The glass is what it shares with the others; the accent is what
+ * makes it the one to press.
+ *
+ * `danger` carries a wash of the error colour, which is enough to mark it without shouting, since
+ * it is usually sitting next to the action someone actually wants.
+ */
 export function Button({
   label,
   onPress,
@@ -112,25 +129,46 @@ export function Button({
   busy?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const k = kind === "primary" ? styles.btnPrimary : kind === "danger" ? styles.btnDanger : styles.btnSecondary;
-  const tk = kind === "primary" ? styles.btnPrimaryText : kind === "danger" ? styles.btnDangerText : styles.btnSecondaryText;
+  const primary = kind === "primary";
+  const danger = kind === "danger";
+  const ink = primary ? color.white : danger ? color.error : color.navy;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(disabled || busy) }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [styles.btn, k, (disabled || busy) && { opacity: 0.5 }, pressed && { opacity: 0.85 }, style]}
+      style={({ pressed }) => [
+        styles.btn,
+        (disabled || busy) && { opacity: 0.5 },
+        pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
+        style,
+      ]}
     >
-      {kind === "primary" && (
-        <LinearGradient colors={[color.electric, color.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <GlassLayers tone="deep" corner={radius.pill} sheen={false} />
+      {primary && (
+        <LinearGradient
+          colors={[color.electric, color.primary]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, { opacity: 0.96 }]}
+        />
       )}
+      {danger && <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(201,43,69,0.10)" }]} />}
+      {/* The gloss: bright along the top edge, fading out by the middle. It is what makes the face
+          of the button look curved instead of flat, and it goes over the fill, never under it. */}
+      <LinearGradient
+        colors={["rgba(255,255,255,0.46)", "rgba(255,255,255,0.10)", "transparent"]}
+        locations={[0, 0.42, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       {busy ? (
-        <ActivityIndicator color={kind === "primary" ? color.white : color.primary} />
+        <ActivityIndicator color={ink} />
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          {icon && <Ionicons name={icon} size={18} color={kind === "primary" ? color.white : kind === "danger" ? color.error : color.navy} />}
-          <Text style={[styles.btnText, tk]}>{label}</Text>
+          {icon && <Ionicons name={icon} size={18} color={ink} />}
+          <Text style={[styles.btnText, { color: ink }]}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -441,14 +479,13 @@ const styles = themedStyles(() => ({
     gap: space.md,
     ...shadow,
   },
-  btn: { minHeight: touch + 4, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  btn: {
+    minHeight: touch + 4, borderRadius: radius.pill, paddingHorizontal: space.xl,
+    alignItems: "center", justifyContent: "center", overflow: "hidden",
+    borderWidth: 1, borderColor: color.glassEdge,
+    boxShadow: "0 6px 14px rgba(10,28,64,0.16)",
+  },
   btnText: { fontSize: 16, fontWeight: "700" },
-  btnPrimary: { backgroundColor: color.primary },
-  btnPrimaryText: { color: color.white },
-  btnSecondary: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.line },
-  btnSecondaryText: { color: color.navy },
-  btnDanger: { backgroundColor: color.surface, borderWidth: 1, borderColor: "#F3C9C9" },
-  btnDangerText: { color: color.error },
   label: { fontSize: 13, color: color.muted, fontWeight: "600" },
   input: {
     minHeight: touch,
