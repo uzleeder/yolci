@@ -55,7 +55,7 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: color.background }}>
       <PageBackground />
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
-        <View style={{ height: 392 }}>
+        <View style={{ height: 332 }}>
           <LinearGradient colors={[color.headerFrom, color.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
           {art && (
             <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 196 }} pointerEvents="none">
@@ -66,8 +66,9 @@ export default function Home() {
             </View>
           )}
           <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, gap: space.lg }}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
               <Wordmark size={26} tint="#FFFFFF" />
+              <DistrictMark width={78} />
               <View style={{ flex: 1 }} />
               <Pressable
                 accessibilityRole="button"
@@ -79,9 +80,6 @@ export default function Home() {
                 <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 13 }}>{lang.toUpperCase()}</Text>
               </Pressable>
               <IconButton name="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
-            </View>
-            <View style={{ alignItems: "center", marginTop: -space.sm }}>
-              <DistrictMark width={132} />
             </View>
             <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -0.6 }} accessibilityRole="header">
               {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}

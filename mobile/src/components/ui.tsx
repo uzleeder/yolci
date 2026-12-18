@@ -629,29 +629,31 @@ export function BrandMark({ size }: { size: number }) {
 }
 
 /**
- * The district's own emblem, which sits at the top of every screen.
+ * The district's own emblem, which sits in the header row of every screen beside the wordmark.
  *
- * The artwork is 2000x750 with no transparency, so it always travels on a white chip rather than
- * being laid straight onto a coloured header, where its white background would show as a block.
- * The chip doubles as the app's own language: a light surface over the navy wash.
+ * Two things were wrong with the first version, and they had different causes.
+ *
+ * It looked stuck on because it was a large chip centred on a row of its own, with a border and a
+ * drop shadow. That is fixed by putting it in the header row at the size of the other controls.
+ *
+ * It needed a light backing because the artwork was drawn on white and had no alpha channel. That
+ * is fixed in the file: assets/sariosiyo.webp has a real alpha channel now, so the emblem can be
+ * laid on any colour. The white left inside it is the artwork's own -- snow on the peaks, the
+ * fall of the water, the light around the lettering.
+ *
+ * The backing is still here, and deliberately. "Sariosiyo" is lettered in the same deep navy as
+ * the header, so with nothing behind it the word disappears and only the sun and the green verge
+ * show. Recolouring the emblem would read it back, but this is the district's own mark and its
+ * colours are not ours to change for a presentation. So the plate stays, as a plain light surface
+ * with no border and no shadow: enough to carry the mark, not enough to look pasted on.
  */
-export function DistrictMark({ width = 124 }: { width?: number }) {
+export function DistrictMark({ width = 78 }: { width?: number }) {
   return (
-    <View
-      style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: radius.pill,
-        paddingHorizontal: 12,
-        paddingVertical: 7,
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.75)",
-        boxShadow: "0 3px 10px rgba(8,22,54,0.18)",
-      }}
-    >
+    <View style={{ backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 7, paddingVertical: 4 }}>
       <Image
         accessibilityLabel="Sariosiyo tumani"
         source={require("../../assets/sariosiyo.webp")}
-        style={{ width, height: width / (2000 / 750) }}
+        style={{ width, height: width / (640 / 205) }}
         resizeMode="contain"
       />
     </View>
@@ -708,11 +710,7 @@ export function IconBadge({ name, tint = color.primary, size = 40 }: { name: Ico
 export function TopBar({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const { t } = useApp();
   return (
-    <View style={{ gap: space.sm }}>
-    <View style={{ alignItems: "center" }}>
-      <DistrictMark width={104} />
-    </View>
-    <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: space.sm }}>
       <View style={{ width: 44 }}>
         {onBack && (
           <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={onBack} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: color.surface, borderWidth: 1, borderColor: color.line }}>
@@ -720,11 +718,11 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
           </Pressable>
         )}
       </View>
+      <DistrictMark width={66} />
       <Text style={[font.h2, { flex: 1, textAlign: "center" }]} accessibilityRole="header" numberOfLines={1}>
         {title}
       </Text>
       <View style={{ width: 44, alignItems: "flex-end" }}>{right}</View>
-    </View>
     </View>
   );
 }

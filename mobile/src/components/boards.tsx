@@ -28,9 +28,6 @@ export function BoardHeader({ title, onBack, right }: { title: string; onBack?: 
         end={{ x: 1, y: 1 }}
         style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
       />
-      <View style={{ alignItems: "center", paddingTop: space.sm }}>
-        <DistrictMark width={112} />
-      </View>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, paddingBottom: space.md, paddingTop: space.sm, gap: space.md }}>
         <Pressable
           accessibilityRole="button"
@@ -40,6 +37,7 @@ export function BoardHeader({ title, onBack, right }: { title: string; onBack?: 
         >
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
+        <DistrictMark width={66} />
         <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, textAlign: "center", color: "#FFFFFF", fontSize: 19, fontWeight: "800" }}>
           {title}
         </Text>
