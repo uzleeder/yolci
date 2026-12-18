@@ -902,12 +902,12 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
  */
 
 /** "Step 2 of 3" over a progress bar: the registration and publish chains both run on it. */
-export function Steps({ step, of }: { step: number; of: number }) {
+export function Steps({ step, of, label = true }: { step: number; of: number; label?: boolean }) {
   const { t } = useApp();
-  const share = Math.max(0, Math.min(1, step / of));
+  const share = of > 0 ? Math.max(0, Math.min(1, step / of)) : 0;
   return (
     <View style={{ gap: space.sm }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: of, now: step }}>
-      <Text style={styles.stepLabel}>{t("stepOf", { step: String(step), of: String(of) })}</Text>
+      {label && <Text style={styles.stepLabel}>{t("stepOf", { step: String(step), of: String(of) })}</Text>}
       <View style={styles.bar}>
         <LinearGradient
           colors={[color.btnFrom, color.btnTo]}

@@ -93,11 +93,14 @@ HOUSES = [
 ]
 
 # Where demo cars wait. Real landmarks in the pilot district.
+# A pickup point is one row with one name, so it cannot follow the app's three languages the way
+# interface text does. It is written in Uzbek: it is read in the street, in Sariosiyo, by the
+# person looking for the car.
 PICKUPS = [
-    ("district-surxondaryo-sariosiyo", "Markaziy bozor", "Main gate, by the pharmacy"),
-    ("district-surxondaryo-sariosiyo", "Avtobekat", "Main entrance"),
-    ("district-surxondaryo-denov", "Denov avtobekat", "Main entrance"),
-    ("district-surxondaryo-termiz", "Termiz avtobekat", "Main entrance"),
+    ("district-surxondaryo-sariosiyo", "Markaziy bozor", "Bosh darvoza, dorixona yonida"),
+    ("district-surxondaryo-sariosiyo", "Avtobekat", "Bosh kirish"),
+    ("district-surxondaryo-denov", "Denov avtobekat", "Bosh kirish"),
+    ("district-surxondaryo-termiz", "Termiz avtobekat", "Bosh kirish"),
 ]
 
 # Ten departures: route, hour, minute, seats in the car, seats still free, price per seat in so'm,
@@ -143,10 +146,23 @@ def seed(db) -> tuple[int, int]:
     if db.scalars(select(User).where(User.phone.like("+9989000000%"))).first():
         raise SystemExit("Demo data is already there. Run with --remove first.")
 
+    # Pickup points outlive the demo data: --remove leaves them, because a real trip may point at
+    # one and the places themselves are pilot reference data, not invented people. So seeding
+    # looks for the point before making it. Without this, every remove-and-seed cycle laid down
+    # another copy of every point, and a driver publishing a ride was offered the bus station six
+    # times over.
     points: dict[tuple[str, str], m.PickupPoint] = {}
     for location_id, name, note in PICKUPS:
-        point = m.PickupPoint(location_id=location_id, name=name, note=note, is_active=True)
-        db.add(point)
+        point = db.scalars(
+            select(m.PickupPoint).where(
+                m.PickupPoint.location_id == location_id, m.PickupPoint.name == name
+            )
+        ).first()
+        if point is None:
+            point = m.PickupPoint(location_id=location_id, name=name, note=note, is_active=True)
+            db.add(point)
+        else:
+            point.note, point.is_active = note, True
         points[(location_id, name)] = point
 
     db.add(
