@@ -7,6 +7,7 @@ import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { taxi } from "@/lib/taxi";
 import { color, font, radius, space, touch } from "@/theme";
+import { framedAsDriver } from "@/lib/frame";
 
 /**
  * Login and registration with the phone number and a one-time SMS code. Registration asks for the
@@ -18,6 +19,10 @@ import { color, font, radius, space, touch } from "@/theme";
  * Telegram reaches only people who have it. There is no Google button: TBOR has no Google sign-in,
  * and a button that cannot sign anybody in does not belong on this screen.
  */
+/** Where signing in lands. The preview's driver phone opens on the driver's own screen, since
+ *  that is the whole reason for the second phone; every other copy opens on the passenger home. */
+const HOME = (framedAsDriver ? "/(tabs)/driver" : "/(tabs)") as never;
+
 export default function Login() {
   const { t, config, signIn, refreshMe } = useApp();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -44,7 +49,7 @@ export default function Login() {
   const finish = useCallback(
     async (token: string, who: { display_name: string | null }) => {
       await signIn(token);
-      router.replace(who.display_name ? "/(tabs)" : "/name");
+      router.replace(who.display_name ? HOME : "/name");
     },
     [signIn],
   );
@@ -102,10 +107,10 @@ export default function Login() {
     if (!r.user.display_name && name.trim().length >= 2) {
       await taxi.setName(name.trim()).catch(() => undefined);
       await refreshMe();
-      router.replace("/(tabs)");
+      router.replace(HOME);
       return;
     }
-    router.replace(r.user.display_name ? "/(tabs)" : "/name");
+    router.replace(r.user.display_name ? HOME : "/name");
   }
 
   const header = (

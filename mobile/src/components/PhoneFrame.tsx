@@ -140,9 +140,10 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
       {twoPhones && (
         <View style={[styles.phone, { height: frameHeight, flexShrink: 0 }]}>
           <View style={[styles.screen, { backgroundColor: color.background }]}>
-            {/* A second copy of the app in an iframe, so the driver's screens can be watched beside
-                the passenger's. Same origin, so it shares this browser's sign-in: it shows the
-                driver's side of whichever account is signed in, not a second account. */}
+            {/* A second copy of the app in an iframe, so the driver's screens can be watched
+                beside the passenger's. It keeps its own sign-in: everything a framed copy stores
+                is scoped in src/lib/storage.ts, so this is a second account, not a second view of
+                the same one. It opens on the driver tab and asks to sign in on its own. */}
             {createElement("iframe", {
               src: "/driver",
               title: t("secondPhone"),

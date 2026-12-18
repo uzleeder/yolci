@@ -36,8 +36,10 @@ from app.db import taxi_models as m  # noqa: E402
 from app.db.models import User  # noqa: E402
 from app.db.session import make_engine, make_session_factory, transaction  # noqa: E402
 
-# The reserved block. Ten numbers, one per demo driver, none of them dialable.
-PHONE = "+9989000000%d"
+# The reserved block, ten numbers, none of them dialable. The national part is nine digits,
+# 90 000 00 0X, because that is what an Uzbek number is and what the app's sign-in field accepts:
+# a shorter one cannot be typed in, which would make these accounts impossible to sign in to.
+PHONE = "+99890000000%d"
 TASHKENT = ZoneInfo("Asia/Tashkent")
 LABEL = "Demo data (beta) - seeded by scripts/seed_demo.py"
 
@@ -50,6 +52,12 @@ DRIVERS = [
     ("Akmal R.", "Chevrolet Nexia 3", "Silver", "75E335IJ", 4, "economy", 2018),
     ("Sardor Q.", "Chevrolet Gentra", "Grey", "75F967KL", 4, "comfort", 2021),
 ]
+
+# One demo passenger, so the preview's two phones can be two different people rather than two
+# views of one account. The account exists only to sign in with: it books nothing ahead of time,
+# because a booking that no passenger ever made is exactly the kind of invented record this demo
+# must not carry.
+PASSENGER = ("Yoʻlovchi (demo)", 9)
 
 # Where demo cars wait. Real landmarks in the pilot district.
 PICKUPS = [
@@ -101,6 +109,16 @@ def seed(db) -> tuple[int, int]:
         point = m.PickupPoint(location_id=location_id, name=name, note=note, is_active=True)
         db.add(point)
         points[(location_id, name)] = point
+
+    db.add(
+        User(
+            id=uuid.uuid4(),
+            display_name=PASSENGER[0],
+            phone=PHONE % PASSENGER[1],
+            phone_verified_at=datetime.now(UTC),
+            is_active=True,
+        )
+    )
 
     drivers: list[tuple[m.DriverProfile, m.Vehicle]] = []
     for i, (name, model, colour, plate, seats, category, year) in enumerate(DRIVERS):
@@ -180,7 +198,10 @@ def main() -> None:
             print(f"Removed {gone} demo accounts and everything hanging off them.")
         else:
             drivers, trips = seed(db)
-            print(f"Seeded {drivers} demo drivers and {trips} departures. Remove them with --remove.")
+            print(
+                f"Seeded {drivers} demo drivers, 1 demo passenger ({PHONE % PASSENGER[1]}) "
+                f"and {trips} departures. Remove them with --remove."
+            )
 
 
 if __name__ == "__main__":
