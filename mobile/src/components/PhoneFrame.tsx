@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LanguagePicker, ThemePicker } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /**
  * Browser preview only: on a wide screen the app is shown inside a phone-shaped frame on a grey
@@ -230,8 +231,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#F1F4F8",
   },
   toggleOn: { borderColor: "#1769D8", backgroundColor: "#1769D80C" },
-  toggleText: { fontSize: 13, fontWeight: "700", color: "#182238" },
-  note: { fontSize: 11, color: "#5A6475", marginTop: 6, lineHeight: 15 },
+  toggleText: { fontFamily: INTER.bold, fontSize: 13, fontWeight: "700", color: "#182238" },
+  note: { fontFamily: INTER.regular, fontSize: 11, color: "#5A6475", marginTop: 6, lineHeight: 15 },
   homeBar: {
     position: "absolute",
     bottom: 18,
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 6,
   },
-  panelTitle: {
+  panelTitle: { fontFamily: INTER.bold,
     flex: 1,
     fontSize: 15,
     fontWeight: "800",
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   fact: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
-  factText: {
+  factText: { fontFamily: INTER.bold,
     flex: 1,
     fontSize: 12,
     lineHeight: 17,
@@ -288,5 +289,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "rgba(27,31,39,0.08)",
   },
-  signOutText: { fontSize: 12, fontWeight: "800", color: "#1B1F27" },
+  signOutText: { fontFamily: INTER.bold, fontSize: 12, fontWeight: "800", color: "#1B1F27" },
 });

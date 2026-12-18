@@ -28,6 +28,7 @@ import { useApp } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
 import { color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 export function Screen({
   children,
@@ -192,8 +193,8 @@ export function ErrorText({ error }: { error: unknown }) {
   const fields = error instanceof ApiError ? error.details.map((d) => d.message).filter(Boolean) : [];
   return (
     <View style={styles.error} accessibilityRole="alert">
-      <Text style={{ color: color.error, fontWeight: "600" }}>{message}</Text>
-      {fields.length > 0 && <Text style={{ color: color.error, fontSize: 12 }}>{fields.join(" · ")}</Text>}
+      <Text style={{ fontFamily: INTER.bold, color: color.error, fontWeight: "600" }}>{message}</Text>
+      {fields.length > 0 && <Text style={{ fontFamily: INTER.regular, color: color.error, fontSize: 12 }}>{fields.join(" · ")}</Text>}
     </View>
   );
 }
@@ -222,7 +223,7 @@ export function Status({ status }: { status: string }) {
   const key = `status.${status}` as TxKey;
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={{ color: fg, fontSize: 12, fontWeight: "700" }}>{key in TX ? t(key) : status}</Text>
+      <Text style={{ fontFamily: INTER.bold, color: fg, fontSize: 12, fontWeight: "700" }}>{key in TX ? t(key) : status}</Text>
     </View>
   );
 }
@@ -369,7 +370,7 @@ export function PlacePicker({
               placeholder={t("searchPlace")}
               placeholderTextColor={color.muted}
               accessibilityLabel={t("searchPlace")}
-              style={{ flex: 1, minWidth: 0, fontSize: 16, color: color.text, minHeight: 40 }}
+              style={{ fontFamily: INTER.regular, flex: 1, minWidth: 0, fontSize: 16, color: color.text, minHeight: 40 }}
             />
           </View>
           <Segmented value={scope} onChange={setScope} options={[{ value: "popular", label: t("popularTab") }, { value: "all", label: t("allTab") }]} />
@@ -386,7 +387,7 @@ export function PlacePicker({
               >
                 <Ionicons name="location" size={20} color={color.primary} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[font.body, { fontWeight: "600" }]}>{item.name}</Text>
+                  <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "600" }]}>{item.name}</Text>
                   <Small>{item.region}</Small>
                 </View>
                 {item.id === pick && <Ionicons name="checkmark-circle" size={22} color={color.primary} />}
@@ -420,8 +421,8 @@ export function PlacePicker({
           <Ionicons name={icon} size={18} color={color.primary} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 12, color: color.muted }}>{label}</Text>
-          <Text style={{ fontSize: 16, fontWeight: "700", color: chosen ? color.text : color.muted }} numberOfLines={1}>
+          <Text style={{ fontFamily: INTER.regular, fontSize: 12, color: color.muted }}>{label}</Text>
+          <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", color: chosen ? color.text : color.muted }} numberOfLines={1}>
             {chosen ? chosen.name : t("choose")}
           </Text>
         </View>
@@ -468,7 +469,7 @@ const styles = themedStyles(() => ({
   scroll: { paddingBottom: 120 },
   screenBody: { padding: space.lg, gap: space.lg },
   refresh: { alignSelf: "flex-end", paddingHorizontal: space.lg, paddingTop: space.sm, minHeight: 32 },
-  refreshText: { fontSize: 22, color: color.primary },
+  refreshText: { fontFamily: INTER.regular, fontSize: 22, color: color.primary },
   card: {
     // No background of its own: GlassLayers paints it, so the card is frosted rather than filled.
     backgroundColor: "transparent",
@@ -485,9 +486,9 @@ const styles = themedStyles(() => ({
     borderWidth: 1, borderColor: color.glassEdge,
     boxShadow: "0 6px 13px rgba(12,67,201,0.22)",
   },
-  btnText: { fontSize: 16, fontWeight: "700" },
-  label: { fontSize: 13, color: color.muted, fontWeight: "600" },
-  input: {
+  btnText: { fontFamily: INTER.bold, fontSize: 16, fontWeight: "700" },
+  label: { fontFamily: INTER.bold, fontSize: 13, color: color.muted, fontWeight: "600" },
+  input: { fontFamily: INTER.regular,
     minHeight: touch,
     backgroundColor: color.surface,
     borderRadius: radius.md,
@@ -504,13 +505,13 @@ const styles = themedStyles(() => ({
   segment: { flexDirection: "row", backgroundColor: color.surface, borderRadius: radius.pill, padding: 4, borderWidth: 1, borderColor: color.line },
   segmentItem: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", paddingHorizontal: space.sm },
   segmentActive: { backgroundColor: color.primary },
-  segmentText: { fontWeight: "700", color: color.navy, fontSize: 14 },
+  segmentText: { fontFamily: INTER.bold, fontWeight: "700", color: color.navy, fontSize: 14 },
   stepper: { flexDirection: "row", alignItems: "center", gap: space.md },
   stepBtn: { width: touch, height: touch, borderRadius: radius.pill, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
-  stepText: { fontSize: 24, color: color.primary, fontWeight: "700" },
+  stepText: { fontFamily: INTER.bold, fontSize: 24, color: color.primary, fontWeight: "700" },
   chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
   chipActive: { backgroundColor: color.primary, borderColor: color.primary },
-  chipText: { fontWeight: "600", color: color.navy },
+  chipText: { fontFamily: INTER.bold, fontWeight: "600", color: color.navy },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.line },
   badgeDot: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
@@ -533,7 +534,7 @@ export function IconButton({ name, onPress, label, badge = 0 }: { name: IconName
       <Ionicons name={name} size={22} color={color.navy} />
       {badge > 0 && (
         <View style={styles.badgeDot}>
-          <Text style={{ color: color.white, fontSize: 11, fontWeight: "800" }}>{badge > 9 ? "9+" : badge}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: color.white, fontSize: 11, fontWeight: "800" }}>{badge > 9 ? "9+" : badge}</Text>
         </View>
       )}
     </Pressable>
@@ -563,10 +564,10 @@ export function MenuRow({ icon, label, onPress, badge = 0, danger }: { icon: Ico
       <View style={[styles.menuIcon, danger && { backgroundColor: "#FDECEC" }]}>
         <Ionicons name={icon} size={18} color={danger ? color.error : color.primary} />
       </View>
-      <Text style={[font.body, { flex: 1 }, danger && { color: color.error, fontWeight: "600" }]}>{label}</Text>
+      <Text style={[font.body, { flex: 1 }, danger && { fontFamily: INTER.bold, color: color.error, fontWeight: "600" }]}>{label}</Text>
       {badge > 0 && (
         <View style={[styles.badgeDot, { position: "relative", top: 0, right: 0 }]}>
-          <Text style={{ color: color.white, fontSize: 11, fontWeight: "800" }}>{badge}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: color.white, fontSize: 11, fontWeight: "800" }}>{badge}</Text>
         </View>
       )}
       {!danger && <Ionicons name="chevron-forward" size={18} color={color.muted} />}
@@ -607,9 +608,9 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
             style={{ flexBasis: "47%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: compact ? 5 : space.sm, minHeight: 44, paddingHorizontal: compact ? 8 : space.md, borderRadius: radius.md, borderWidth: 2, borderColor: on ? color.primary : color.line, backgroundColor: color.surface }}
           >
             <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: on ? color.primary : color.line }}>
-              <Text style={{ fontSize: 9, fontWeight: "900", color: on ? color.white : color.muted }}>{o.code}</Text>
+              <Text style={{ fontFamily: INTER.bold, fontSize: 9, fontWeight: "900", color: on ? color.white : color.muted }}>{o.code}</Text>
             </View>
-            <Text style={{ flex: 1, fontSize: compact ? 13 : 14, fontWeight: "700", color: color.text }} numberOfLines={compact ? 2 : 1}>
+            <Text style={{ fontFamily: INTER.bold, flex: 1, fontSize: compact ? 13 : 14, fontWeight: "700", color: color.text }} numberOfLines={compact ? 2 : 1}>
               {o.label}
             </Text>
             {on && <Ionicons name="checkmark-circle" size={18} color={color.primary} />}
@@ -642,7 +643,7 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
             style={{ flexBasis: "47%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: compact ? 5 : space.sm, minHeight: 44, paddingHorizontal: compact ? 8 : space.md, borderRadius: radius.md, borderWidth: 2, borderColor: on ? color.primary : color.line, backgroundColor: color.surface }}
           >
             <LinearGradient colors={o.swatch} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.12)" }} />
-            <Text style={{ flex: 1, fontSize: compact ? 13 : 14, fontWeight: "700", color: color.text }} numberOfLines={compact ? 2 : 1}>
+            <Text style={{ fontFamily: INTER.bold, flex: 1, fontSize: compact ? 13 : 14, fontWeight: "700", color: color.text }} numberOfLines={compact ? 2 : 1}>
               {o.label}
             </Text>
             {on && <Ionicons name="checkmark-circle" size={18} color={color.primary} />}
@@ -723,7 +724,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
         const on = value === o.value;
         return (
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ flex: 1, alignItems: "center", paddingVertical: space.md, marginBottom: -1, borderBottomWidth: 3, borderBottomColor: on ? color.primary : "transparent" }}>
-            <Text style={{ fontWeight: on ? "800" : "600", color: on ? color.primary : color.text, fontSize: 14 }} numberOfLines={1}>
+            <Text style={{ fontFamily: INTER.regular, fontWeight: on ? "800" : "600", color: on ? color.primary : color.text, fontSize: 14 }} numberOfLines={1}>
               {o.label}
               {o.count ? ` (${o.count})` : ""}
             </Text>

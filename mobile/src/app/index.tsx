@@ -3,6 +3,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { Wordmark } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color, space, themedStyles } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Splash: the brand while the saved sign-in is checked, then Home or the welcome screens. */
 export default function Splash() {
@@ -20,5 +21,5 @@ export default function Splash() {
 
 const styles = themedStyles(() => ({
   root: { flex: 1, backgroundColor: color.primary, alignItems: "center", justifyContent: "center", padding: space.xl },
-  tagline: { color: color.onDeep, fontSize: 15, textAlign: "center", marginTop: space.sm },
+  tagline: { fontFamily: INTER.regular, color: color.onDeep, fontSize: 15, textAlign: "center", marginTop: space.sm },
 }));

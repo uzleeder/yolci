@@ -13,6 +13,7 @@ import type { TxKey } from "@/lib/strings";
 import { REGION_ART, regionKey, tashkentDate, tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
 import { HeaderWash } from "@/components/HeaderWash";
+import { INTER } from "@/lib/typeface";
 
 /**
  * Home, from board 1 of TGo 3.0: the region behind a navy wash, "Where to?" over it, and the
@@ -78,11 +79,11 @@ export default function Home() {
                 style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}
               >
                 <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
-                <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 13 }}>{lang.toUpperCase()}</Text>
+                <Text style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontWeight: "800", fontSize: 13 }}>{lang.toUpperCase()}</Text>
               </Pressable>
               <IconButton name="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
             </View>
-            <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -0.6 }} accessibilityRole="header">
+            <Text numberOfLines={1} style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -0.6 }} accessibilityRole="header">
               {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
             </Text>
           </View>
@@ -120,7 +121,7 @@ export default function Home() {
           </View>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => setMore(true)} style={{ minHeight: 40, justifyContent: "center" }}>
-            <Text style={{ color: color.primary, fontWeight: "600" }}>+ {t("category")}</Text>
+            <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "600" }}>+ {t("category")}</Text>
           </Pressable>
         )}
         <View style={{ gap: space.sm, marginTop: space.sm }}>
@@ -133,7 +134,7 @@ export default function Home() {
         <Pressable accessibilityRole="button" onPress={() => router.push(`/booking/${active.id}`)}>
           <LinearGradient colors={[color.electric, color.primary]} style={{ borderRadius: radius.lg, padding: space.lg, gap: space.xs }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ color: color.white, fontWeight: "800", fontSize: 16, flex: 1 }}>
+              <Text style={{ fontFamily: INTER.bold, color: color.white, fontWeight: "800", fontSize: 16, flex: 1 }}>
                 {active.trip.origin_name} → {active.trip.destination_name}
               </Text>
               <Status status={active.status} />
@@ -163,7 +164,7 @@ export default function Home() {
                 style={{ width: "48.5%" }}
               >
                 <Card style={{ padding: space.md, gap: 2 }}>
-                  <Text style={[font.body, { fontWeight: "700" }]} numberOfLines={2}>
+                  <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]} numberOfLines={2}>
                     {r.origin_name} → {r.destination_name}
                   </Text>
                   <Small>{t("journeys", { n: r.journeys })}</Small>
@@ -205,7 +206,7 @@ function Feature({ icon, title, text, onPress }: { icon: "compass" | "sparkles";
         <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
           <Icon name={icon} size={24} />
         </View>
-        <Text style={[font.body, { fontWeight: "800" }]}>{title}</Text>
+        <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "800" }]}>{title}</Text>
         <Small>{text}</Small>
       </Card>
     </Pressable>

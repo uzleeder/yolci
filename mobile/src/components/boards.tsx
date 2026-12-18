@@ -7,6 +7,7 @@ import { GlassLayers } from "@/components/Glass";
 import { BrandMark, DistrictMark, goBack, type IconName } from "@/components/ui";
 import { color, radius, shadow, space } from "@/theme";
 import { HeaderWash } from "@/components/HeaderWash";
+import { INTER } from "@/lib/typeface";
 
 /**
  * The pieces every screen in the TGo 3.0 boards is built from.
@@ -34,7 +35,7 @@ export function BoardHeader({ title, onBack, right }: { title: string; onBack?: 
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
         <DistrictMark width={66} />
-        <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, textAlign: "center", color: "#FFFFFF", fontSize: 19, fontWeight: "800" }}>
+        <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: INTER.bold, flex: 1, textAlign: "center", color: "#FFFFFF", fontSize: 19, fontWeight: "800" }}>
           {title}
         </Text>
         {right ?? (
@@ -93,7 +94,7 @@ export function BoardButton({
       )}
       <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, paddingHorizontal: space.xl }}>
         {icon && <Ionicons name={icon} size={18} color={ghost ? color.primary : "#FFFFFF"} />}
-        <Text style={{ color: ghost ? color.primary : "#FFFFFF", fontSize: 17, fontWeight: "800" }}>{label}</Text>
+        <Text style={{ fontFamily: INTER.bold, color: ghost ? color.primary : "#FFFFFF", fontSize: 17, fontWeight: "800" }}>{label}</Text>
       </View>
     </Pressable>
   );
@@ -119,7 +120,7 @@ export function BoardChip({ label, icon, tone = "quiet" }: { label: string; icon
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 7 }}>
       {icon && <Ionicons name={icon} size={13} color={ink} />}
-      <Text style={{ color: ink, fontSize: 13, fontWeight: "700" }}>{label}</Text>
+      <Text style={{ fontFamily: INTER.bold, color: ink, fontSize: 13, fontWeight: "700" }}>{label}</Text>
     </View>
   );
 }
@@ -145,7 +146,7 @@ export function RouteTimeline({
 }) {
   const Row = ({ time, place, detail, end }: { time: string; place: string; detail?: string; end?: boolean }) => (
     <View style={{ flexDirection: "row", gap: space.md }}>
-      <Text style={{ width: 52, fontSize: 17, fontWeight: "800", color: color.text }}>{time}</Text>
+      <Text style={{ fontFamily: INTER.bold, width: 52, fontSize: 17, fontWeight: "800", color: color.text }}>{time}</Text>
       <View style={{ alignItems: "center", width: 18 }}>
         {end ? (
           <View style={{ width: 16, height: 16, borderRadius: 5, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
@@ -159,8 +160,8 @@ export function RouteTimeline({
         {!end && <View style={{ flex: 1, width: 2, backgroundColor: color.line, marginTop: 2 }} />}
       </View>
       <View style={{ flex: 1, gap: 2, paddingBottom: end ? 0 : space.lg }}>
-        <Text style={{ fontSize: 17, fontWeight: "800", color: color.text }}>{place}</Text>
-        {detail ? <Text style={{ fontSize: 13, color: color.muted }}>{detail}</Text> : null}
+        <Text style={{ fontFamily: INTER.bold, fontSize: 17, fontWeight: "800", color: color.text }}>{place}</Text>
+        {detail ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>{detail}</Text> : null}
       </View>
     </View>
   );
@@ -194,8 +195,8 @@ export function BoardRow({
         <Ionicons name={icon} size={19} color={color.primary} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 15.5, fontWeight: "700", color: color.text }}>{label}</Text>
-        {detail ? <Text style={{ fontSize: 13, color: color.muted }}>{detail}</Text> : null}
+        <Text style={{ fontFamily: INTER.bold, fontSize: 15.5, fontWeight: "700", color: color.text }}>{label}</Text>
+        {detail ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>{detail}</Text> : null}
       </View>
       {value}
       {onPress && <Ionicons name="chevron-forward" size={18} color={color.muted} />}
@@ -238,8 +239,8 @@ export function BoardChoice({
         </View>
       )}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 16, fontWeight: "800", color: color.text }}>{label}</Text>
-        {detail ? <Text style={{ fontSize: 13, color: color.muted }}>{detail}</Text> : null}
+        <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "800", color: color.text }}>{label}</Text>
+        {detail ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>{detail}</Text> : null}
       </View>
       <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? color.primary : color.line, alignItems: "center", justifyContent: "center" }}>
         {selected && <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: color.primary }} />}
@@ -259,7 +260,7 @@ export function BoardNote({ text, tone = "info" }: { text: string; tone?: "info"
       }}
     >
       <Ionicons name={warn ? "alert-circle-outline" : "information-circle-outline"} size={18} color={warn ? color.warning : color.primary} />
-      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, letterSpacing: -0.22, color: warn ? color.warning : color.muted }}>{text}</Text>
+      <Text style={{ fontFamily: INTER.regular, flex: 1, fontSize: 14, lineHeight: 20, letterSpacing: -0.22, color: warn ? color.warning : color.muted }}>{text}</Text>
     </View>
   );
 }
@@ -280,7 +281,7 @@ export function BoardSegmented<T extends string>({ value, options, onChange }: {
             style={{ flex: 1, borderRadius: radius.pill, overflow: "hidden", minHeight: 44, alignItems: "center", justifyContent: "center" }}
           >
             {on && <LinearGradient colors={[color.btnFrom, color.btnTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />}
-            <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "700", color: on ? "#FFFFFF" : color.text }}>
+            <Text numberOfLines={1} style={{ fontFamily: INTER.bold, fontSize: 15, fontWeight: "700", color: on ? "#FFFFFF" : color.text }}>
               {o.label}
             </Text>
           </Pressable>

@@ -6,6 +6,7 @@ import { Card, Screen, TopBar } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 const QUESTIONS: [TxKey, TxKey][] = [
   ["faq4q", "faq4a"],
@@ -29,7 +30,7 @@ export default function Faq() {
         return (
           <Card key={q} style={{ padding: 0, gap: 0 }}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setOpen(on ? null : q)} style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, minHeight: 56 }}>
-              <Text style={[font.body, { flex: 1, fontWeight: "700" }]}>{t(q)}</Text>
+              <Text style={[font.body, { fontFamily: INTER.bold, flex: 1, fontWeight: "700" }]}>{t(q)}</Text>
               <Ionicons name={on ? "chevron-down" : "chevron-forward"} size={18} color={color.muted} />
             </Pressable>
             {on && (
@@ -41,7 +42,7 @@ export default function Faq() {
         );
       })}
       <Pressable accessibilityRole="button" onPress={() => router.push("/support")} style={{ alignItems: "center", padding: space.md }}>
-        <Text style={{ color: color.primary, fontWeight: "700" }}>{t("contactSupport")}</Text>
+        <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("contactSupport")}</Text>
       </Pressable>
     </Screen>
   );

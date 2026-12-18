@@ -7,10 +7,17 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OverlayHost } from "@/components/Overlay";
 import { PhoneFrame } from "@/components/PhoneFrame";
 import { AppProvider, useApp } from "@/lib/state";
+import { INTER } from "@/lib/typeface";
 import { color } from "@/theme";
 
 export default function RootLayout() {
-  useFonts({ Exo2_800ExtraBold_Italic }); // the "BOR" of the wordmark; text shows in the system font until loaded
+  // Exo 2 is the "BOR" of the wordmark; Inter is the design's typeface, and every other word in
+  // the app is set in it. Text shows in the system font until they load.
+  useFonts({
+    Exo2_800ExtraBold_Italic,
+    [INTER.regular]: require("../../assets/fonts/Inter-Regular.ttf"),
+    [INTER.bold]: require("../../assets/fonts/Inter-Bold.ttf"),
+  });
   return (
     <AppProvider>
       <Themed />
@@ -50,7 +57,7 @@ function Themed() {
             contentStyle: { backgroundColor: color.background },
             headerStyle: { backgroundColor: color.surface },
             headerTintColor: color.primary,
-            headerTitleStyle: { color: color.text, fontWeight: "700" },
+            headerTitleStyle: { fontFamily: INTER.bold, color: color.text, fontWeight: "700" },
           }}
         />
         </OverlayHost>

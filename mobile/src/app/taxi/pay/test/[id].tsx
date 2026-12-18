@@ -19,6 +19,7 @@ import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { taxi } from "@/lib/taxi";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 export default function SandboxCheckout() {
   const { t } = useApp();
@@ -43,12 +44,12 @@ export default function SandboxCheckout() {
         {amount ? (
           <Card style={{ alignItems: "center", gap: space.xs }}>
             <Small>{t("amount")}</Small>
-            <Money amount={Number(amount)} style={{ fontSize: 26 }} />
+            <Money amount={Number(amount)} style={{ fontFamily: INTER.regular, fontSize: 26 }} />
           </Card>
         ) : null}
         {done ? (
           <Card style={{ alignItems: "center", gap: space.xs }}>
-            <Text style={[font.body, { fontWeight: "800", color: done === "paid" ? color.success : color.error }]}>
+            <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "800", color: done === "paid" ? color.success : color.error }]}>
               {t(done === "paid" ? "sandboxPaid" : "sandboxFailed")}
             </Text>
           </Card>

@@ -8,6 +8,7 @@ import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDay, taxi } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /**
  * Payments, from board 13: how the ride is paid for, then what has been paid.
@@ -37,7 +38,7 @@ export default function Payments() {
             style={{ flexDirection: "row", alignItems: "center", gap: space.md, borderWidth: 2, borderColor: color.primary, borderRadius: radius.lg, padding: space.md }}
           >
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontSize: 16, fontWeight: "800", color: color.text }}>{t("payCashRow")}</Text>
+              <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "800", color: color.text }}>{t("payCashRow")}</Text>
               <Small>{t("payCashNote")}</Small>
             </View>
             <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.primary, alignItems: "center", justifyContent: "center" }}>
@@ -69,7 +70,7 @@ export default function Payments() {
             <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push(`/booking/${b.id}`)}>
               <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[font.body, { fontWeight: "700" }]}>
+                  <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>
                     {b.trip.origin_name} → {b.trip.destination_name}
                   </Text>
                   <Small>
@@ -77,8 +78,8 @@ export default function Payments() {
                   </Small>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <Money amount={b.total} style={{ fontSize: 17 }} />
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: b.payment_status === "paid" ? color.success : color.muted }}>
+                  <Money amount={b.total} style={{ fontFamily: INTER.regular, fontSize: 17 }} />
+                  <Text style={{ fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: b.payment_status === "paid" ? color.success : color.muted }}>
                     {t(`pay.${b.payment_status}` as TxKey)}
                   </Text>
                 </View>

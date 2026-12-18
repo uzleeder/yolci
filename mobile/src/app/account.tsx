@@ -8,6 +8,7 @@ import { pickProfilePhoto } from "@/lib/photo";
 import { useApp } from "@/lib/state";
 import type { Me } from "@/lib/taxi";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 export default function Account() {
   const { me } = useApp();
@@ -46,7 +47,7 @@ function Editor({ user }: { user: Me["user"] }) {
             <Avatar name={clean || user.phone} photo={photo} size={108} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 40 }}>
               <Icon name="images-outline" size={19} />
-              <Text style={{ color: color.primary, fontWeight: "700" }}>{t(photo ? "changePhoto" : "addPhoto")}</Text>
+              <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t(photo ? "changePhoto" : "addPhoto")}</Text>
             </View>
           </Pressable>
           <Small>{t("photoPrivate")}</Small>
@@ -54,7 +55,7 @@ function Editor({ user }: { user: Me["user"] }) {
             <Pressable accessibilityRole="button" disabled={action.busy}
               onPress={() => { setPhoto(null); setPhotoError(false); }}
               style={{ minHeight: 44, justifyContent: "center" }}>
-              <Text style={{ color: color.error, fontWeight: "600" }}>{t("removePhoto")}</Text>
+              <Text style={{ fontFamily: INTER.bold, color: color.error, fontWeight: "600" }}>{t("removePhoto")}</Text>
             </Pressable>
           )}
           {photoError && <Text style={{ color: color.error }}>{t("photoError")}</Text>}

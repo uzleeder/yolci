@@ -8,6 +8,7 @@ import { useApp } from "@/lib/state";
 import { mediaUrl, REGION_ART, taxi } from "@/lib/taxi";
 import { uzOut } from "@/lib/uz";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** A region from the guide: introduction, suggested route, and its places with their sources. */
 export default function RegionGuide() {
@@ -59,7 +60,7 @@ function Place({ name, text, location, image, source, sourceLabel }: { name: str
         <Text style={font.body}>{text}</Text>
         {source && (
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(source)}>
-            <Text style={{ color: color.primary, fontWeight: "600" }}>
+            <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "600" }}>
               {sourceLabel}: {source.replace(/^https?:\/\//, "").split("/")[0]}
             </Text>
           </Pressable>

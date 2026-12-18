@@ -9,6 +9,7 @@
  * themes); `deep` and `onDeep` = the dark-blue highlight cards, also the same in both themes.
  */
 import { Platform, StyleSheet } from "react-native";
+import { INTER } from "@/lib/typeface";
 
 export type ThemeName = "blue" | "orange" | "dark";
 
@@ -168,12 +169,12 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 // The design's type scale. It sets letters tight -- the bigger the type, the tighter -- which is
 // most of why its screens read as one family.
 const makeFont = () => ({
-  title: { fontSize: 32, fontWeight: "800" as const, color: color.text, letterSpacing: -1.5, lineHeight: 36 },
-  h2: { fontSize: 23, fontWeight: "700" as const, color: color.text, letterSpacing: -1 },
-  h3: { fontSize: 18, fontWeight: "700" as const, color: color.text, letterSpacing: -0.65 },
-  body: { fontSize: 16, color: color.text, letterSpacing: -0.4 },
-  small: { fontSize: 14, color: color.muted, letterSpacing: -0.22 },
-  money: { fontSize: 20, fontWeight: "800" as const, color: color.navy, letterSpacing: -0.5 },
+  title: { fontFamily: INTER.bold, fontSize: 32, fontWeight: "800" as const, color: color.text, letterSpacing: -1.5, lineHeight: 36 },
+  h2: { fontFamily: INTER.bold, fontSize: 23, fontWeight: "700" as const, color: color.text, letterSpacing: -1 },
+  h3: { fontFamily: INTER.bold, fontSize: 18, fontWeight: "700" as const, color: color.text, letterSpacing: -0.65 },
+  body: { fontFamily: INTER.regular, fontSize: 16, color: color.text, letterSpacing: -0.4 },
+  small: { fontFamily: INTER.regular, fontSize: 14, color: color.muted, letterSpacing: -0.22 },
+  money: { fontFamily: INTER.bold, fontSize: 20, fontWeight: "800" as const, color: color.navy, letterSpacing: -0.5 },
 });
 
 export const font = makeFont();

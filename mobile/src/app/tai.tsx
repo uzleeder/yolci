@@ -8,6 +8,7 @@ import { canListen } from "@/lib/speech";
 import { useApp } from "@/lib/state";
 import { taxi, type TaiReply } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 interface Line {
   id: number;
@@ -66,12 +67,12 @@ export default function Tai() {
               {item.reply?.search && (
                 <Pressable accessibilityRole="button" onPress={() => openSearch(item.reply!)} style={{ marginTop: space.sm, flexDirection: "row", alignItems: "center", gap: space.sm, alignSelf: "flex-start", backgroundColor: color.primary, borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
                   <Icon name="search" size={16} tint={color.white} />
-                  <Text style={{ color: color.white, fontWeight: "700" }}>{t("taiSearch")}</Text>
+                  <Text style={{ fontFamily: INTER.bold, color: color.white, fontWeight: "700" }}>{t("taiSearch")}</Text>
                 </Pressable>
               )}
               {item.reply?.region_id && (
                 <Pressable accessibilityRole="button" onPress={() => router.push(`/explore/${item.reply!.region_id}`)} style={{ marginTop: space.sm, alignSelf: "flex-start", backgroundColor: color.ice, borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
-                  <Text style={{ color: color.primary, fontWeight: "700" }}>{t("taiExplore")}</Text>
+                  <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("taiExplore")}</Text>
                 </Pressable>
               )}
             </View>
@@ -82,7 +83,7 @@ export default function Tai() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg }}>
             {chips.map((c) => (
               <Pressable key={c.text} accessibilityRole="button" onPress={() => ask(c.text)} style={{ paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 999, backgroundColor: color.ice }}>
-                <Text style={{ color: color.primary, fontWeight: "600" }}>{c.label}</Text>
+                <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "600" }}>{c.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -97,7 +98,7 @@ export default function Tai() {
             onSubmitEditing={() => ask(text)}
             returnKeyType="send"
             maxLength={500}
-            style={{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, paddingHorizontal: space.lg, fontSize: 16, color: color.text }}
+            style={{ fontFamily: INTER.regular, flex: 1, minWidth: 0, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: color.line, backgroundColor: color.surface, paddingHorizontal: space.lg, fontSize: 16, color: color.text }}
           />
           {/* Only where the device can really hear: a microphone that cannot listen is worse
               than no microphone. lib/speech.ts decides. */}

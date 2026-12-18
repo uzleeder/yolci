@@ -4,6 +4,7 @@ import { Avatar } from "@/components/people";
 import { Card, Icon, MenuRow, Screen, Small } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Profile: the account and the menu (settings are on their own screen). */
 export default function Profile() {
@@ -42,7 +43,7 @@ export default function Profile() {
         <MenuRow icon="information-circle-outline" label={t("about")} onPress={() => router.push("/support")} />
         <MenuRow icon="log-out-outline" label={t("signOut")} danger onPress={leave} />
       </Card>
-      <Text style={{ textAlign: "center", color: color.muted, fontSize: 12 }}>TBOR · UzLeeder</Text>
+      <Text style={{ fontFamily: INTER.regular, textAlign: "center", color: color.muted, fontSize: 12 }}>TBOR · UzLeeder</Text>
     </Screen>
   );
 }

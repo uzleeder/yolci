@@ -8,6 +8,7 @@ import { useApp } from "@/lib/state";
 import { taxi } from "@/lib/taxi";
 import { color, font, radius, space, touch } from "@/theme";
 import { framedAsDriver } from "@/lib/frame";
+import { INTER } from "@/lib/typeface";
 
 /**
  * Login and registration with the phone number and a one-time SMS code. Registration asks for the
@@ -146,12 +147,12 @@ export default function Login() {
             onPress={() => setTgCode(null)}
             style={{ alignItems: "center", minHeight: touch, justifyContent: "center" }}
           >
-            <Text style={{ color: color.primary, fontWeight: "700" }}>{t("telegramCancel")}</Text>
+            <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("telegramCancel")}</Text>
           </Pressable>
         </>
       )}
       {tgExpired && (
-        <Text style={{ color: color.error, fontWeight: "600", textAlign: "center" }} accessibilityRole="alert">
+        <Text style={{ fontFamily: INTER.bold, color: color.error, fontWeight: "600", textAlign: "center" }} accessibilityRole="alert">
           {t("telegramExpired")}
         </Text>
       )}
@@ -189,7 +190,7 @@ export default function Login() {
         <Pressable accessibilityRole="button" accessibilityLabel={t("codeTitle")} onPress={() => codeInput.current?.focus()} style={{ flexDirection: "row", justifyContent: "center", gap: space.sm }}>
           {boxes.map((d, i) => (
             <View key={i} style={{ width: 46, height: 58, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 2, borderColor: i === code.length ? color.primary : color.line, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontSize: 26, fontWeight: "800", color: color.navy }}>{d}</Text>
+              <Text style={{ fontFamily: INTER.bold, fontSize: 26, fontWeight: "800", color: color.navy }}>{d}</Text>
             </View>
           ))}
         </Pressable>
@@ -216,7 +217,7 @@ export default function Login() {
         <Button label={t("verify")} busy={verify.busy} disabled={code.length !== 6} onPress={() => confirm()} />
         {wait <= 0 && <Button kind="secondary" label={t("resend")} busy={send.busy} onPress={requestCode} />}
         <Pressable accessibilityRole="button" onPress={() => setSentTo(null)} style={{ alignItems: "center", minHeight: 44, justifyContent: "center" }}>
-          <Text style={{ color: color.primary, fontWeight: "700" }}>{t("changePhone")}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("changePhone")}</Text>
         </Pressable>
         {config?.sms_development && (
           <Small style={{ textAlign: "center" }}>

@@ -6,6 +6,7 @@ import type { TxKey } from "@/lib/strings";
 import { TX } from "@/lib/strings";
 import { tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Icon and colour per kind of update (the kinds the API sends: backend/app/taxi/service.py). */
 function look(kind: string): [IconName, string] {
@@ -39,8 +40,8 @@ export default function Notifications() {
               <Card key={n.id} style={{ flexDirection: "row", gap: space.md, padding: space.md, alignItems: "flex-start" }}>
                 <IconBadge name={icon} tint={tint} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  {key in TX && <Text style={[font.body, { fontWeight: "800" }]}>{t(key)}</Text>}
-                  <Text style={[font.small, { color: color.text }, !n.read && { fontWeight: "700" }]}>{n.text}</Text>
+                  {key in TX && <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "800" }]}>{t(key)}</Text>}
+                  <Text style={[font.small, { color: color.text }, !n.read && { fontFamily: INTER.bold, fontWeight: "700" }]}>{n.text}</Text>
                   <Small>
                     {tashkentDay(n.created_at, lang)}, {tashkentTime(n.created_at)}
                   </Small>

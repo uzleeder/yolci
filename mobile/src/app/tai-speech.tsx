@@ -8,6 +8,7 @@ import { useApp } from "@/lib/state";
 import { canListen, canSpeak, hush, listen, speak, type Listener } from "@/lib/speech";
 import { taxi, type TaiReply } from "@/lib/taxi";
 import { font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /**
  * T-AI's speech mode: the orb, what it heard, and what it answered.
@@ -97,7 +98,7 @@ export default function TaiSpeech() {
         <Text style={[font.body, { color: DIM, textAlign: "center" }]}>{label}</Text>
 
         {heard.length > 0 && (
-          <Text style={{ color: "#FFFFFF", fontSize: 22, fontWeight: "700", textAlign: "center" }}>{heard}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 22, fontWeight: "700", textAlign: "center" }}>{heard}</Text>
         )}
 
         {problem && <Text style={[font.body, { color: "#FCA5A5", textAlign: "center" }]}>{problem}</Text>}
@@ -122,14 +123,14 @@ export default function TaiSpeech() {
                 style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: "#3B82F6", borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: space.md }}
               >
                 <Icon name="search" size={16} tint="#FFFFFF" />
-                <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{t("taiSearch")}</Text>
+                <Text style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontWeight: "700" }}>{t("taiSearch")}</Text>
               </Pressable>
             )}
           </ScrollView>
         )}
 
         <Pressable accessibilityRole="button" onPress={() => { hush(); router.replace("/tai"); }} style={{ paddingVertical: space.md, paddingHorizontal: space.lg }}>
-          <Text style={{ color: DIM, fontWeight: "700" }}>{t("taiType")}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: DIM, fontWeight: "700" }}>{t("taiType")}</Text>
         </Pressable>
       </View>
     </SafeAreaView>

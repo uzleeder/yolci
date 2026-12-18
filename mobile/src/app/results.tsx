@@ -11,6 +11,7 @@ import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDay, tashkentTime, taxi, type Trip } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 type Sort = "time" | "price" | "seats";
 
@@ -77,7 +78,7 @@ export default function Results() {
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: 140, gap: space.lg }}>
         <Sheet>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-            <Text style={[font.body, { fontWeight: "800", flex: 1 }]} numberOfLines={1}>
+            <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "800", flex: 1 }]} numberOfLines={1}>
               {when}
             </Text>
             <Pressable
@@ -86,7 +87,7 @@ export default function Results() {
               style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: space.md, minHeight: 40, borderRadius: radius.pill, backgroundColor: color.ice }}
             >
               <Icon name="options-outline" size={17} />
-              <Text style={{ color: color.primary, fontWeight: "700" }}>{t("filters")}</Text>
+              <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("filters")}</Text>
             </Pressable>
           </View>
           <BoardSegmented
@@ -115,7 +116,7 @@ export default function Results() {
               <TripCard key={trip.id} trip={trip} seats={seats} />
             ))}
             <Pressable accessibilityRole="button" onPress={reload} disabled={busy} style={{ alignSelf: "center", minHeight: 40, justifyContent: "center" }}>
-              <Text style={{ color: color.primary, fontWeight: "700" }}>{busy ? "…" : "↻"}</Text>
+              <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{busy ? "…" : "↻"}</Text>
             </Pressable>
           </>
         )}
@@ -133,24 +134,24 @@ function TripCard({ trip, seats }: { trip: Trip; seats: number }) {
       <Card style={{ gap: space.md }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, gap: 1 }}>
-            <Text style={{ fontSize: 30, fontWeight: "800", color: color.text, letterSpacing: -0.5 }}>{tashkentTime(trip.departs_at)}</Text>
+            <Text style={{ fontFamily: INTER.bold, fontSize: 30, fontWeight: "800", color: color.text, letterSpacing: -0.5 }}>{tashkentTime(trip.departs_at)}</Text>
             <Small>{trip.driver.vehicle.make_model}</Small>
           </View>
           <View style={{ alignItems: "flex-end", gap: 1 }}>
             <Small>{t("seatsFree", { n: trip.seats_free })}</Small>
-            <Money amount={(trip.seat_price + trip.seat_commission) * seats} style={{ fontSize: 23 }} />
+            <Money amount={(trip.seat_price + trip.seat_commission) * seats} style={{ fontFamily: INTER.regular, fontSize: 23 }} />
             <Small>{t("passengers", { n: seats })}</Small>
           </View>
         </View>
         <View style={{ height: 1, backgroundColor: color.line }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-          <Text style={{ fontWeight: "800", color: color.text, flexShrink: 1 }} numberOfLines={1}>
+          <Text style={{ fontFamily: INTER.bold, fontWeight: "800", color: color.text, flexShrink: 1 }} numberOfLines={1}>
             {trip.driver.name}
           </Text>
           {trip.driver.rating != null && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
               <Icon name="star" size={14} tint={color.star} />
-              <Text style={{ fontWeight: "700", color: color.text }}>{trip.driver.rating.toFixed(1)}</Text>
+              <Text style={{ fontFamily: INTER.bold, fontWeight: "700", color: color.text }}>{trip.driver.rating.toFixed(1)}</Text>
             </View>
           )}
           <View style={{ flex: 1 }} />

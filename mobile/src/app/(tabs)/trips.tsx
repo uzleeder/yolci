@@ -6,6 +6,7 @@ import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { REGION_ART, regionKey, tashkentDay, tashkentTime, taxi, type Booking, type RideRequest } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 type Tab = "upcoming" | "completed" | "cancelled";
 const GROUP: Record<Tab, string[]> = {
@@ -64,14 +65,14 @@ export function BookingSummary({ booking: b }: { booking: Booking }) {
     <Card style={{ flexDirection: "row", gap: space.md }}>
       {art && <Image source={art} style={{ width: 64, height: 64, borderRadius: radius.md }} accessibilityIgnoresInvertColors />}
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[font.body, { fontWeight: "800" }]}>
+        <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "800" }]}>
           {b.trip.origin_name} → {b.trip.destination_name}
         </Text>
         <Small>
           {tashkentDay(b.trip.departs_at, lang)}, {tashkentTime(b.trip.departs_at)}
         </Small>
         <Text style={[font.small, { color: color.text }]}>
-          {b.seats} {t("seats").toLowerCase()} · <Money amount={b.total} style={{ fontSize: 13 }} /> · {b.other.name}
+          {b.seats} {t("seats").toLowerCase()} · <Money amount={b.total} style={{ fontFamily: INTER.regular, fontSize: 13 }} /> · {b.other.name}
         </Text>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Small>#{b.id.slice(0, 8).toUpperCase()}</Small>
@@ -88,7 +89,7 @@ function RequestCard({ request: r, onChange }: { request: RideRequest; onChange:
   return (
     <Card>
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
-        <Text style={[font.body, { fontWeight: "700", flex: 1 }]}>
+        <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700", flex: 1 }]}>
           {r.origin_name} → {r.destination_name}
         </Text>
         <Status status={r.status} />

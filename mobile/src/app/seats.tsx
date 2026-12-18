@@ -9,6 +9,7 @@ import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { som, tashkentDay, tashkentTime, taxi, type Booking } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /**
  * Choose how many seats. The plan shows the car's passenger seats: the free ones can be picked,
@@ -48,12 +49,12 @@ export default function Seats() {
         <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <Avatar name={trip.driver.name} size={48} />
           <View style={{ flex: 1 }}>
-            <Text style={[font.body, { fontWeight: "700" }]}>{trip.driver.name}</Text>
+            <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{trip.driver.name}</Text>
             <Small>
               {trip.origin_name} → {trip.destination_name} · {tashkentDay(trip.departs_at, lang)}, {tashkentTime(trip.departs_at)}
             </Small>
           </View>
-          <Money amount={booking.total} style={{ fontSize: 16 }} />
+          <Money amount={booking.total} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
         </Card>
         <Button label={t("viewTrip")} onPress={() => router.replace(`/booking/${booking.id}`)} />
         <Button kind="secondary" label={t("backHome")} onPress={() => router.replace("/(tabs)")} />
@@ -108,17 +109,17 @@ export default function Seats() {
           <Text style={font.body}>
             {t("perSeat")} × {count}
           </Text>
-          <Money amount={trip.seat_price * count} style={{ fontSize: 16 }} />
+          <Money amount={trip.seat_price * count} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
         </View>
         {trip.seat_commission > 0 && (
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <Text style={font.body}>{t("fee")}</Text>
-            <Money amount={trip.seat_commission * count} style={{ fontSize: 16 }} />
+            <Money amount={trip.seat_commission * count} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
           </View>
         )}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={[font.h2]}>{t("total")}</Text>
-          <Money amount={total} style={{ fontSize: 24 }} />
+          <Money amount={total} style={{ fontFamily: INTER.regular, fontSize: 24 }} />
         </View>
         {womenFree > 0 && (
           <>
@@ -168,7 +169,7 @@ export default function Seats() {
         }}
       />
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ alignItems: "center", minHeight: 44, justifyContent: "center" }}>
-        <Text style={{ color: color.muted, fontWeight: "700" }}>{t("cancel")}</Text>
+        <Text style={{ fontFamily: INTER.bold, color: color.muted, fontWeight: "700" }}>{t("cancel")}</Text>
       </Pressable>
     </Screen>
   );
@@ -204,7 +205,7 @@ function Legend({ tint, label }: { tint: string; label: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
       <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: tint, borderWidth: 1, borderColor: color.primary }} />
-      <Text style={{ fontSize: 12, color: color.muted }}>{label}</Text>
+      <Text style={{ fontFamily: INTER.regular, fontSize: 12, color: color.muted }}>{label}</Text>
     </View>
   );
 }

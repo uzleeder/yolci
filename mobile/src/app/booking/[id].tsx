@@ -10,6 +10,7 @@ import { useApp } from "@/lib/state";
 import { TX, type TxKey } from "@/lib/strings";
 import { tashkentDay, tashkentTime, taxi, type Booking } from "@/lib/taxi";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 const KINDS = ["behaviour", "safety", "no_show", "price", "vehicle", "payment", "other"] as const;
 
@@ -82,7 +83,7 @@ export default function BookingScreen() {
         )}
         {b.other.phone ? (
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`tel:${b.other.phone}`)}>
-            <Text style={{ color: color.primary, fontWeight: "700", fontSize: 18 }}>📞 {b.other.phone}</Text>
+            <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700", fontSize: 18 }}>📞 {b.other.phone}</Text>
           </Pressable>
         ) : (
           <Small>{t("privacy")}</Small>
@@ -130,7 +131,7 @@ export default function BookingScreen() {
           <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
             {Object.entries(config.emergency_numbers).map(([k, n]) => (
               <Pressable key={k} accessibilityRole="button" onPress={() => Linking.openURL(`tel:${n}`)} style={{ paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: 999, backgroundColor: "#FDECEC" }}>
-                <Text style={{ color: color.error, fontWeight: "700" }}>
+                <Text style={{ fontFamily: INTER.bold, color: color.error, fontWeight: "700" }}>
                   {`em.${k}` in TX ? t(`em.${k}` as TxKey) : k} · {n}
                 </Text>
               </Pressable>
@@ -177,7 +178,7 @@ export default function BookingScreen() {
           <View style={{ flexDirection: "row", justifyContent: "center" }} accessibilityRole="radiogroup">
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: stars === n }} accessibilityLabel={`${n}`} onPress={() => setStars(n)} style={{ padding: space.sm }}>
-                <Text style={{ fontSize: 34, color: n <= stars ? color.warning : color.line }}>★</Text>
+                <Text style={{ fontFamily: INTER.regular, fontSize: 34, color: n <= stars ? color.warning : color.line }}>★</Text>
               </Pressable>
             ))}
           </View>
@@ -217,7 +218,7 @@ export default function BookingScreen() {
           />
         </Card>
       )}
-      {thanks && <Text style={{ color: color.success, fontWeight: "700", textAlign: "center" }}>{t("thanks")}</Text>}
+      {thanks && <Text style={{ fontFamily: INTER.bold, color: color.success, fontWeight: "700", textAlign: "center" }}>{t("thanks")}</Text>}
     </Screen>
   );
 }

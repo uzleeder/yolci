@@ -6,6 +6,7 @@ import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDate, tashkentIso, taxi, type Place } from "@/lib/taxi";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Ask drivers: the passenger's route and time window; drivers answer with a price. */
 export default function RequestScreen() {
@@ -32,7 +33,7 @@ export default function RequestScreen() {
     return (
       <Screen>
         <Card style={{ alignItems: "center" }}>
-          <Text style={{ fontSize: 48 }}>📨</Text>
+          <Text style={{ fontFamily: INTER.regular, fontSize: 48 }}>📨</Text>
           <Text style={[font.body, { textAlign: "center" }]}>{t("requestSent")}</Text>
         </Card>
         <Button label={t("tabTrips")} onPress={() => router.replace("/(tabs)/trips")} />

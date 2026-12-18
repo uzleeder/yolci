@@ -6,6 +6,7 @@ import { Button, Icon, Wordmark, type IconName } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import type { Lang, TxKey } from "@/lib/strings";
 import { color, font, space, themedStyles } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 const SLIDES: [TxKey, TxKey, IconName][] = [
   ["onb1Title", "onb1", "car-sport"],
@@ -57,7 +58,7 @@ export default function Welcome() {
       <View style={{ padding: space.xl, gap: space.sm, marginTop: "auto" }}>
         <Button label={last ? t("getStarted") : t("next")} icon="arrow-forward" onPress={() => (last ? router.push("/login") : setI(i + 1))} />
         <Pressable accessibilityRole="button" onPress={() => router.push("/login")} style={{ minHeight: 48, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: color.primary, fontWeight: "700", fontSize: 16 }}>{t("skip")}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700", fontSize: 16 }}>{t("skip")}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -69,7 +70,7 @@ const styles = themedStyles(() => ({
   top: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.lg },
   lang: { minWidth: 40, minHeight: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.line },
   langOn: { backgroundColor: color.primary, borderColor: color.primary },
-  langText: { fontWeight: "800", color: color.navy, fontSize: 12 },
+  langText: { fontFamily: INTER.bold, fontWeight: "800", color: color.navy, fontSize: 12 },
   art: { alignItems: "center", justifyContent: "center", paddingVertical: space.xl },
   ring: { width: 240, height: 240, borderRadius: 120, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
   pin: { position: "absolute" },

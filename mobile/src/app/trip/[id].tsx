@@ -10,6 +10,7 @@ import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Journey details: driver, car, route, price and conditions; "Book now" continues to seat choice. */
 export default function TripDetails() {
@@ -22,7 +23,7 @@ export default function TripDetails() {
   const chip = (icon: "car-sport" | "shield-checkmark" | "people", label: string) => (
     <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: 999, backgroundColor: color.ice }}>
       <Icon name={icon} size={14} />
-      <Text style={{ color: color.navy, fontSize: 13, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ fontFamily: INTER.bold, color: color.navy, fontSize: 13, fontWeight: "600" }}>{label}</Text>
     </View>
   );
   return (
@@ -44,7 +45,7 @@ export default function TripDetails() {
       </Card>
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Money amount={trip.seat_price + trip.seat_commission} style={{ fontSize: 24 }} />
+          <Money amount={trip.seat_price + trip.seat_commission} style={{ fontFamily: INTER.regular, fontSize: 24 }} />
           <Small>{t("perSeat")}</Small>
         </View>
         <View style={{ flexDirection: "row", gap: space.md }}>
@@ -55,12 +56,12 @@ export default function TripDetails() {
           </View>
           <View style={{ flex: 1, gap: space.lg }}>
             <View>
-              <Text style={[font.body, { fontWeight: "700" }]}>{trip.origin_name}</Text>
+              <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{trip.origin_name}</Text>
               <Small>
                 {tashkentDay(trip.departs_at, lang)}, {tashkentTime(trip.departs_at)}
               </Small>
             </View>
-            <Text style={[font.body, { fontWeight: "700" }]}>{trip.destination_name}</Text>
+            <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{trip.destination_name}</Text>
           </View>
         </View>
         {(trip.pickup_point || trip.pickup_note) && (

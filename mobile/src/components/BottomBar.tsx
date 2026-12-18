@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { GlassLayers } from "@/components/Glass";
 import { useApp } from "@/lib/state";
 import { color } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 type Glyph = keyof typeof Ionicons.glyphMap;
 const tabs = [
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   /** A tab's box, sized as in the design: 54 tall, the icon over its name. */
   slot: { flex: 1, minWidth: 0, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden" },
   onTab: { boxShadow: "0 4px 10px rgba(12,67,201,0.26)" },
-  label: { fontSize: 11.5, fontWeight: "700", letterSpacing: -0.15, maxWidth: "100%" },
+  label: { fontFamily: INTER.bold, fontSize: 11.5, fontWeight: "700", letterSpacing: -0.15, maxWidth: "100%" },
   route: {
     width: 50, height: 50, borderRadius: 25,
     alignItems: "center", justifyContent: "center",
@@ -136,5 +137,5 @@ const styles = StyleSheet.create({
     position: "absolute", top: 2, right: 8, minWidth: 16, height: 16,
     alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "#C92B45",
   },
-  count: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
+  count: { fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
 });

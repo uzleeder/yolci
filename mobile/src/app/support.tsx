@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 import { Button, Card, Icon, Screen, Small, TopBar } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Support: Need help? Contact support (when TBOR has set a number or email), FAQs, call us. */
 export default function Support() {
@@ -26,12 +27,12 @@ export default function Support() {
       {config?.support_phone && (
         <Card style={{ alignItems: "center" }}>
           <Icon name="call" />
-          <Text style={[font.body, { fontWeight: "700" }]}>{t("callUs")}</Text>
+          <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{t("callUs")}</Text>
           <Text style={font.body}>{config.support_phone}</Text>
         </Card>
       )}
       <Card>
-        <Text style={[font.body, { fontWeight: "700" }]}>{t("about")}</Text>
+        <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{t("about")}</Text>
         <Text style={font.body}>{t("aboutText")}</Text>
         <Small>{t("emergency")}</Small>
       </Card>

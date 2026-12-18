@@ -6,6 +6,7 @@ import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDate, tashkentIso, taxi, type PickupPoint, type Place } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** Create a journey: route, pickup point, day and time, seats, price per seat. */
 export default function Publish() {
@@ -42,7 +43,7 @@ export default function Publish() {
         <PlacePicker label={t("to")} value={destination} onChange={setDestination} places={places} />
         {points.length > 0 && (
           <View style={{ gap: space.xs }}>
-            <Text style={{ fontSize: 13, color: color.muted, fontWeight: "600" }}>{t("pickup")}</Text>
+            <Text style={{ fontFamily: INTER.bold, fontSize: 13, color: color.muted, fontWeight: "600" }}>{t("pickup")}</Text>
             {points.map((p) => (
               <Pressable
                 key={p.id}

@@ -11,6 +11,7 @@ import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDate, tashkentDay, tashkentIso, tashkentTime, taxi, type Booking, type DriverProfile, type RideRequest, type Trip } from "@/lib/taxi";
 import { color, font, radius, shadow, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 const DOCS = ["driving_licence", "vehicle_registration", "driver_photo", "vehicle_photo", "taxi_licence"] as const;
 
@@ -113,9 +114,9 @@ function Onboarding({ profile, onChange }: { profile: DriverProfile | null; onCh
               {profile.vehicle.status_reason ? ` — ${profile.vehicle.status_reason}` : ""}
             </Text>
           )}
-          <Text style={{ fontSize: 13, color: color.muted, fontWeight: "600" }}>{t("category")}</Text>
+          <Text style={{ fontFamily: INTER.bold, fontSize: 13, color: color.muted, fontWeight: "600" }}>{t("category")}</Text>
           <Chips value={category} onChange={setCategory} options={(config?.vehicle_categories ?? ["economy", "comfort", "minivan"]).map((c) => ({ value: c, label: t(`cat.${c}` as TxKey) }))} />
-          <Text style={{ fontSize: 13, color: color.muted, fontWeight: "600" }}>{t("serviceArea")}</Text>
+          <Text style={{ fontFamily: INTER.bold, fontSize: 13, color: color.muted, fontWeight: "600" }}>{t("serviceArea")}</Text>
           <Chips value={area} onChange={setArea} options={regions.map((r) => ({ value: r, label: r }))} />
           <ErrorText error={save.error} />
           <Button
@@ -144,7 +145,7 @@ function Onboarding({ profile, onChange }: { profile: DriverProfile | null; onCh
             const required = ["driving_licence", "vehicle_registration", "driver_photo"].includes(kind);
             return (
               <View key={kind} style={{ gap: space.sm, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.line }}>
-                <Text style={[font.body, { fontWeight: "600" }]}>
+                <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "600" }]}>
                   {t(`doc.${kind}` as TxKey)}
                   {required ? <Text style={{ color: color.error }}> *</Text> : null}
                 </Text>
@@ -215,15 +216,15 @@ function DriverHero({ profile, name }: { profile: DriverProfile; name: string })
       style={[{ borderRadius: radius.lg, padding: space.xl, gap: space.xs, overflow: "hidden", minHeight: 168, justifyContent: "center" }, shadow]}
     >
       <View style={{ gap: space.xs, maxWidth: "64%" }}>
-        <Text style={{ color: color.onDeep, fontWeight: "600" }}>{t(greeting(hour))}</Text>
-        <Text style={{ color: color.white, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }} numberOfLines={1}>
+        <Text style={{ fontFamily: INTER.bold, color: color.onDeep, fontWeight: "600" }}>{t(greeting(hour))}</Text>
+        <Text style={{ fontFamily: INTER.bold, color: color.white, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 }} numberOfLines={1}>
           {name}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.22)", borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" }}>
           <Icon name="shield-checkmark" size={14} tint={color.white} />
-          <Text style={{ color: color.white, fontWeight: "700", fontSize: 13 }}>{t("driverVerified")}</Text>
+          <Text style={{ fontFamily: INTER.bold, color: color.white, fontWeight: "700", fontSize: 13 }}>{t("driverVerified")}</Text>
         </View>
-        <Text style={{ color: color.onDeep, fontWeight: "700", fontSize: 13, marginTop: 4 }} numberOfLines={1}>
+        <Text style={{ fontFamily: INTER.bold, color: color.onDeep, fontWeight: "700", fontSize: 13, marginTop: 4 }} numberOfLines={1}>
           {profile.vehicle?.plate ? `${profile.vehicle.plate} · ` : ""}#{profile.id.slice(0, 6).toUpperCase()}
         </Text>
       </View>
@@ -284,7 +285,7 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
           <View style={{ height: 1, backgroundColor: color.line }} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
             <View style={{ gap: 2 }}>
-              <Text style={{ fontSize: 15.5, fontWeight: "700", color: color.text }}>
+              <Text style={{ fontFamily: INTER.bold, fontSize: 15.5, fontWeight: "700", color: color.text }}>
                 {t("seatsOf", { free: next.seats_free, total: next.seats_total })}
               </Text>
               <Small>{t("bookingsMade", { n: (data.bookings[next.id] ?? []).length })}</Small>
@@ -292,7 +293,7 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
             <View style={{ gap: 2, alignItems: "flex-end" }}>
               {/* The price of one seat, not a total: what the trip finally earns depends on who
                   turns up and pays, and that is not known until it has run. */}
-              <Money amount={next.seat_price} style={{ fontSize: 18 }} />
+              <Money amount={next.seat_price} style={{ fontFamily: INTER.regular, fontSize: 18 }} />
               <Small>{t("perSeat")}</Small>
             </View>
           </View>
@@ -309,17 +310,17 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
           icon="wallet-outline"
           label={t("netEarnings")}
           detail={t("paidRecorded", { n: data.earnings.paid_bookings, u: data.earnings.unpaid_bookings })}
-          value={<Money amount={data.earnings.net} style={{ fontSize: 16 }} />}
+          value={<Money amount={data.earnings.net} style={{ fontFamily: INTER.regular, fontSize: 16 }} />}
         />
         <BoardRow
           icon="star-outline"
           label={t("rating")}
-          value={<Text style={{ fontSize: 16, fontWeight: "700", color: color.text }}>{rating?.rating ? `${rating.rating.toFixed(1)} ★` : "—"}</Text>}
+          value={<Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", color: color.text }}>{rating?.rating ? `${rating.rating.toFixed(1)} ★` : "—"}</Text>}
         />
         <BoardRow
           icon="notifications-outline"
           label={t("newBookings")}
-          value={<Text style={{ fontSize: 16, fontWeight: "700", color: waiting.length ? color.warning : color.text }}>{waiting.length}</Text>}
+          value={<Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", color: waiting.length ? color.warning : color.text }}>{waiting.length}</Text>}
         />
         {/* A driver is also someone who travels. Their bar carries the driver's places, so the
             way back to the passenger side lives here. */}
@@ -362,7 +363,7 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
             <Pressable key={trip.id} accessibilityRole="button" onPress={() => router.push(`/driver-trip/${trip.id}`)}>
               <Card>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
-                  <Text style={[font.body, { fontWeight: "700", flex: 1 }]}>
+                  <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700", flex: 1 }]}>
                     {trip.origin_name} → {trip.destination_name}
                   </Text>
                   <Status status={trip.status} />
@@ -371,11 +372,11 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
                   {tashkentDay(trip.departs_at, lang)}, {tashkentTime(trip.departs_at)} · {t("seatsFree", { n: trip.seats_free })}
                 </Small>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <Money amount={trip.seat_price} style={{ fontSize: 16 }} />
-                  {pending > 0 && <Text style={{ color: color.warning, fontWeight: "700" }}>{t("newBookings")}: {pending}</Text>}
+                  <Money amount={trip.seat_price} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
+                  {pending > 0 && <Text style={{ fontFamily: INTER.bold, color: color.warning, fontWeight: "700" }}>{t("newBookings")}: {pending}</Text>}
                 </View>
                 <View style={{ alignItems: "center", paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.ice }}>
-                  <Text style={{ color: color.primary, fontWeight: "700" }}>{t("details")}</Text>
+                  <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("details")}</Text>
                 </View>
               </Card>
             </Pressable>
@@ -398,7 +399,7 @@ function OfferCard({ request: r, onDone }: { request: RideRequest; onDone: () =>
   const day = tashkentDate(0, new Date(r.earliest_at));
   return (
     <Card>
-      <Text style={[font.body, { fontWeight: "700" }]}>
+      <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>
         {r.origin_name} → {r.destination_name}
       </Text>
       <Small>
@@ -407,7 +408,7 @@ function OfferCard({ request: r, onDone }: { request: RideRequest; onDone: () =>
       </Small>
       {r.note && <Text style={font.body}>{r.note}</Text>}
       {r.my_offer?.status === "sent" && (
-        <Text style={{ color: color.primary, fontWeight: "700" }}>
+        <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>
           {t("yourOffer")}: {r.my_offer.price}
         </Text>
       )}
@@ -443,7 +444,7 @@ function Tile({ label, value, warn }: { label: string; value: string; warn?: boo
   return (
     <Card style={{ flex: 1, alignItems: "center", gap: 2, paddingHorizontal: space.xs, paddingVertical: space.md }}>
       <Text style={[font.h2, warn ? { color: color.warning } : null]}>{value}</Text>
-      <Text style={{ fontSize: 11, color: color.muted, textAlign: "center" }} numberOfLines={2}>
+      <Text style={{ fontFamily: INTER.regular, fontSize: 11, color: color.muted, textAlign: "center" }} numberOfLines={2}>
         {label}
       </Text>
     </Card>

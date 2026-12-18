@@ -6,6 +6,7 @@ import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
 import { color, font, space } from "@/theme";
+import { INTER } from "@/lib/typeface";
 
 /** One of the driver's journeys: passengers' bookings and the journey's status. */
 export default function DriverTrip() {
@@ -53,12 +54,12 @@ export default function DriverTrip() {
           <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push(`/booking/${b.id}`)}>
             <Card>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={[font.body, { fontWeight: "700" }]}>
+                <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>
                   {b.other.name ?? "—"} · {b.seats} {t("seats").toLowerCase()}
                 </Text>
                 <Status status={b.status} />
               </View>
-              {b.other.phone && <Text style={{ color: color.primary, fontWeight: "700" }}>{b.other.phone}</Text>}
+              {b.other.phone && <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{b.other.phone}</Text>}
               {b.status === "pending" && b.respond_by && <Small>{t("respondBy", { time: tashkentTime(b.respond_by) })}</Small>}
             </Card>
           </Pressable>
