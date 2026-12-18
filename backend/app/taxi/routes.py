@@ -507,6 +507,47 @@ def driver_earnings(tx: TaxiDep, p: User) -> s.EarningsOut:
     return out
 
 
+@router.get("/cards", response_model=list[s.CardOut])
+def my_cards(tx: TaxiDep, p: User) -> list[s.CardOut]:
+    out = [s.CardOut.of(c) for c in tx.svc.cards(p.user)]
+    tx.done()
+    return out
+
+
+@router.post("/cards", response_model=s.CardOut, status_code=201)
+def add_card(body: s.CardIn, tx: TaxiDep, p: Writer) -> s.CardOut:
+    """Save how a passenger means to pay: a brand, four digits and an expiry.
+
+    The body has nowhere to put a card number, so none can arrive here even if an app tried to
+    send one. Nothing saved here can be charged (docs/taxi-pilot-spec.md, section 15).
+    """
+    card = tx.svc.add_card(
+        p.user,
+        brand=body.brand,
+        last4=body.last4,
+        expires_month=body.expires_month,
+        expires_year=body.expires_year,
+        holder=body.holder,
+        make_default=body.make_default,
+    )
+    out = s.CardOut.of(card)
+    tx.done()
+    return out
+
+
+@router.post("/cards/{card_id}/default", response_model=s.CardOut)
+def make_card_default(card_id: uuid.UUID, tx: TaxiDep, p: Writer) -> s.CardOut:
+    out = s.CardOut.of(tx.svc.default_card(p.user, card_id))
+    tx.done()
+    return out
+
+
+@router.delete("/cards/{card_id}", status_code=204)
+def remove_card(card_id: uuid.UUID, tx: TaxiDep, p: Writer) -> None:
+    tx.svc.remove_card(p.user, card_id)
+    tx.done()
+
+
 @router.post("/bookings/{booking_id}/payments", response_model=s.PaymentStartOut, status_code=201)
 def start_payment(booking_id: uuid.UUID, tx: TaxiDep, p: Writer) -> s.PaymentStartOut:
     payment, url = tx.svc.start_payment(p.user, booking_id)

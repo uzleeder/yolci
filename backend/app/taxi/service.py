@@ -1516,6 +1516,88 @@ class TaxiService:
         )
         return payment
 
+    # ---- the card a passenger means to pay with -------------------------------------------
+    #
+    # Nothing here can charge anything. TBOR stores a brand, four digits and an expiry so that a
+    # passenger can say how they intend to pay and a driver can be told; the money in the pilot
+    # moves as cash in the car. When a provider contract exists the charge will be made by the
+    # provider, who holds the card.
+
+    CARD_LIMIT = 5
+
+    def cards(self, user: m.User) -> list[t.PaymentCard]:
+        return self._all(
+            select(t.PaymentCard)
+            .where(t.PaymentCard.user_id == user.id)
+            .order_by(t.PaymentCard.is_default.desc(), t.PaymentCard.created_at)
+        )
+
+    def add_card(
+        self,
+        user: m.User,
+        *,
+        brand: str,
+        last4: str,
+        expires_month: int,
+        expires_year: int,
+        holder: str | None,
+        make_default: bool,
+    ) -> t.PaymentCard:
+        if not (len(last4) == 4 and last4.isdigit()):
+            raise ValidationFailed("Enter the last four digits of the card.")
+        today = self.now.astimezone(self.tz).date()
+        if (expires_year, expires_month) < (today.year, today.month):
+            raise ValidationFailed("That card has expired.")
+        held = self.cards(user)
+        if len(held) >= self.CARD_LIMIT:
+            raise ValidationFailed(f"You can keep up to {self.CARD_LIMIT} cards.")
+        if any(c.last4 == last4 and c.brand == brand for c in held):
+            raise Conflict("That card is already saved.")
+        first = not held
+        card = t.PaymentCard(
+            user_id=user.id,
+            brand=brand,
+            last4=last4,
+            expires_month=expires_month,
+            expires_year=expires_year,
+            holder=holder,
+            is_default=make_default or first,
+        )
+        self.db.add(card)
+        self.db.flush()
+        if card.is_default:
+            self._only_default(user, card)
+        return card
+
+    def remove_card(self, user: m.User, card_id: uuid.UUID) -> None:
+        card = self.db.get(t.PaymentCard, card_id)
+        if card is None or card.user_id != user.id:
+            raise NotFound("Card not found.")
+        was_default = card.is_default
+        self.db.delete(card)
+        self.db.flush()
+        # Someone has to be the default while any card is left, or the next booking has no answer
+        # to "which card did you mean".
+        rest = self.cards(user)
+        if was_default and rest:
+            self._only_default(user, rest[0])
+
+    def default_card(self, user: m.User, card_id: uuid.UUID) -> t.PaymentCard:
+        card = self.db.get(t.PaymentCard, card_id)
+        if card is None or card.user_id != user.id:
+            raise NotFound("Card not found.")
+        self._only_default(user, card)
+        return card
+
+    def _only_default(self, user: m.User, card: t.PaymentCard) -> None:
+        self.db.execute(
+            update(t.PaymentCard)
+            .where(t.PaymentCard.user_id == user.id, t.PaymentCard.id != card.id)
+            .values(is_default=False)
+        )
+        card.is_default = True
+        self.db.flush()
+
     def earnings(self, user: m.User) -> dict[str, int]:
         """Totals from recorded bookings and payments only (nothing estimated)."""
         d = self.approved_driver(user)

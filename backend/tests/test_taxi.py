@@ -1027,3 +1027,91 @@ def test_without_that_rule_one_end_in_the_region_is_enough(taxi):
     assert post(driver, "/trips", trip_body(origin_id=SARIOSIYO, destination_id=TASHKENT)).status_code == 201
     wide = TestClient(app).get(f"{API}/places").json()
     assert any(not p["home"] for p in wide)
+
+
+# ---- the card a passenger means to pay with ------------------------------------------------
+#
+# What these guard is mostly an absence: there is no way to send a card number to this server and
+# nowhere to put one. The rest is the small amount of behaviour a saved card has -- one default,
+# no duplicates, no expired cards, and nobody else's.
+
+
+def test_a_card_keeps_only_its_last_four_and_never_a_number(taxi):
+    app = taxi()
+    c = sign_in(app, 700, "+998901000700")
+    r = post(c, "/cards", {"brand": "humo", "last4": "4821", "expires_month": 12, "expires_year": 2030})
+    assert r.status_code == 201, r.text
+    card = r.json()
+    assert card == {
+        "id": card["id"],
+        "brand": "humo",
+        "last4": "4821",
+        "expires_month": 12,
+        "expires_year": 2030,
+        "holder": None,
+        "is_default": True,  # the first card saved is the one meant by default
+    }
+    # Anything that looks like a card number is refused by the body itself.
+    for bad in ["8600123456784821", "482", "48a1", ""]:
+        body = {"brand": "humo", "last4": bad, "expires_month": 12, "expires_year": 2030}
+        assert post(c, "/cards", body).status_code == 422
+    # And there is no field it could arrive in under another name.
+    sneaky = post(
+        c,
+        "/cards",
+        {
+            "brand": "humo", "last4": "4821", "expires_month": 12, "expires_year": 2030,
+            "number": "8600123456784821",
+        },
+    )
+    assert sneaky.status_code == 422
+    for field in ({"holder": "8600 1234 5678 4821"}, {"cvv": "123"}):
+        body = {"brand": "humo", "last4": "1234", "expires_month": 12, "expires_year": 2030}
+        assert post(c, "/cards", {**body, **field}).status_code == 422
+    assert "number" not in c.get(f"{API}/cards").json()[0]
+
+
+def test_an_expired_card_is_refused(taxi):
+    app = taxi()
+    c = sign_in(app, 701, "+998901000701")
+    r = post(c, "/cards", {"brand": "uzcard", "last4": "1111", "expires_month": 1, "expires_year": 2020})
+    assert r.status_code == 422, r.text
+
+
+def test_the_same_card_is_not_saved_twice(taxi):
+    app = taxi()
+    c = sign_in(app, 702, "+998901000702")
+    body = {"brand": "visa", "last4": "4242", "expires_month": 6, "expires_year": 2031}
+    assert post(c, "/cards", body).status_code == 201
+    assert post(c, "/cards", body).status_code == 409
+
+
+def test_exactly_one_card_is_the_default_and_removing_it_passes_it_on(taxi):
+    app = taxi()
+    c = sign_in(app, 703, "+998901000703")
+    one = {"brand": "humo", "last4": "0001", "expires_month": 5, "expires_year": 2030}
+    first = post(c, "/cards", one).json()
+    two = {"brand": "uzcard", "last4": "0002", "expires_month": 5, "expires_year": 2030}
+    second = post(c, "/cards", two).json()
+    assert [first["is_default"], second["is_default"]] == [True, False]
+
+    assert post(c, f"/cards/{second['id']}/default").status_code == 200
+    held = c.get(f"{API}/cards").json()
+    assert [x["is_default"] for x in held] == [True, False]
+    assert held[0]["last4"] == "0002"
+
+    assert c.delete(f"{API}/cards/{second['id']}", headers=csrf_headers(c)).status_code == 204
+    left = c.get(f"{API}/cards").json()
+    assert len(left) == 1 and left[0]["is_default"] is True  # someone is always the default
+
+
+def test_a_card_belongs_to_the_person_who_saved_it(taxi):
+    app = taxi()
+    mine = sign_in(app, 704, "+998901000704")
+    theirs = sign_in(app, 705, "+998901000705")
+    body = {"brand": "humo", "last4": "7777", "expires_month": 9, "expires_year": 2030}
+    card = post(mine, "/cards", body).json()
+    assert theirs.get(f"{API}/cards").json() == []
+    assert theirs.delete(f"{API}/cards/{card['id']}", headers=csrf_headers(theirs)).status_code == 404
+    assert post(theirs, f"/cards/{card['id']}/default").status_code == 404
+    assert len(mine.get(f"{API}/cards").json()) == 1

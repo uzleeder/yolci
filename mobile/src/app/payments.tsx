@@ -2,8 +2,9 @@ import { router, Stack } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { PageBackground } from "@/components/Glass";
 import { BoardHeader, BoardNote, BoardRow, Sheet } from "@/components/boards";
-import { Card, Empty, ErrorText, Loading, Money, Small, goBack } from "@/components/ui";
+import { Button, Card, Empty, ErrorText, Loading, Money, Small, goBack } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
+import { BRANDS } from "@/lib/cards";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDay, taxi } from "@/lib/taxi";
@@ -13,14 +14,15 @@ import { INTER } from "@/lib/typeface";
 /**
  * Payments, from board 13: how the ride is paid for, then what has been paid.
  *
- * The methods come from the server (`config.payment_methods`), never from this file. The boards
- * draw saved UZCARD and HUMO cards; TBOR has no acquirer and must not hold a card number, so a card
- * row appears only once a gateway is configured, and there is no "add a card" button to press
- * until then. Cash is always there because cash is what the pilot actually runs on.
+ * The methods come from the server (`config.payment_methods`), never from this file. Cash is
+ * always there because cash is what the pilot actually runs on.
+ *
+ * Saved cards are preferences only. This screen does not process transactions.
  */
 export default function Payments() {
   const { t, lang, config } = useApp();
   const { data, error } = useLoad(taxi.myBookings, 0);
+  const cards = useLoad(taxi.cards, 0);
   const rows = (data ?? []).filter((b) => !["rejected", "expired"].includes(b.status));
   const online = config?.payment_methods ?? [];
 
@@ -46,15 +48,34 @@ export default function Payments() {
             </View>
           </View>
 
-          {online.length > 0 ? (
+          {online.length > 0 && (
             <Card style={{ paddingVertical: 0 }}>
               {online.map((m, i) => (
                 <BoardRow key={m} icon="card-outline" label={t(`method.${m}` as TxKey)} last={i === online.length - 1} />
               ))}
             </Card>
-          ) : (
-            <BoardNote text={t("payNoCards")} />
           )}
+
+          <Card style={{ paddingVertical: 0 }}>
+            {cards.error ? (
+              <View style={{ gap: space.sm, paddingVertical: space.md }}>
+                <ErrorText error={cards.error} />
+                <Button kind="secondary" label={t("retry")} onPress={cards.reload} busy={cards.busy} />
+              </View>
+            ) : !cards.data ? <Loading /> : null}
+            {(cards.data ?? []).map((c) => (
+              <BoardRow
+                key={c.id}
+                icon="card"
+                label={`${c.brand === "other" ? "" : BRANDS[c.brand] + " "}•••• ${c.last4}`}
+                onPress={() => router.push("/cards")}
+                detail={`${String(c.expires_month).padStart(2, "0")}/${String(c.expires_year).slice(-2)}`}
+                value={c.is_default ? <Small>{t("cardDefault")}</Small> : undefined}
+              />
+            ))}
+            <BoardRow icon="add-circle-outline" label={t("addCard")} onPress={() => router.push("/cards?mode=add")} last />
+          </Card>
+          <BoardNote text={t("cardNoCharge")} />
         </Sheet>
 
         <Text style={font.h2} accessibilityRole="header">

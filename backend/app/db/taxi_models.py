@@ -327,6 +327,42 @@ class Payment(TimestampMixin, Base):
     booking: Mapped[Booking] = relationship()
 
 
+class PaymentCard(TimestampMixin, Base):
+    """A card a passenger has told us they mean to pay with.
+
+    **No card number is stored here, and none is ever sent to this server.** The app keeps the
+    digits long enough to check them and to read off the brand and the last four, and sends only
+    those. There is no column for a PAN and no column for a CVV, because there is nowhere in TBOR
+    that either could be used: the pilot takes cash in the car, and when a card really can be
+    charged it will be charged by the payment provider, who holds the card and gives us a token
+    (docs/taxi-pilot-spec.md, sections 1 and 9). Section 15 of the specification says never store
+    raw card information, and the absence of the columns is how that is kept rather than a promise
+    in a comment.
+
+    So this row is a statement of intent -- "this is how I want to pay" -- and the screens say so.
+    """
+
+    __tablename__ = "taxi_payment_cards"
+    __table_args__ = (
+        CheckConstraint("length(last4) = 4", name="ck_card_last4"),
+        CheckConstraint("expires_month between 1 and 12", name="ck_card_month"),
+        CheckConstraint("expires_year between 2000 and 2100", name="ck_card_year"),
+        CheckConstraint(
+            "brand in ('humo','uzcard','visa','mastercard','mir','other')", name="ck_card_brand"
+        ),
+        Index("ix_card_user", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    brand: Mapped[str] = mapped_column(String(10))
+    last4: Mapped[str] = mapped_column(String(4))
+    expires_month: Mapped[int] = mapped_column(Integer)
+    expires_year: Mapped[int] = mapped_column(Integer)
+    holder: Mapped[str | None] = mapped_column(String(60))
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class PaymentEvent(Base):
     """Every message a payment system sent us, verified or not (for disputes and debugging)."""
 

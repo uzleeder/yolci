@@ -136,6 +136,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!(disabled || busy) }}
       disabled={disabled || busy}
       onPress={onPress}

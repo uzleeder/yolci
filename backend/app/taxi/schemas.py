@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from app.db import taxi_models as t
 from app.taxi.geography import PLACES
@@ -348,6 +348,58 @@ class PaymentStartOut(BaseModel):
     amount: int
     method: str
     checkout_url: str
+
+
+CardBrand = Literal["humo", "uzcard", "visa", "mastercard", "mir", "other"]
+
+
+class CardIn(BaseModel):
+    """What the app may send about a card: its brand, its last four digits and when it expires.
+
+    There is deliberately no field for the number or the security code. The app reads the brand
+    and the last four from what someone types and sends only those, so the number never reaches
+    this server and cannot be stored by accident. ``last4`` is checked here as well as there --
+    the app's check is a courtesy to the person typing, this one is the rule.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    brand: CardBrand
+    last4: str = Field(pattern=r"^[0-9]{4}$")
+    expires_month: int = Field(ge=1, le=12)
+    expires_year: int = Field(ge=2000, le=2100)
+    holder: str | None = Field(default=None, max_length=60)
+    make_default: bool = False
+
+    @field_validator("holder")
+    @classmethod
+    def _tidy(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if any(ch.isnumeric() for ch in v):
+            raise ValueError("Enter a name without numbers.")
+        return v or None
+
+
+class CardOut(BaseModel):
+    id: uuid.UUID
+    brand: CardBrand
+    last4: str
+    expires_month: int
+    expires_year: int
+    holder: str | None
+    is_default: bool
+
+    @classmethod
+    def of(cls, card: t.PaymentCard) -> CardOut:
+        return cls(
+            id=card.id,
+            brand=card.brand,  # type: ignore[arg-type]
+            last4=card.last4,
+            expires_month=card.expires_month,
+            expires_year=card.expires_year,
+            holder=card.holder,
+            is_default=card.is_default,
+        )
 
 
 class RatingIn(_Text):

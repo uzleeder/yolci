@@ -148,6 +148,25 @@ export interface RideRequest {
   my_offer: Offer | null;
 }
 
+export type CardBrand = "humo" | "uzcard" | "visa" | "mastercard" | "mir" | "other";
+
+/**
+ * A card someone has said they mean to pay with.
+ *
+ * There is no number here and none is ever sent: the app reads the brand and the last four from
+ * what is typed and keeps the rest on the phone. Nothing in TBOR can charge this card -- the
+ * pilot takes cash in the car -- and the screens say so.
+ */
+export interface PaymentCard {
+  id: string;
+  brand: CardBrand;
+  last4: string;
+  expires_month: number;
+  expires_year: number;
+  holder: string | null;
+  is_default: boolean;
+}
+
 export interface DriverProfile {
   id: string;
   full_name: string;
@@ -314,6 +333,11 @@ export const taxi = {
     api<{ completed_bookings: number; gross: number; platform_fees: number; net: number; paid_bookings: number; unpaid_bookings: number }>(
       `${T}/driver/earnings`,
     ),
+  cards: () => api<PaymentCard[]>(`${T}/cards`),
+  addCard: (body: { brand: CardBrand; last4: string; expires_month: number; expires_year: number; holder: string | null; make_default: boolean }) =>
+    api<PaymentCard>(`${T}/cards`, { method: "POST", body }),
+  defaultCard: (id: string) => api<PaymentCard>(`${T}/cards/${id}/default`, { method: "POST", body: {} }),
+  removeCard: (id: string) => api<void>(`${T}/cards/${id}`, { method: "DELETE" }),
   openRequests: () => api<RideRequest[]>(`${T}/requests/open`),
   makeOffer: (requestId: string, price: number, departsAt: string, note: string | null) =>
     api<Offer>(`${T}/requests/${requestId}/offers`, { method: "POST", body: { price, departs_at: departsAt, note } }),
