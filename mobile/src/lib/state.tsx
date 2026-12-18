@@ -52,7 +52,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("uz");
   const [themePref, setThemePrefState] = useState<ThemePref>("system");
   const system = useColorScheme();
-  const theme: ThemeName = themePref === "system" ? (system === "dark" ? "dark" : "blue") : themePref;
+  const theme: ThemeName = themePref === "system" ? (system === "dark" ? "dark" : "green") : themePref;
   applyTheme(theme); // before the children render, so they read the right palette
   const [me, setMe] = useState<Me["user"] | null | undefined>(undefined);
   const [config, setConfig] = useState<TaxiConfig | null>(null);
@@ -87,7 +87,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (l === "uz" || l === "ru" || l === "en") setLangState(l);
     });
     getItem(THEME_KEY).then((v) => {
-      if (v === "system" || v === "blue" || v === "orange" || v === "dark") setThemePrefState(v);
+      if (v === "system" || v === "green" || v === "blue" || v === "orange" || v === "dark") setThemePrefState(v);
     });
     refreshMe();
     taxi.config().then(setConfig).catch(() => setConfig(null));

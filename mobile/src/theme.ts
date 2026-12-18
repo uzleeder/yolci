@@ -11,10 +11,15 @@
 import { Platform, StyleSheet } from "react-native";
 import { INTER } from "@/lib/typeface";
 
-export type ThemeName = "blue" | "orange" | "dark";
+export type ThemeName = "green" | "blue" | "orange" | "dark";
 
 /** How the blur behind glass is tinted, per theme. */
-export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = { blue: "light", orange: "light", dark: "dark" };
+export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = {
+  green: "light",
+  blue: "light",
+  orange: "light",
+  dark: "dark",
+};
 /** Blur strength. Kept moderate on purpose: blur is the most expensive thing a cheap Android
  *  GPU can be asked to do every frame, and past about 30 it costs more than it shows. */
 export const BLUR = 28;
@@ -87,6 +92,68 @@ const blue = {
   womenSoft: "#FBE4F2",
 };
 
+const green: typeof blue = {
+  // The "Papirotnik" ramp: #12240A, #234512, #3B6E1D, #57A02B, #86C65C, #BCE29F, #E8F6DC.
+  //
+  // The two brightest greens are the ones everybody reaches for and the two that cannot carry
+  // white text -- #57A02B gives about 3:1 -- so they are kept for gradients, chips and icons,
+  // and anything with words on it uses #3B6E1D or darker. Red stays red and amber stays amber:
+  // a warning that has gone green is no longer a warning.
+  primary: "#3B6E1D",
+  navy: "#12240A",
+  electric: "#57A02B",
+  ice: "#E8F6DC",
+  white: "#FFFFFF",
+  surface: "#FFFFFF",
+  background: "#EDF7E2",
+  text: "#12240A",
+  muted: "#4C6B39",
+  success: "#234512",
+  warning: "#794109",
+  error: "#B50E32",
+  line: "rgba(35,69,18,0.14)",
+  glass: "rgba(255,255,255,0.84)",
+  glassBorder: "#FFFFFF",
+  deep: "#12240A",
+  onDeep: "#E8F6DC",
+  overlay: "rgba(18,36,10,0.38)",
+  headerFrom: "#12240A",
+  headerTo: "#3B6E1D",
+  pageFrom: "#EDF7E2",
+  pageTo: "#D7EEC2",
+  cardFrom: "#FFFFFF",
+  cardTo: "rgba(255,255,255,0.51)",
+  btnFrom: "#57A02B",
+  btnTo: "#234512",
+  dangerFrom: "#EF4357",
+  dangerTo: "#B30D30",
+  star: "#F5A623",
+  successSoft: "#D8F0BD",
+  warnSoft: "#FFE9C6",
+  glassFill: "rgba(255,255,255,0.80)",
+  glassDeep: "rgba(255,255,255,0.90)",
+  glassEdge: "#FFFFFF",
+  glassSheen: "rgba(255,255,255,0.95)",
+  topFrom: "#F6FBEE",
+  topTo: "#CDE8AF",
+  topInk: "#12240A",
+  topRule: "rgba(35,69,18,0.12)",
+  topWash: "rgba(255,255,255,0.25)",
+  hubFill: "rgba(255,255,255,0.92)",
+  hubEdge: "#FFFFFF",
+  hubInk: "#234512",
+  liveFrom: "#234512",
+  liveTo: "#57A02B",
+  liveEdge: "rgba(188,226,159,0.48)",
+  liveInk: "#E8F6DC",
+  liveAccent: "#DFF6C4",
+  liveMint: "#86C65C",
+  // Still its own colour, and still not a green: the seat map must be readable at a glance by
+  // someone who is not reading the caption.
+  women: "#C23E8F",
+  womenSoft: "#FBE4F2",
+};
+
 const orange: typeof blue = {
   primary: "#F26B1D",
   navy: "#3A2414",
@@ -144,69 +211,73 @@ const orange: typeof blue = {
 };
 
 const dark: typeof blue = {
-  // The design file's night palette: the same screens with --ink white, a cyan accent and the
-  // glass turned to deep blue. The button keeps its daytime gradient, as it does there.
-  primary: "#86DCFF",
+  // The design file's night palette, carried over to the Papirotnik ramp: the same screens with
+  // --ink white, the accent a leaf green instead of a cyan, and the glass turned to a deep
+  // forest. A phone set to dark would otherwise never show the house colour at all, since this
+  // is what "follow the phone" lands on; the blue palette is still in the list for anyone who
+  // wants it. Warning amber and error rose are untouched -- a warning that has gone green has
+  // stopped being a warning.
+  primary: "#A8E07C",
   navy: "#FFFFFF",
-  electric: "#23CDFF",
-  ice: "#193569",
+  electric: "#86C65C",
+  ice: "#1E3A14",
   white: "#FFFFFF",
-  surface: "#162D5C",
-  background: "#020C29",
+  surface: "#1B3312",
+  background: "#0A1606",
   text: "#FFFFFF",
-  muted: "#C4D7F6",
-  success: "#68FFE0",
+  muted: "#CBE2B4",
+  success: "#A8F07A",
   warning: "#FFC978",
   error: "#FF8DA3",
-  line: "rgba(225,239,255,0.14)",
-  glass: "rgba(32,70,129,0.78)",
-  glassBorder: "rgba(167,196,255,0.26)",
-  deep: "#031342",
-  onDeep: "#E0F2FF",
-  overlay: "rgba(1,8,34,0.62)",
-  headerFrom: "#010822",
-  headerTo: "#15488F",
-  pageFrom: "#0F2453",
-  pageTo: "#020C29",
-  cardFrom: "#204681",
-  cardTo: "#0F2251",
-  btnFrom: "#398AFF",
-  btnTo: "#082DC0",
+  line: "rgba(232,246,220,0.14)",
+  glass: "rgba(40,76,26,0.78)",
+  glassBorder: "rgba(188,226,159,0.26)",
+  deep: "#12240A",
+  onDeep: "#E8F6DC",
+  overlay: "rgba(6,16,3,0.62)",
+  headerFrom: "#081403",
+  headerTo: "#2E5A16",
+  pageFrom: "#132A0B",
+  pageTo: "#0A1606",
+  cardFrom: "#26491A",
+  cardTo: "#14280C",
+  btnFrom: "#6FBB38",
+  btnTo: "#2C5A12",
   dangerFrom: "#EF4357",
   dangerTo: "#B30D30",
   star: "#F5B942",
-  successSoft: "#0E3F3A",
+  successSoft: "#1C3F12",
   warnSoft: "#3A2C12",
-  glassFill: "rgba(24,55,110,0.74)",
-  glassDeep: "rgba(16,38,85,0.86)",
-  glassEdge: "rgba(167,196,255,0.26)",
-  glassSheen: "rgba(181,221,255,0.26)",
+  glassFill: "rgba(30,58,20,0.74)",
+  glassDeep: "rgba(20,40,12,0.86)",
+  glassEdge: "rgba(188,226,159,0.26)",
+  glassSheen: "rgba(206,236,180,0.26)",
   // Night keeps a dark header: a pale one would be a lamp in a dark room, and the design's own
-  // night palette does the same.
-  topFrom: "#071634",
-  topTo: "#0C2B63",
+  // night palette does the same. It is a dark green now rather than a dark blue.
+  topFrom: "#0D1D06",
+  topTo: "#1F4210",
   topInk: "#FFFFFF",
-  topRule: "rgba(225,239,255,0.14)",
+  topRule: "rgba(232,246,220,0.14)",
   topWash: "rgba(255,255,255,0.05)",
   hubFill: "rgba(255,255,255,0.12)",
   hubEdge: "rgba(255,255,255,0.28)",
   hubInk: "#FFFFFF",
-  liveFrom: "#133A6E",
-  liveTo: "#1366E0",
-  liveEdge: "rgba(133,198,255,0.40)",
-  liveInk: "#E0F2FF",
-  liveAccent: "#7DFFFF",
-  liveMint: "#44F9D0",
+  liveFrom: "#1C3F12",
+  liveTo: "#4D9124",
+  liveEdge: "rgba(188,226,159,0.40)",
+  liveInk: "#E8F6DC",
+  liveAccent: "#C8F09A",
+  liveMint: "#86C65C",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#E86FC0",
   womenSoft: "#3A1230",
 };
 
-export const PALETTES: Record<ThemeName, typeof blue> = { blue, orange, dark };
+export const PALETTES: Record<ThemeName, typeof blue> = { green, blue, orange, dark };
 
 /** The active palette (mutated in place by applyTheme, so existing imports see the change). */
-export const color: typeof blue = { ...blue };
+export const color: typeof blue = { ...green };
 
 // `xl` is the big card corner the boards use; `lg` is the one inside it.
 // The design's corners: 14 on the little icon tiles inside a row, 17 on notes, 24 on cards,
@@ -227,7 +298,7 @@ const makeFont = () => ({
 
 export const font = makeFont();
 
-let current: ThemeName = "blue";
+let current: ThemeName = "green";
 let version = 0;
 
 export function currentTheme(): ThemeName {

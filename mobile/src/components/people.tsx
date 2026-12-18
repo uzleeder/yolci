@@ -3,19 +3,23 @@ import { Image, Text, View } from "react-native";
 import { color, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
-/** Other people are represented by initials. Only the account owner has a photo. */
+/** TBOR's own portrait, shown for anyone who has not uploaded one of their own. */
+const DEFAULT_FACE = require("../../assets/avatar.webp");
+
+/**
+ * Somebody's picture: their own if they have uploaded one, otherwise the house portrait.
+ *
+ * `name` is still taken, and still used -- as the image's description, so a screen reader says
+ * whose face this is rather than "image".
+ */
 export function Avatar({ name, photo, size = 56 }: { photo?: string | null; name: string | null | undefined; size?: number }) {
-  if (photo) {
-    return <Image alt="" source={{ uri: photo }} style={{ width: size, height: size, borderRadius: size / 2 }} />;
-  }
-  const letter = (name ?? "?").trim().charAt(0).toUpperCase() || "?";
   return (
-    <LinearGradient
-      colors={[color.electric, color.primary]}
-      style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center" }}
-    >
-      <Text style={{ fontFamily: INTER.bold, color: color.white, fontWeight: "800", fontSize: size * 0.42 }}>{letter}</Text>
-    </LinearGradient>
+    <Image
+      alt={name ?? ""}
+      accessibilityLabel={name ?? undefined}
+      source={photo ? { uri: photo } : DEFAULT_FACE}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color.ice }}
+    />
   );
 }
 

@@ -24,7 +24,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "@/lib/api";
 import { GlassLayers, PageBackground } from "@/components/Glass";
-import { useApp } from "@/lib/state";
+import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
 import { color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
@@ -677,8 +677,9 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
 
 export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const { t, themePref, setThemePref } = useApp();
-  const options: { value: "system" | "blue" | "orange" | "dark"; label: string; swatch: [string, string] }[] = [
-    { value: "system", label: t("themeSystem"), swatch: ["#1769E8", "#0B1220"] },
+  const options: { value: ThemePref; label: string; swatch: [string, string] }[] = [
+    { value: "system", label: t("themeSystem"), swatch: ["#57A02B", "#12240A"] },
+    { value: "green", label: t("themeGreen"), swatch: ["#86C65C", "#3B6E1D"] },
     { value: "blue", label: t("themeBlue"), swatch: ["#318BFF", "#1769E8"] },
     { value: "orange", label: t("themeOrange"), swatch: ["#FF9F43", "#F26B1D"] },
     { value: "dark", label: t("themeDark"), swatch: ["#131C2E", "#0B1220"] },
