@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
 import { Image, Pressable, Text, View } from "react-native";
-import { ErrorText, Loading, Screen, Small, Title, TopBar, goBack } from "@/components/ui";
+import { ErrorText, Loading, Screen, Small, Title, goBack } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { REGION_ART, taxi } from "@/lib/taxi";
@@ -14,9 +14,8 @@ export default function Explore() {
   const { t, lang } = useApp();
   const { data, error } = useLoad(taxi.regions, 0);
   return (
-    <Screen>
+    <Screen title={t("exploreTitle")} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("exploreTitle")} onBack={goBack} />
       <Title>{t("exploreTitle")}</Title>
       <Small>{t("exploreSub")}</Small>
       <ErrorText error={error} />

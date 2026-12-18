@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
-import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Stars, Status, Tabs, TopBar } from "@/components/ui";
+import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Stars, Status, Tabs } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { REGION_ART, regionKey, tashkentDay, tashkentTime, taxi, type Booking, type RideRequest } from "@/lib/taxi";
@@ -27,8 +27,7 @@ export default function Trips() {
   const open = (requests ?? []).filter((r) => r.status === "open");
 
   return (
-    <Screen onRefresh={reload} refreshing={busy}>
-      <TopBar title={t("myTrips")} />
+    <Screen onRefresh={reload} refreshing={busy} title={t("myTrips")}>
       <Tabs
         value={tab}
         onChange={setTab}

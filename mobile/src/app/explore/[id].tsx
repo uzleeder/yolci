@@ -2,7 +2,7 @@ import * as Linking from "expo-linking";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
-import { Card, ErrorText, H2, Loading, Screen, Small, TopBar, goBack } from "@/components/ui";
+import { Card, ErrorText, H2, Loading, Screen, Small, goBack } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { mediaUrl, REGION_ART, taxi } from "@/lib/taxi";
@@ -18,9 +18,8 @@ export default function RegionGuide() {
   const { data, error } = useLoad(load, 0);
   const show = (s: string) => (lang === "uz" ? uzOut(s) : s);
   return (
-    <Screen>
+    <Screen title={t("exploreTitle")} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("exploreTitle")} onBack={goBack} />
       {REGION_ART[id] && (
         <View>
           <Image source={REGION_ART[id]} style={{ width: "100%", height: 180, borderRadius: radius.lg }} resizeMode="cover" accessibilityIgnoresInvertColors />

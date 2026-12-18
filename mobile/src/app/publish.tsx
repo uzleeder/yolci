@@ -1,7 +1,7 @@
 import { router, Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Button, Card, DateChips, ErrorText, Field, PlacePicker, Screen, Small, Stepper, TimeField, validTime, TopBar, goBack } from "@/components/ui";
+import { Button, Card, DateChips, ErrorText, Field, PlacePicker, Screen, Small, Stepper, TimeField, validTime, goBack } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDate, tashkentIso, taxi, type PickupPoint, type Place } from "@/lib/taxi";
@@ -35,9 +35,8 @@ export default function Publish() {
   }, [origin]);
 
   return (
-    <Screen>
+    <Screen title={t("publishTrip")} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("publishTrip")} onBack={goBack} />
       <Card>
         <PlacePicker label={t("from")} value={origin} onChange={setOrigin} places={places} />
         <PlacePicker label={t("to")} value={destination} onChange={setDestination} places={places} />

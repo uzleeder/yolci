@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Avatar, SuccessTick } from "@/components/people";
 import { BoardChoice } from "@/components/boards";
-import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Small, Title, TopBar, goBack } from "@/components/ui";
+import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Small, Title, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
@@ -79,9 +79,8 @@ export default function Seats() {
   const state = (i: number) => (i >= seatsInCar - takenCount ? "taken" : i < count ? "chosen" : "free");
 
   return (
-    <Screen>
+    <Screen title={t("selectSeats")} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("selectSeats")} onBack={goBack} />
       <Title>{t("selectSeats")}</Title>
       <Card style={{ alignItems: "center" }}>
         <View style={{ width: 210, borderRadius: 60, borderWidth: 3, borderColor: color.line, padding: space.lg, gap: space.md, backgroundColor: color.surface }}>

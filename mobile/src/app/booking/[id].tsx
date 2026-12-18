@@ -3,7 +3,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Share, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
-import { Button, Card, ErrorText, Field, H2, Icon, Loading, Money, Screen, Segmented, Small, Stars, Status, Title, TopBar, goBack } from "@/components/ui";
+import { Button, Card, ErrorText, Field, H2, Icon, Loading, Money, Screen, Segmented, Small, Stars, Status, Title, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/state";
@@ -42,9 +42,8 @@ export default function BookingScreen() {
   };
 
   return (
-    <Screen>
+    <Screen title={`${t("bookingRef")} #${b.id.slice(0, 8).toUpperCase()}`} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={`${t("bookingRef")} #${b.id.slice(0, 8).toUpperCase()}`} onBack={goBack} />
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space.sm }}>
           <Title>{tashkentTime(b.trip.departs_at)}</Title>

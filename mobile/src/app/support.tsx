@@ -2,7 +2,7 @@ import * as Linking from "expo-linking";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
 import { Text, View } from "react-native";
-import { Button, Card, Icon, Screen, Small, TopBar } from "@/components/ui";
+import { Button, Card, Icon, Screen, Small } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color, font, radius, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
@@ -11,9 +11,8 @@ import { INTER } from "@/lib/typeface";
 export default function Support() {
   const { t, config } = useApp();
   return (
-    <Screen>
+    <Screen title={t("help")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("help")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} />
       <LinearGradient colors={[color.ice, color.surface]} style={{ borderRadius: radius.lg, padding: space.xl, alignItems: "center", gap: space.md }}>
         <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 6, borderColor: color.ice }}>
           <Icon name="headset" size={60} />

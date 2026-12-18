@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { Pressable, Text, View } from "react-native";
 import { BoardChip, BoardMeter, BoardRow, RouteTimeline } from "@/components/boards";
 import { Avatar } from "@/components/people";
-import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Status, TopBar, goBack } from "@/components/ui";
+import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Status, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
@@ -34,9 +34,8 @@ export default function DriverTrip() {
   const taken = live.reduce((n, b) => n + b.seats, 0);
 
   return (
-    <Screen onRefresh={reload}>
+    <Screen onRefresh={reload} title={`${trip.origin_name} → ${trip.destination_name}`} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={`${trip.origin_name} → ${trip.destination_name}`} onBack={goBack} />
       {/* The trip, as the design lays it out: when and whether it is on time, the road it takes,
           then how full the car is. */}
       <Card>

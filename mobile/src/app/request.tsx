@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
-import { Button, Card, DateChips, ErrorText, Field, PlacePicker, Screen, Small, Stepper, TimeField, Title, validTime, TopBar, goBack } from "@/components/ui";
+import { Button, Card, DateChips, ErrorText, Field, PlacePicker, Screen, Small, Stepper, TimeField, Title, validTime, goBack } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { tashkentDate, tashkentIso, taxi, type Place } from "@/lib/taxi";
@@ -43,9 +43,8 @@ export default function RequestScreen() {
 
   const ok = origin && destination && validTime(from) && validTime(until);
   return (
-    <Screen>
+    <Screen title={t("tabRequest")} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("tabRequest")} onBack={goBack} />
       <Title>{t("tabRequest")}</Title>
       <Card>
         <PlacePicker label={t("from")} value={origin} onChange={setOrigin} places={places} />

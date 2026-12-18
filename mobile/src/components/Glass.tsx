@@ -94,6 +94,38 @@ export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true }:
 }
 
 /**
+ * The sheet every inner screen's content sits in.
+ *
+ * The design does not put content straight on the page. The page is a colour -- a blue gradient
+ * on the driver's side, a pale wash on the passenger's -- and over it sits `.sheet`:
+ *
+ *   background: var(--base); border-top: 1px solid var(--border);
+ *   box-shadow: inset 0 2px 4px #ffffff45, 0 -8px 30px #102f9614;
+ *   border-radius: 36px 36px 0 0; padding: 22px 18px 0;
+ *
+ * It runs from under the header to the bottom of the screen, and its two rounded top corners
+ * are the single most recognisable thing about these screens: they are what makes the header
+ * read as sky and the content as a card drawn up over it.
+ */
+export function Sheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ flex: 1, borderTopLeftRadius: 36, borderTopRightRadius: 36, overflow: "hidden", borderTopWidth: 1, borderTopColor: color.glassEdge, boxShadow: "inset 0 2px 4px rgba(255,255,255,0.27), 0 -8px 30px rgba(16,47,150,0.08)" }, style]}>
+      <LinearGradient
+        // `--base: linear-gradient(149deg,#e6f2fff5,#f7fbfff5 33%,#d2e6fff5 75%,#f7fcff)` -- a
+        // sheet that is almost white, tinted just enough to tell it from the cards on it.
+        colors={[color.ice, color.white, color.ice, color.white]}
+        locations={[0, 0.33, 0.75, 1]}
+        start={{ x: 0.12, y: 0 }}
+        end={{ x: 0.88, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+      {children}
+    </View>
+  );
+}
+
+/**
  * The page behind the glass, as the design builds it: a flat `--bg` with one wash at the top.
  *
  * The design does not tint the whole page. `main` is a flat `#f4f7fc`, and the only gradient is
@@ -106,7 +138,18 @@ export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true }:
 export function PageBackground({ sheet = true }: { sheet?: boolean }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: color.background }]} />
+      {/* The page itself is a colour in the design, not a tint:
+            radial-gradient(ellipse at 93% 22%, #16c6ff, transparent 38%),
+            linear-gradient(145deg, #010925, #092bae 32%, #124bff 50%, #a3ceff)
+          It shows above the sheet and along the edges, which is what gives these screens their
+          sky. A flat background there loses the depth the sheet is cut out of. */}
+      <LinearGradient
+        colors={[color.headerFrom, color.headerTo, color.btnFrom, color.pageTo]}
+        locations={[0, 0.32, 0.5, 1]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       {sheet && (
         <View style={{ position: "absolute", left: 0, right: 0, top: -10, height: 222, borderTopLeftRadius: radius.sheet, borderTopRightRadius: 44, overflow: "hidden", borderTopWidth: 1, borderTopColor: color.white }}>
           <LinearGradient

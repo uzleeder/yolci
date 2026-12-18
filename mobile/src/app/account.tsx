@@ -2,7 +2,7 @@ import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
-import { Button, Card, ErrorText, Field, Icon, Screen, Small, TopBar } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Icon, Screen, Small } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { pickProfilePhoto } from "@/lib/photo";
 import { useApp } from "@/lib/state";
@@ -38,8 +38,7 @@ function Editor({ user }: { user: Me["user"] }) {
   };
 
   return (
-    <Screen>
-      <TopBar title={t("myAccount")} onBack={back} />
+    <Screen title={t("myAccount")} onBack={back}>
       <Card>
         <View style={{ alignItems: "center", gap: space.sm }}>
           <Pressable accessibilityRole="button" disabled={action.busy} onPress={choose}

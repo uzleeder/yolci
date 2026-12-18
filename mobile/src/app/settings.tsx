@@ -1,7 +1,7 @@
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { Button, Card, ErrorText, Screen, Segmented, Small, ThemePicker, TopBar } from "@/components/ui";
+import { Button, Card, ErrorText, Screen, Segmented, Small, ThemePicker } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { Lang } from "@/lib/strings";
@@ -14,9 +14,8 @@ export default function Settings() {
   const [confirming, setConfirming] = useState(false);
   const action = useAction();
   return (
-    <Screen>
+    <Screen title={t("settings")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/profile"))}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("settings")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/profile"))} />
       <Card>
         <Small>{t("language")}</Small>
         <Segmented<Lang>

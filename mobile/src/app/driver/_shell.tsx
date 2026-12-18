@@ -10,8 +10,8 @@
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PageBackground, GlassLayers } from "@/components/Glass";
-import { Footer, TopBar, goBack } from "@/components/ui";
+import { PageBackground, GlassLayers, Sheet } from "@/components/Glass";
+import { Footer, PageHeader, goBack } from "@/components/ui";
 import { color, radius, space } from "@/theme";
 
 export function SignupScreen({
@@ -25,16 +25,16 @@ export function SignupScreen({
 }) {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-      <PageBackground />
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm }}>
-        <TopBar title={title} onBack={goBack} />
-      </View>
-      <ScrollView
-        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, gap: space.lg }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
+      <PageBackground sheet={false} />
+      <PageHeader title={title} onBack={goBack} />
+      <Sheet>
+        <ScrollView
+          contentContainerStyle={{ padding: 18, paddingTop: 22, paddingBottom: space.xxl, gap: space.lg }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      </Sheet>
       {action ? (
         <View style={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>
           <View style={{ borderRadius: radius.lg, overflow: "hidden", padding: space.md, backgroundColor: color.glassFill }}>

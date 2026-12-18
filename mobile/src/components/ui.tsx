@@ -23,7 +23,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError } from "@/lib/api";
-import { GlassLayers, PageBackground } from "@/components/Glass";
+import { GlassLayers, PageBackground, Sheet } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
@@ -35,19 +35,29 @@ export function Screen({
   scroll = true,
   onRefresh,
   refreshing,
+  title,
+  right,
+  onBack,
 }: {
   children: ReactNode;
   scroll?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Pass this and the header is drawn the design's way: on the page, above the sheet, in white. */
+  title?: string;
+  right?: ReactNode;
+  onBack?: () => void;
 }) {
   const body = <View style={styles.screenBody}>{children}</View>;
+  // The design's own structure: a coloured page, and the content inside a sheet whose two top
+  // corners are rounded to 36. Glass also needs something behind it to blur -- on a flat
+  // background every surface reads as a plain translucent box rather than as frosted.
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      {/* Glass needs something behind it to blur: on a flat background every surface would read
-          as a plain translucent box rather than frosted. */}
-      <PageBackground />
+      <PageBackground sheet={false} />
       <View style={styles.glow} pointerEvents="none" />
+      {title !== undefined && <PageHeader title={title} right={right} onBack={onBack} />}
+      <Sheet style={{ marginTop: title === undefined ? space.sm : 0 }}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -63,6 +73,7 @@ export function Screen({
       ) : (
         body
       )}
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -578,6 +589,17 @@ const styles = themedStyles(() => ({
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.line },
   badgeDot: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
+  pageHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 64, paddingHorizontal: 16, paddingBottom: 8 },
+  pageHeaderTitle: {
+    flex: 1, textAlign: "center", fontFamily: INTER.bold, fontSize: 19, fontWeight: "700",
+    color: "#FFFFFF", letterSpacing: -0.6, lineHeight: 22,
+    textShadowColor: "rgba(0,53,146,0.55)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8,
+  },
+  headerCircle: {
+    width: 43, height: 43, borderRadius: 22, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.32)",
+    boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5), 0 5px 12px rgba(1,9,65,0.13)",
+  },
   stepLabel: { fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: color.muted, letterSpacing: 0.6, textTransform: "uppercase" },
   bar: { height: 6, borderRadius: radius.pill, backgroundColor: color.ice, overflow: "hidden" },
   line: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 54, paddingVertical: space.sm },
@@ -814,6 +836,37 @@ export function IconBadge({ name, tint = color.primary, size = 40 }: { name: Ico
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${tint}22`, alignItems: "center", justifyContent: "center" }}>
       <Ionicons name={name} size={size * 0.5} color={tint} />
+    </View>
+  );
+}
+
+/**
+ * The header the design draws on every inner screen: white on the coloured page, above the sheet.
+ *
+ *   header { height:64px; padding:0 16px 8px; color:white; font-size:19px; font-weight:bold;
+ *            letter-spacing:-.6px }
+ *   header b { text-shadow: 0 2px 8px #0035928c }
+ *   .ic / header .circle { 43px round, linear-gradient(135deg,#fff4,#c9dfff10),
+ *            border 1px #ffffff52, box-shadow inset 0 1px 1px #ffffff80, 0 5px 12px #01094120 }
+ *
+ * The text shadow is not decoration: the page behind it runs from near-black at one corner to a
+ * pale blue at the other, and without it the title dissolves where the page goes light.
+ */
+export function PageHeader({ title, right, onBack }: { title: string; right?: ReactNode; onBack?: () => void }) {
+  const { t } = useApp();
+  return (
+    <View style={styles.pageHeader}>
+      <View style={{ width: 43 }}>
+        {onBack && (
+          <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={onBack} hitSlop={8} style={styles.headerCircle}>
+            <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+          </Pressable>
+        )}
+      </View>
+      <Text style={styles.pageHeaderTitle} accessibilityRole="header" numberOfLines={2}>
+        {title}
+      </Text>
+      <View style={{ width: 43, alignItems: "flex-end" }}>{right}</View>
     </View>
   );
 }

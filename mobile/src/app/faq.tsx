@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Card, Screen, TopBar } from "@/components/ui";
+import { Card, Screen } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { color, font, space } from "@/theme";
@@ -22,9 +22,8 @@ export default function Faq() {
   const { t } = useApp();
   const [open, setOpen] = useState<TxKey | null>(null);
   return (
-    <Screen>
+    <Screen title={t("faqs")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/support"))}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={t("faqs")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/support"))} />
       {QUESTIONS.map(([q, a]) => {
         const on = open === q;
         return (

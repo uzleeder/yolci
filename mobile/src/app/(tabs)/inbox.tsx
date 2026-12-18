@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { Button, Card, Empty, ErrorText, IconBadge, Loading, Screen, Small, TopBar, type IconName } from "@/components/ui";
+import { Button, Card, Empty, ErrorText, IconBadge, Loading, Screen, Small, type IconName } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
@@ -24,8 +24,7 @@ export default function Notifications() {
   const { data, error, reload } = useLoad(taxi.notifications, 30_000);
   const action = useAction();
   return (
-    <Screen>
-      <TopBar title={t("notifications")} />
+    <Screen title={t("notifications")}>
       <ErrorText error={error ?? action.error} />
       {!data ? (
         !error && <Loading />

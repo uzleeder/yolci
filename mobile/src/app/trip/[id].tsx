@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { Text, View } from "react-native";
 import { Avatar } from "@/components/people";
 import { RouteMap } from "@/components/RouteMap";
-import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Small, Stars, TopBar } from "@/components/ui";
+import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Small, Stars } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
@@ -27,9 +27,8 @@ export default function TripDetails() {
     </View>
   );
   return (
-    <Screen>
+    <Screen title={`${trip.origin_name} → ${trip.destination_name}`} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar title={`${trip.origin_name} → ${trip.destination_name}`} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} />
       <LinearGradient colors={[color.ice, color.surface]} style={{ borderRadius: radius.lg, alignItems: "center", paddingVertical: space.xl }}>
         <Icon name={cat === "minivan" ? "bus" : "car-sport"} size={110} />
       </LinearGradient>
