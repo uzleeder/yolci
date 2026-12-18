@@ -86,7 +86,7 @@ export function BottomBar({
           />
           {!route && (
             <Text numberOfLines={1} style={[styles.label, { color: focused ? "#FFFFFF" : color.muted }]}>
-              {t(key)}
+              {name === "driver" && driving ? t("tabMain") : t(key)}
             </Text>
           )}
           {badge && (
@@ -99,13 +99,19 @@ export function BottomBar({
     );
   };
 
-  // Equal side widths keep the route button centred whether or not the driver tab is showing.
+  // A driver's own screen leads, because it is their home; a passenger's home leads for everyone
+  // else. The action sits in the middle either way, with equal numbers of tabs on each side.
+  const order: readonly TabName[] = driving
+    ? ["driver", "trips", "route", "inbox", "profile"]
+    : ["index", "trips", "route", "driver", "inbox", "profile"];
+  const shown = order.map((name) => tabs.find((tab) => tab[0] === name)!);
+  const middle = shown.findIndex((tab) => tab[0] === "route");
   return (
     <View accessibilityRole="tablist" accessibilityLabel={t("navBar")} style={styles.bar}>
       <GlassLayers tone="bar" corner={30} />
-      <View style={styles.side}>{tabs.slice(0, 2).map(renderTab)}</View>
-      {renderTab(tabs[2])}
-      <View style={styles.side}>{tabs.slice(3).map(renderTab)}</View>
+      <View style={styles.side}>{shown.slice(0, middle).map(renderTab)}</View>
+      {renderTab(shown[middle])}
+      <View style={styles.side}>{shown.slice(middle + 1).map(renderTab)}</View>
     </View>
   );
 }
@@ -126,7 +132,7 @@ const styles = StyleSheet.create({
   /** A tab's box, sized as in the design: 54 tall, the icon over its name. */
   slot: { flex: 1, minWidth: 0, height: 54, borderRadius: 18, alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden" },
   onTab: { boxShadow: "0 4px 10px rgba(12,67,201,0.26)" },
-  label: { fontFamily: INTER.bold, fontSize: 11.5, fontWeight: "700", letterSpacing: -0.15, maxWidth: "100%" },
+  label: { fontFamily: INTER.bold, fontSize: 11, fontWeight: "700", letterSpacing: -0.3, maxWidth: "100%" },
   route: {
     width: 50, height: 50, borderRadius: 25,
     alignItems: "center", justifyContent: "center",
