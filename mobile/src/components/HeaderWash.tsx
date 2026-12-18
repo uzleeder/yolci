@@ -55,14 +55,14 @@ export function HeaderWash() {
   return (
     <Animated.View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={[color.headerFrom, color.headerTo]}
+        colors={[color.topFrom, color.topTo]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX }] }]}>
         <LinearGradient
-          colors={["transparent", "rgba(255,255,255,0.16)", "transparent"]}
+          colors={["transparent", color.topWash, "transparent"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={{ position: "absolute", top: 0, bottom: 0, left: -width * 0.3, width: width * 1.6 }}

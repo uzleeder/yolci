@@ -6,7 +6,7 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageBackground } from "@/components/Glass";
 import { BoardButton, BoardRow } from "@/components/boards";
-import { Card, Chips, DateChips, DistrictMark, H2, Icon, IconButton, Money, PlacePicker, Small, Status, Stepper, TimeField, Wordmark, validTime } from "@/components/ui";
+import { Card, Chips, DateChips, DistrictMark, H2, Hub, Icon, IconButton, Money, PlacePicker, Small, Status, Stepper, TimeField, Wordmark, validTime } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
@@ -64,28 +64,31 @@ export default function Home() {
               <Image source={art} accessible={false} alt="" resizeMode="cover" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
               {/* The picture fades up into the navy along its own top edge, so there is no hard
                   seam across the screen whichever region's artwork is showing. */}
-              <LinearGradient colors={[color.headerFrom, "transparent"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74 }} />
+              <LinearGradient colors={[color.topTo, "transparent"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74 }} />
             </View>
           )}
-          <View style={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, gap: space.lg }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-              <Wordmark size={26} tint="#FFFFFF" />
-              <DistrictMark width={78} />
+          {/* The tool row is its own band, as option A draws it: a white wash over the pale header
+              with a hairline under it, and controls made of glass. What sits below is the region's
+              own picture, and the greeting stays white over it -- the hairline is what makes two
+              inks in one header read as chrome above, content below. */}
+          <View style={{ paddingTop: insets.top }}>
+            <View
+              style={{
+                flexDirection: "row", alignItems: "center", gap: 7, height: 72, paddingHorizontal: 18, paddingBottom: 10,
+                backgroundColor: color.topWash, borderBottomWidth: 1, borderBottomColor: color.topRule,
+              }}
+            >
+              <Wordmark size={26} tint={color.topInk} />
+              <DistrictMark width={74} />
               <View style={{ flex: 1 }} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("language")}
-                onPress={() => router.push("/settings")}
-                style={{ flexDirection: "row", alignItems: "center", gap: 6, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 36, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" }}
-              >
-                <Ionicons name="globe-outline" size={15} color="#FFFFFF" />
-                <Text style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontWeight: "800", fontSize: 13 }}>{lang.toUpperCase()}</Text>
-              </Pressable>
-              <IconButton name="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
+              <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onPress={() => router.push("/settings")} />
+              <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} dot={unread > 0} onPress={() => router.push("/(tabs)/inbox")} />
             </View>
-            <Text numberOfLines={1} style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -0.6 }} accessibilityRole="header">
-              {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
-            </Text>
+            <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg }}>
+              <Text numberOfLines={1} style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 32, fontWeight: "800", letterSpacing: -1.45 }} accessibilityRole="header">
+                {me?.display_name ? t("hello", { name: me.display_name.split(" ")[0] }) : t("whereTo")}
+              </Text>
+            </View>
           </View>
         </View>
 

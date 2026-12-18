@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
-import { BrandMark, DistrictMark, goBack, type IconName } from "@/components/ui";
+import { BrandMark, DistrictMark, Hub, goBack, type IconName } from "@/components/ui";
 import { color, radius, shadow, space } from "@/theme";
 import { HeaderWash } from "@/components/HeaderWash";
 import { INTER } from "@/lib/typeface";
@@ -19,32 +19,106 @@ import { INTER } from "@/lib/typeface";
  * is mostly deleting its old chrome.
  */
 
-/** The header on every screen but Home: gradient, round back button, centred title, logo. */
+/**
+ * The header every screen but Home wears, built from option A of the headers board: a pale sky
+ * instead of a navy band, dark ink, and controls made of white glass. The hairline under the tool
+ * row is what separates it from the page, so the header does not need a colour to be a header.
+ *
+ * At night it stays dark -- the palette decides -- because a pale header would be a lamp in a
+ * dark room, and the design's own night palette does the same.
+ */
 export function BoardHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: insets.top, overflow: "hidden" }}>
       <HeaderWash />
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, paddingBottom: space.md, paddingTop: space.sm, gap: space.md }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack ?? goBack}
-          style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" }}
-        >
-          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
-        </Pressable>
-        <DistrictMark width={66} />
-        <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: INTER.bold, flex: 1, textAlign: "center", color: "#FFFFFF", fontSize: 19, fontWeight: "800" }}>
+      <View
+        style={{
+          flexDirection: "row", alignItems: "center", height: 72, paddingHorizontal: 18, paddingBottom: 10, gap: 9,
+          backgroundColor: color.topWash, borderBottomWidth: 1, borderBottomColor: color.topRule,
+        }}
+      >
+        <Hub icon="arrow-back" onPress={onBack ?? goBack} accessibilityLabel="Back" />
+        <DistrictMark width={62} />
+        <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: INTER.bold, flex: 1, textAlign: "center", color: color.topInk, fontSize: 19, fontWeight: "800", letterSpacing: -0.6 }}>
           {title}
         </Text>
-        {right ?? (
-          <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" }}>
-            <BrandMark size={18} />
-          </View>
-        )}
+        <View style={{ minWidth: 44, alignItems: "flex-end" }}>{right}</View>
       </View>
     </View>
+  );
+}
+
+/**
+ * The live-trip card option C puts in the header: what is happening right now, said once, where
+ * the eye lands first.
+ *
+ * It stays deep blue whatever the header behind it is. A trip in progress is the one thing on the
+ * screen that should not be quiet, and on the pale header of option A the contrast is the point.
+ * The dot beside the status glows, which is the only thing on these screens that says "now".
+ */
+export function TripStatus({
+  tag,
+  title,
+  detail,
+  icon = "navigate",
+  onPress,
+}: {
+  tag: string;
+  title: string;
+  detail?: string;
+  icon?: IconName;
+  onPress?: () => void;
+}) {
+  const body = (
+    <LinearGradient
+      colors={[color.liveFrom, color.liveTo]}
+      start={{ x: 0.1, y: 0 }}
+      end={{ x: 0.9, y: 1 }}
+      style={{
+        flexDirection: "row", alignItems: "center", gap: 11, minHeight: 100, padding: 15,
+        marginHorizontal: 16, marginVertical: 6, borderRadius: 26,
+        borderWidth: 1, borderColor: color.liveEdge,
+        boxShadow: "inset 0 2px 3px rgba(255,255,255,0.31), 0 4px 13px rgba(3,16,59,0.18)",
+      }}
+    >
+      <View
+        style={{
+          width: 45, height: 45, borderRadius: 23, alignItems: "center", justifyContent: "center",
+          borderWidth: 1, borderColor: "rgba(42,218,249,0.61)", backgroundColor: "rgba(6,39,94,0.54)",
+        }}
+      >
+        <Ionicons name={icon} size={20} color={color.liveAccent} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color.liveMint, boxShadow: `0 0 9px ${color.liveMint}` }} />
+          <Text numberOfLines={1} style={{ fontFamily: INTER.bold, fontSize: 10.5, fontWeight: "700", letterSpacing: 1.1, color: "#9CFEF3", textTransform: "uppercase" }}>
+            {tag}
+          </Text>
+        </View>
+        <Text numberOfLines={1} style={{ fontFamily: INTER.bold, fontSize: 19, fontWeight: "700", letterSpacing: -0.7, color: "#FFFFFF", marginTop: 4, marginBottom: 2 }}>
+          {title}
+        </Text>
+        {detail ? (
+          <Text numberOfLines={1} style={{ fontFamily: INTER.regular, fontSize: 13, letterSpacing: -0.2, color: color.liveInk }}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {onPress ? (
+        <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#D8F8FF" }}>
+          <Ionicons name="chevron-forward" size={19} color="#063080" />
+        </View>
+      ) : null}
+    </LinearGradient>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${tag}: ${title}`} onPress={onPress}>
+      {body}
+    </Pressable>
+  ) : (
+    body
   );
 }
 

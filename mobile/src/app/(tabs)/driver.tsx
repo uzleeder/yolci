@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
-import { BoardChip, BoardRow, RouteTimeline } from "@/components/boards";
+import { BoardChip, BoardRow, RouteTimeline, TripStatus } from "@/components/boards";
 import { Avatar } from "@/components/people";
 import { Button, Card, Chips, Empty, ErrorText, Field, H2, Icon, Loading, Money, Screen, Small, Status, Stepper, Tabs, TimeField, Title, validTime } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
@@ -263,9 +263,22 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
   const todayTrips = active.filter((x) => tashkentDate(0, new Date(x.departs_at)) === today);
   // The one the driver is about to drive: the soonest that has not been driven yet.
   const next = [...active].sort((a, b) => a.departs_at.localeCompare(b.departs_at))[0] ?? null;
+  // The one under way right now, which is not the same as the next one.
+  const running = active.find((x) => x.status === "boarding" || x.status === "in_progress") ?? null;
 
   return (
     <View style={{ gap: space.lg }}>
+      {/* A trip that is actually running comes before everything, as the design puts it at the
+          top of the header: it is the only thing happening now. */}
+      {running && (
+        <TripStatus
+          tag={t(`status.${running.status}` as TxKey)}
+          title={running.destination_name}
+          detail={`${tashkentTime(running.departs_at)} · ${t("seatsOf", { free: running.seats_free, total: running.seats_total })}`}
+          icon={running.status === "in_progress" ? "navigate" : "people"}
+          onPress={() => router.push(`/driver-trip/${running.id}`)}
+        />
+      )}
       <DriverHero profile={profile} name={profile.full_name || me?.display_name || ""} />
 
       {next ? (

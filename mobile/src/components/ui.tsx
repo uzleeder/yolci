@@ -176,6 +176,59 @@ export function Button({
   );
 }
 
+/**
+ * A header control: the small pane of glass the design calls a hub. Round when it holds only an
+ * icon, a pill when it carries a word, and 44 either way, which is the smallest thing a thumb can
+ * be asked to hit.
+ *
+ * `dot` is the unread mark. It is a mark, not a count: the count belongs on the screen the hub
+ * opens, where there is room to say what it counts.
+ */
+export function Hub({
+  icon,
+  label,
+  onPress,
+  accessibilityLabel,
+  dot,
+}: {
+  icon: IconName;
+  label?: string;
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  dot?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          height: 44, minWidth: 44, borderRadius: 32, flexDirection: "row", alignItems: "center",
+          justifyContent: "center", gap: 6, paddingHorizontal: label ? 13 : 0,
+          backgroundColor: color.hubFill, borderWidth: 1, borderColor: color.hubEdge,
+          boxShadow: "0 3px 12px rgba(61,87,144,0.10), inset 0 -2px 2px rgba(161,206,255,0.26)",
+        },
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <Ionicons name={icon} size={19} color={color.hubInk} />
+      {label ? (
+        <Text style={{ fontFamily: INTER.bold, fontSize: 14, fontWeight: "700", letterSpacing: -0.3, color: color.hubInk }}>{label}</Text>
+      ) : null}
+      {dot ? (
+        <View
+          style={{
+            position: "absolute", right: 9, top: 8, width: 8, height: 8, borderRadius: 4,
+            backgroundColor: color.warning, borderWidth: 2, borderColor: color.hubFill,
+          }}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
+
 export function Field({ label, ...props }: { label: string } & TextInputProps) {
   return (
     <View style={{ gap: space.xs }}>

@@ -63,6 +63,24 @@ const blue = {
   glassDeep: "rgba(255,255,255,0.90)",
   glassEdge: "#FFFFFF",
   glassSheen: "rgba(255,255,255,0.95)",
+  // The header, as option A of the headers board draws it: a pale sky rather than a navy band,
+  // with dark ink and controls made of white glass. `topRule` is the hairline under the tool row.
+  topFrom: "#F8FBFF",
+  topTo: "#C5E0FF",
+  topInk: "#081B43",
+  topRule: "rgba(25,83,174,0.10)",
+  topWash: "rgba(255,255,255,0.25)",
+  hubFill: "rgba(255,255,255,0.92)",
+  hubEdge: "#FFFFFF",
+  hubInk: "#142D66",
+  // The live-trip card option C puts in the header: deep blue whatever the header behind it is,
+  // because a trip in progress is the one thing on the screen that should not be quiet.
+  liveFrom: "#1A4779",
+  liveTo: "#167CFF",
+  liveEdge: "rgba(133,198,255,0.45)",
+  liveInk: "#E0F2FF",
+  liveAccent: "#7DFFFF",
+  liveMint: "#44F9D0",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#C23E8F",
@@ -105,6 +123,20 @@ const orange: typeof blue = {
   glassDeep: "rgba(255,252,248,0.74)",
   glassEdge: "rgba(255,255,255,0.8)",
   glassSheen: "rgba(255,255,255,0.75)",
+  topFrom: "#FFFBF6",
+  topTo: "#FFE0C2",
+  topInk: "#3A1B05",
+  topRule: "rgba(174,99,25,0.12)",
+  topWash: "rgba(255,255,255,0.28)",
+  hubFill: "rgba(255,255,255,0.92)",
+  hubEdge: "#FFFFFF",
+  hubInk: "#6A3407",
+  liveFrom: "#7A3B10",
+  liveTo: "#F2891F",
+  liveEdge: "rgba(255,206,154,0.45)",
+  liveInk: "#FFF0E0",
+  liveAccent: "#FFD9A3",
+  liveMint: "#44F9D0",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#B33C85",
@@ -149,6 +181,22 @@ const dark: typeof blue = {
   glassDeep: "rgba(16,38,85,0.86)",
   glassEdge: "rgba(167,196,255,0.26)",
   glassSheen: "rgba(181,221,255,0.26)",
+  // Night keeps a dark header: a pale one would be a lamp in a dark room, and the design's own
+  // night palette does the same.
+  topFrom: "#071634",
+  topTo: "#0C2B63",
+  topInk: "#FFFFFF",
+  topRule: "rgba(225,239,255,0.14)",
+  topWash: "rgba(255,255,255,0.05)",
+  hubFill: "rgba(255,255,255,0.12)",
+  hubEdge: "rgba(255,255,255,0.28)",
+  hubInk: "#FFFFFF",
+  liveFrom: "#133A6E",
+  liveTo: "#1366E0",
+  liveEdge: "rgba(133,198,255,0.40)",
+  liveInk: "#E0F2FF",
+  liveAccent: "#7DFFFF",
+  liveMint: "#44F9D0",
   // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
   // the rider reading a caption to tell them apart.
   women: "#E86FC0",

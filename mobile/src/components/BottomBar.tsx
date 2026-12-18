@@ -52,7 +52,7 @@ export function BottomBar({
 
   const renderTab = ([name, key, filled, outline]: (typeof tabs)[number]) => {
     if (name === "driver" && !driverStatus) return null;
-    if (name === "index" && driving) return null;
+
     const route = name === "route";
     const focused = !route && name === current;
     const badge = name === "inbox" && unread > 0;
@@ -102,7 +102,9 @@ export function BottomBar({
   // A driver's own screen leads, because it is their home; a passenger's home leads for everyone
   // else. The action sits in the middle either way, with equal numbers of tabs on each side.
   const order: readonly TabName[] = driving
-    ? ["driver", "trips", "route", "inbox", "profile"]
+    ? selected === "index"
+      ? ["driver", "index", "route", "inbox", "profile"]
+      : ["driver", "trips", "route", "inbox", "profile"]
     : ["index", "trips", "route", "driver", "inbox", "profile"];
   const shown = order.map((name) => tabs.find((tab) => tab[0] === name)!);
   const middle = shown.findIndex((tab) => tab[0] === "route");
