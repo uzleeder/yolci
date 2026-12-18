@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LanguagePicker, ThemePicker } from "@/components/ui";
-import { BottomBarPreview } from "@/components/BottomBar";
 import { useApp } from "@/lib/state";
 import { color } from "@/theme";
 
@@ -75,9 +74,6 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
             <Text style={styles.toggleText}>{t("secondPhoneOn")}</Text>
           </Pressable>
           <Text style={styles.note}>{t("secondPhoneNote")}</Text>
-        </Category>
-        <Category title={t("navBar")} icon="tablet-landscape-outline">
-          <BottomBarPreview />
         </Category>
         <Category title={t("demo")} icon="server-outline">
           <Fact icon="key-outline" text={codes} />

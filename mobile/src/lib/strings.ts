@@ -270,10 +270,6 @@ export const TX = {
   // --- app only -------------------------------------------------------------------------------------
   appName: t("TBOR", "TBOR", "TBOR"),
   theme: t("Theme", "Mavzu", "Тема"),
-  barDock: t("Focus dock", "Faol panel", "Акцент"),
-  barRise: t("Raised", "Koʻtarilgan", "Подъём"),
-  barTiles: t("Tiles", "Kataklar", "Плитки"),
-  barLine: t("Underline", "Pastki chiziq", "Линия"),
   navBar: t("Bottom bar", "Pastki panel", "Нижняя панель"),
   // The browser preview panel beside the phone frame (never shown on a phone).
   demo: t("This server", "Bu server", "Этот сервер"),
@@ -435,7 +431,6 @@ export const TX = {
   payCashNote: t("No card needed", "Karta kerak emas", "Карта не нужна"),
   payHistory: t("Payment history", "Toʻlovlar tarixi", "История платежей"),
   payAtCheckout: t("Paid on the provider's page", "Provayder sahifasida toʻlanadi", "Оплата на странице провайдера"),
-  barGlass: t("Glass", "Shisha", "Стекло"),
   navRoute: t("Route", "Yoʻnalish", "Маршрут"),
   pickRoute: t("Where are you going?", "Qayerga ketyapsiz?", "Куда вы едете?"),
   sandboxTitle: t("Test payment", "Sinov tölovi", "Тестовый платёж"),
