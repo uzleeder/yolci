@@ -23,7 +23,7 @@ export default function Profile() {
             <Icon name="camera" size={18} />
           </View>
         </Pressable>
-        <Text style={font.title}>{me?.display_name ?? "TGO"}</Text>
+        <Text style={font.title}>{me?.display_name ?? "TBOR"}</Text>
         <Small>{me?.phone ?? ""}</Small>
       </View>
       <Card style={{ gap: 0 }}>
@@ -42,7 +42,7 @@ export default function Profile() {
         <MenuRow icon="information-circle-outline" label={t("about")} onPress={() => router.push("/support")} />
         <MenuRow icon="log-out-outline" label={t("signOut")} danger onPress={leave} />
       </Card>
-      <Text style={{ textAlign: "center", color: color.muted, fontSize: 12 }}>TGO · UzLeeder</Text>
+      <Text style={{ textAlign: "center", color: color.muted, fontSize: 12 }}>TBOR · UzLeeder</Text>
     </Screen>
   );
 }

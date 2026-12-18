@@ -1,4 +1,4 @@
-"""TGO settings, read from environment variables (prefix ``TGO_``)."""
+"""TBOR settings, read from environment variables (prefix ``TBOR_``)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="TGO_",
+        env_prefix="TBOR_",
         env_file=".env",
         extra="ignore",
         env_ignore_empty=True,
@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: Literal["text", "json"] = "text"
 
-    # JSON list, e.g. TGO_CORS_ORIGINS='["https://admin.tgo.uz"]'. The phone app sends no Origin.
+    # JSON list, e.g. TBOR_CORS_ORIGINS='["https://admin.tbor.uz"]'. The phone app sends no Origin.
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3100", "http://localhost:8001"]
     )
@@ -34,8 +34,8 @@ class Settings(BaseSettings):
 
     # --- database -------------------------------------------------------------------------
     database_url: str = Field(
-        default="postgresql+psycopg://tgo:tgo@127.0.0.1:5432/tgo",
-        validation_alias=AliasChoices("TGO_DATABASE_URL", "DATABASE_URL"),
+        default="postgresql+psycopg://tbor:tbor@127.0.0.1:5432/tbor",
+        validation_alias=AliasChoices("TBOR_DATABASE_URL", "DATABASE_URL"),
     )
     database_echo: bool = False
 
@@ -49,8 +49,8 @@ class Settings(BaseSettings):
 
     # --- sessions ---------------------------------------------------------------------------
     # The app sends its token as "Authorization: Bearer"; the admin website uses these cookies.
-    session_cookie_name: str = "tgo_session"
-    csrf_cookie_name: str = "tgo_csrf"
+    session_cookie_name: str = "tbor_session"
+    csrf_cookie_name: str = "tbor_csrf"
     session_ttl_hours: int = Field(default=24 * 30, ge=1, le=24 * 90)
     cookie_secure: bool = False
 
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
         default_factory=lambda: ["Surxondaryo viloyati", "Surkhandarya Region"]
     )
     # True: both ends must be in taxi_home_regions, and the place pickers offer nothing else. That
-    # is the pilot — TGO serves Surxondaryo and has no drivers anywhere else, so offering the rest
+    # is the pilot — TBOR serves Surxondaryo and has no drivers anywhere else, so offering the rest
     # of the country would be offering trips nobody can take. Set it False to open the long routes
     # once a region beyond the home one is actually served.
     taxi_home_routes_only: bool = False
@@ -150,26 +150,26 @@ class Settings(BaseSettings):
         if self.environment != "production":
             return self
         problems = []
-        if "tgo:tgo@" in self.database_url or "change-me" in self.database_url:
-            problems.append("TGO_DATABASE_URL uses a development password")
+        if "tbor:tbor@" in self.database_url or "change-me" in self.database_url:
+            problems.append("TBOR_DATABASE_URL uses a development password")
         if any(not o.startswith("https://") for o in self.cors_origins):
-            problems.append("TGO_CORS_ORIGINS must list only https:// origins")
+            problems.append("TBOR_CORS_ORIGINS must list only https:// origins")
         if self.database_echo:
-            problems.append("TGO_DATABASE_ECHO must be off (it logs query parameters)")
+            problems.append("TBOR_DATABASE_ECHO must be off (it logs query parameters)")
         if self.otp_dev_code:
-            problems.append("TGO_OTP_DEV_CODE is for development only")
+            problems.append("TBOR_OTP_DEV_CODE is for development only")
         if self.sms_provider == "console":
-            problems.append("TGO_SMS_PROVIDER=console is for development only")
+            problems.append("TBOR_SMS_PROVIDER=console is for development only")
         if self.sms_provider == "eskiz" and not (self.eskiz_email and self.eskiz_password):
-            problems.append("TGO_ESKIZ_EMAIL and TGO_ESKIZ_PASSWORD are required for SMS")
+            problems.append("TBOR_ESKIZ_EMAIL and TBOR_ESKIZ_PASSWORD are required for SMS")
         if self.sms_provider == "telegram_gateway" and not self.telegram_gateway_token:
-            problems.append("TGO_TELEGRAM_GATEWAY_TOKEN is required for telegram_gateway")
+            problems.append("TBOR_TELEGRAM_GATEWAY_TOKEN is required for telegram_gateway")
         if "test" in self.taxi_payment_methods:
-            problems.append("TGO_TAXI_PAYMENT_METHODS must not include the test sandbox")
+            problems.append("TBOR_TAXI_PAYMENT_METHODS must not include the test sandbox")
         if self.telegram_bot_token and (
             not self.telegram_webhook_secret or len(self.telegram_webhook_secret.get_secret_value()) < 32
         ):
-            problems.append("TGO_TELEGRAM_WEBHOOK_SECRET (32+ characters) is required with a bot token")
+            problems.append("TBOR_TELEGRAM_WEBHOOK_SECRET (32+ characters) is required with a bot token")
         if problems:
             raise ValueError("Unsafe production configuration: " + "; ".join(problems))
         return self

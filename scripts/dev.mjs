@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runs TGO locally from one command: the API (port 8000), the admin website (port 3100) and the
+ * Runs TBOR locally from one command: the API (port 8000), the admin website (port 3100) and the
  * phone app in the browser (Expo web, port 8001). Output is prefixed [api] / [web] / [app];
  * Ctrl+C stops all three, and if one exits the others are stopped too.
  *
@@ -8,9 +8,9 @@
  *   node scripts/dev.mjs --no-app  # API + admin website only
  *
  * Development defaults (used only for variables you have not set yourself): a local SQLite
- * database in backend/.local and TGO_SMS_PROVIDER=console, so sign-in codes are written to the
- * [api] log instead of being sent. Admin phone numbers: set TGO_TAXI_ADMIN_PHONES, e.g.
- * TGO_TAXI_ADMIN_PHONES='["+998901234567"]'.
+ * database in backend/.local and TBOR_SMS_PROVIDER=console, so sign-in codes are written to the
+ * [api] log instead of being sent. Admin phone numbers: set TBOR_TAXI_ADMIN_PHONES, e.g.
+ * TBOR_TAXI_ADMIN_PHONES='["+998901234567"]'.
  *
  * Requires backend/.venv (README, "Run locally"), `npm install` in web/ and in mobile/.
  */
@@ -40,11 +40,11 @@ for (const [path, dir] of [[next, "web"], ...(withApp ? [[expo, "mobile"]] : [])
 const localDir = join(root, "backend", ".local");
 mkdirSync(localDir, { recursive: true });
 const devDefaults = {
-  TGO_DATABASE_URL: `sqlite:///${join(localDir, "tgo-dev.db").replaceAll("\\", "/")}`,
-  TGO_ENVIRONMENT: "development",
-  TGO_SMS_PROVIDER: "console",
-  TGO_RATE_LIMIT_PER_MINUTE: "1000",
-  TGO_AUTH_RATE_LIMIT_PER_MINUTE: "100",
+  TBOR_DATABASE_URL: `sqlite:///${join(localDir, "tbor-dev.db").replaceAll("\\", "/")}`,
+  TBOR_ENVIRONMENT: "development",
+  TBOR_SMS_PROVIDER: "console",
+  TBOR_RATE_LIMIT_PER_MINUTE: "1000",
+  TBOR_AUTH_RATE_LIMIT_PER_MINUTE: "100",
 };
 const env = { ...devDefaults, ...process.env };
 
@@ -92,4 +92,4 @@ function shutdown(code) {
 }
 for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => shutdown(0));
 
-console.log(`TGO (development): API http://localhost:8000 · admin http://localhost:3100${withApp ? " · app http://localhost:8001" : ""}`);
+console.log(`TBOR (development): API http://localhost:8000 · admin http://localhost:3100${withApp ? " · app http://localhost:8001" : ""}`);

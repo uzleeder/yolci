@@ -26,7 +26,7 @@ export function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-3 sm:px-6">
         <Link href="/admin" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-navy">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue text-white">T</span>
-          TGO <span className="text-sm font-semibold text-muted">admin</span>
+          TBOR <span className="text-sm font-semibold text-muted">admin</span>
         </Link>
         <div className="flex items-center gap-2">
           <LanguageSelect compact />

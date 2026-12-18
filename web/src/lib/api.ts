@@ -26,7 +26,7 @@ function csrfToken(): string | undefined {
   if (typeof document === "undefined") return undefined;
   return document.cookie
     .split("; ")
-    .find((c) => c.startsWith("tgo_csrf="))
+    .find((c) => c.startsWith("tbor_csrf="))
     ?.split("=")[1];
 }
 

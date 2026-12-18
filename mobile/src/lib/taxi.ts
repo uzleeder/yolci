@@ -1,5 +1,5 @@
 /**
- * TGO API calls. Types match backend/app/taxi/schemas.py, backend/app/api/*.py and the admin
+ * TBOR API calls. Types match backend/app/taxi/schemas.py, backend/app/api/*.py and the admin
  * website's web/src/lib/taxi.ts.
  */
 import { api, API_URL } from "./api";
@@ -10,7 +10,7 @@ export interface TaxiConfig {
   telegram_login: boolean;
   payment_methods: string[];
   home_regions: string[];
-  /** Where place pickers start (a setting: TGO_TAXI_DEFAULT_ORIGIN_ID). */
+  /** Where place pickers start (a setting: TBOR_TAXI_DEFAULT_ORIGIN_ID). */
   default_origin_id: string | null;
   max_days_ahead: number;
   driver_reply_minutes: number;
@@ -389,5 +389,5 @@ export function regionKey(region: string | undefined): string | null {
   return pairs.find(([name]) => r.startsWith(name))?.[1] ?? null;
 }
 
-/** Guide pictures are served by the TGO API (/media/guide/...). */
+/** Guide pictures are served by the TBOR API (/media/guide/...). */
 export const mediaUrl = (path: string) => `${API_URL}${path}`;

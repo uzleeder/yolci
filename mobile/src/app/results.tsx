@@ -18,7 +18,7 @@ type Sort = "time" | "price" | "seats";
  * The departures for a route and day, from board 2: the route in the header, the day and party
  * size under it, and one card per published journey.
  *
- * The boards also put a "Fixed time" or "When full" badge on each card. TGO has no such field —
+ * The boards also put a "Fixed time" or "When full" badge on each card. TBOR has no such field —
  * a journey has a departure time and nothing that says whether the driver waits — so there is no
  * badge here rather than one that guesses. Adding it means a column on the journey and a choice
  * on the publish screen.

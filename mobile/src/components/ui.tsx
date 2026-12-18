@@ -1,5 +1,5 @@
 /**
- * TGO interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
+ * TBOR interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
  * Text always comes from the translation table (lib/strings.ts) via useApp().t.
  */
 import { type ReactNode, useId, useMemo, useState } from "react";
@@ -658,19 +658,19 @@ export function DistrictMark({ width = 124 }: { width?: number }) {
   );
 }
 
-/** Font of the "GO" in the wordmark (loaded in app/_layout.tsx; the system font is shown until then). */
+/** Font of the "BOR" in the wordmark (loaded in app/_layout.tsx; the system font is shown until then). */
 export const WORDMARK_FONT = "Exo2_800ExtraBold_Italic";
 
 /**
- * The TGO wordmark: the T logo is the "T", followed by "GO" in the display font. `size` is the
- * logo's height; `tint` colours the "GO" (default: the theme's heading colour).
+ * The TBOR wordmark: the T logo is the "T", followed by "BOR" in the display font. `size` is the
+ * logo's height; `tint` colours the "BOR" (default: the theme's heading colour).
  */
 export function Wordmark({ size = 48, tint }: { size?: number; tint?: string }) {
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="TGO" style={{ flexDirection: "row", alignItems: "flex-end" }}>
+    <View accessible accessibilityRole="image" accessibilityLabel="TBOR" style={{ flexDirection: "row", alignItems: "flex-end" }}>
       <BrandMark size={size} />
       <Text style={{ fontFamily: WORDMARK_FONT, fontSize: size * 0.82, lineHeight: size * 0.9, color: tint ?? color.navy, marginLeft: -size * 0.14, marginBottom: -size * 0.04, letterSpacing: size * 0.01 }}>
-        GO
+        BOR
       </Text>
     </View>
   );

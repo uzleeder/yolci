@@ -10,7 +10,7 @@ import { AppProvider, useApp } from "@/lib/state";
 import { color } from "@/theme";
 
 export default function RootLayout() {
-  useFonts({ Exo2_800ExtraBold_Italic }); // the "GO" of the wordmark; text shows in the system font until loaded
+  useFonts({ Exo2_800ExtraBold_Italic }); // the "BOR" of the wordmark; text shows in the system font until loaded
   return (
     <AppProvider>
       <Themed />

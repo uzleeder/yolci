@@ -11,7 +11,7 @@ Sign-in (Telegram's website login widget gives no phone number, so the bot asks 
 
 Telegram's own login widget (``oauth.telegram.org``) is handled separately by ``widget_login``. It
 proves which Telegram account somebody holds but never reveals their phone number, so it can only
-sign in a person whose Telegram is already tied to a TGO account by the flow above. A TGO account
+sign in a person whose Telegram is already tied to a TBOR account by the flow above. A TBOR account
 without a verified phone would be useless: drivers ring passengers on it.
 """
 
@@ -37,7 +37,7 @@ from app.services.auth import Conflict, hash_token
 from app.taxi.geography import normalize_phone
 from app.text.uz import uz_out
 
-log = logging.getLogger("tgo.taxi.telegram")
+log = logging.getLogger("tbor.taxi.telegram")
 TELEGRAM_HOST = "api.telegram.org"
 
 
@@ -52,7 +52,7 @@ class LoginExpired(AppError):
 
 
 class NotLinked(AppError):
-    """The Telegram account is genuine but no TGO account has been tied to it yet."""
+    """The Telegram account is genuine but no TBOR account has been tied to it yet."""
 
     status_code = 404
     code = "telegram_not_linked"
@@ -177,7 +177,7 @@ def handle_update(db: DbSession, update: dict[str, Any], now: datetime, outbox: 
         login = _login(db, code, now) if code else None
         if login is None or login.status != "pending":
             outbox.add(
-                tg_id, "Salom! Kirish uchun TGO saytidagi “Telegram orqali kirish” tugmasini bosing."
+                tg_id, "Salom! Kirish uchun TBOR saytidagi “Telegram orqali kirish” tugmasini bosing."
             )
             return
         login.telegram_id = tg_id
@@ -185,7 +185,7 @@ def handle_update(db: DbSession, update: dict[str, Any], now: datetime, outbox: 
         login.status = "awaiting_contact"
         outbox.add(
             tg_id,
-            "TGO ilovasiga kirish: telefon raqamingizni tasdiqlash uchun pastdagi tugmani bosing.",
+            "TBOR ilovasiga kirish: telefon raqamingizni tasdiqlash uchun pastdagi tugmani bosing.",
             CONTACT_KEYBOARD,
         )
         return
@@ -215,10 +215,10 @@ def handle_update(db: DbSession, update: dict[str, Any], now: datetime, outbox: 
             return
         login.phone = phone
         login.status = "verified"
-        outbox.add(tg_id, "✅ Raqamingiz tasdiqlandi. Endi TGO saytiga qayting.", REMOVE_KEYBOARD)
+        outbox.add(tg_id, "✅ Raqamingiz tasdiqlandi. Endi TBOR saytiga qayting.", REMOVE_KEYBOARD)
         return
 
-    outbox.add(tg_id, "Bu bot TGO xabarnomalari uchun. Safarlarni TGO ilovasida boshqaring.")
+    outbox.add(tg_id, "Bu bot TBOR xabarnomalari uchun. Safarlarni TBOR ilovasida boshqaring.")
 
 
 # Telegram's widget signs its payload with the bot token. A stale payload is refused so that one
@@ -257,7 +257,7 @@ def widget_login(db: DbSession, settings: Settings, data: dict[str, str], now: d
     user = db.scalar(select(m.User).where(m.User.telegram_id == tg_id))
     if user is None:
         raise NotLinked(
-            "No TGO account uses this Telegram yet. Sign in with your phone number once, "
+            "No TBOR account uses this Telegram yet. Sign in with your phone number once, "
             "and Telegram will work from then on."
         )
     if not user.is_active:
@@ -284,7 +284,7 @@ def finish_login(db: DbSession, settings: Settings, code: str, now: datetime) ->
     by_telegram = db.scalar(select(m.User).where(m.User.telegram_id == login.telegram_id))
     by_phone = db.scalar(select(m.User).where(m.User.phone == login.phone))
     if by_telegram and by_phone and by_telegram.id != by_phone.id:
-        raise Conflict("This phone number belongs to another TGO account. Contact support.")
+        raise Conflict("This phone number belongs to another TBOR account. Contact support.")
     user = by_telegram or by_phone
     if user is None:
         user = m.User(display_name=login.first_name, is_active=True, is_admin=False)

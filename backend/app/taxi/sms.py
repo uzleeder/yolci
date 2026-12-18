@@ -1,4 +1,4 @@
-"""SMS sign-in codes for the TGO app.
+"""SMS sign-in codes for the TBOR app.
 
 Providers:
 * ``eskiz`` — Eskiz.uz (https://notify.eskiz.uz). Needs an Eskiz account and, for the message text,
@@ -10,7 +10,7 @@ Providers:
   to Eskiz when Eskiz is configured too. Written from Telegram's published API description and
   **not yet tested against the live service** (no account yet): check it with a real token first.
 
-In every case TGO makes the code, stores only its hash and checks it here. A provider delivers the
+In every case TBOR makes the code, stores only its hash and checks it here. A provider delivers the
 code; it never decides whether a sign-in succeeds.
 * ``console`` — development only: the code goes to the server log, never to a phone. Settings refuse
   it in production, so no unverified phone can sign in there.
@@ -36,7 +36,7 @@ from app.db import taxi_models as t
 from app.services.auth import Conflict
 from app.taxi.geography import normalize_phone
 
-log = logging.getLogger("tgo.taxi.sms")
+log = logging.getLogger("tbor.taxi.sms")
 ESKIZ_HOST = "notify.eskiz.uz"
 GATEWAY_HOST = "gatewayapi.telegram.org"
 

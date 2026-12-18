@@ -1,4 +1,4 @@
-# TGO API — production image
+# TBOR API — production image
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
@@ -12,8 +12,8 @@ COPY media ./media
 COPY alembic.ini docker-entrypoint.sh ./
 RUN pip install --no-deps . \
     && chmod +x docker-entrypoint.sh \
-    && useradd --system --uid 10001 --no-create-home tgo
-USER tgo
+    && useradd --system --uid 10001 --no-create-home tbor
+USER tbor
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \

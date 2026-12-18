@@ -181,7 +181,7 @@ class TaxiService:
         return percent
 
     def _check_route_open(self, origin_id: str, destination_id: str) -> None:
-        """With TGO_TAXI_ROUTES_RESTRICTED, only corridors an admin has enabled are open."""
+        """With TBOR_TAXI_ROUTES_RESTRICTED, only corridors an admin has enabled are open."""
         if self.s.taxi_routes_restricted and self.bounds(origin_id, destination_id) is None:
             raise ValidationFailed(
                 "This route is not open in the pilot yet.",
@@ -295,7 +295,7 @@ class TaxiService:
     def approved_driver(self, user: m.User) -> t.DriverProfile:
         d = self.driver_of(user)
         if d is None or d.status != "approved":
-            raise Forbidden("Only drivers approved by TGO can do this.")
+            raise Forbidden("Only drivers approved by TBOR can do this.")
         return d
 
     def save_profile(
@@ -308,7 +308,7 @@ class TaxiService:
             self.db.flush()
             self._log("driver", d.id, None, "draft", user)
         elif d.status == "suspended":
-            raise Forbidden("This driver profile is suspended. Contact TGO.")
+            raise Forbidden("This driver profile is suspended. Contact TBOR.")
         d.full_name = full_name
         if service_region and not any(p.region == service_region for p in PLACES.values()):
             raise ValidationFailed(
@@ -360,7 +360,7 @@ class TaxiService:
         if d is None:
             raise ValidationFailed("Fill in your driver profile first.")
         if d.status == "suspended":
-            raise Forbidden("This driver profile is suspended. Contact TGO.")
+            raise Forbidden("This driver profile is suspended. Contact TBOR.")
         if expires_on is not None and expires_on <= self.now.astimezone(self.tz).date():
             raise ValidationFailed(
                 "This document has expired.", details=[{"field": "expires_on", "message": "Expired."}]
@@ -429,7 +429,7 @@ class TaxiService:
         if car is None:
             raise ValidationFailed("Add your car first.")
         if car.status != "approved":
-            raise Forbidden("Your car is waiting for TGO's check.")
+            raise Forbidden("Your car is waiting for TBOR's check.")
         self._check_route_open(origin_id, destination_id)
         if seats > car.seats:
             raise ValidationFailed(
@@ -610,7 +610,7 @@ class TaxiService:
                 self._set(b, "booking", "completed", user)
                 self._notify(
                     b.passenger,
-                    "Safar yakunlandi. Haydovchini baholang: TGO → Mening safarlarim.",
+                    "Safar yakunlandi. Haydovchini baholang: TBOR → Mening safarlarim.",
                     kind="journey_completed",
                 )
             elif b.status in ("pending", "awaiting_payment"):
@@ -776,7 +776,7 @@ class TaxiService:
         ):
             self._set(p, "payment", "failed", user, "booking cancelled")
         other = b.trip.driver.user if side == "passenger" else b.passenger
-        note = " Toʻlov qaytarilishi TGO tomonidan koʻrib chiqiladi." if paid else ""
+        note = " Toʻlov qaytarilishi TBOR tomonidan koʻrib chiqiladi." if paid else ""
         self._notify(
             other,
             f"Band qilish bekor qilindi: {self._when(b.trip)}.{note}",
@@ -927,7 +927,7 @@ class TaxiService:
         self._check_departure(departs_at)
         car = next((v for v in d.vehicles if v.is_active), None)
         if car is not None and car.status != "approved":
-            raise Forbidden("Your car is waiting for TGO's check.")
+            raise Forbidden("Your car is waiting for TBOR's check.")
         if car is None or car.seats < req.seats:
             raise ValidationFailed("Your car does not have enough seats for this request.")
         self._check_price(req.origin_id, req.destination_id, price, req.seats, req.whole_car)
@@ -961,7 +961,7 @@ class TaxiService:
             raise Conflict("Your offer for this request is already closed.")
         self._notify(
             req.passenger,
-            f"Yangi taklif: {som(price)} soʻm, {self._local(departs_at)}. TGOʼda koʻring va tanlang.",
+            f"Yangi taklif: {som(price)} soʻm, {self._local(departs_at)}. TBORʼda koʻring va tanlang.",
             kind="new_offer",
         )
         return offer
@@ -1064,7 +1064,7 @@ class TaxiService:
         checkout = gateway.create(
             str(payment.id),
             payment.amount,
-            f"TGO {self._when(b.trip, time=False)}",
+            f"TBOR {self._when(b.trip, time=False)}",
         )
         payment.external_id = checkout.external_id
         self._set(payment, "payment", "pending", user)
@@ -1343,8 +1343,8 @@ class TaxiService:
         trip = self.trip(trip_id)
         if not reason:
             raise ValidationFailed("Give a reason.", details=[{"field": "reason", "message": "Required."}])
-        self.cancel_trip(admin, trip, f"suspended by TGO: {reason}")
-        self._notify(trip.driver.user, f"TGO eʼloningizni toʻxtatdi: {reason}.", kind="journey_suspended")
+        self.cancel_trip(admin, trip, f"suspended by TBOR: {reason}")
+        self._notify(trip.driver.user, f"TBOR eʼloningizni toʻxtatdi: {reason}.", kind="journey_suspended")
         return trip
 
     def admin_users(self, q: str | None, staff: Staff | None = None) -> list[m.User]:
@@ -1395,7 +1395,7 @@ class TaxiService:
                 )
             ):
                 if b.trip.status in ("published", "full"):
-                    self._set(b, "booking", "cancelled_by_passenger", admin, "account blocked by TGO")
+                    self._set(b, "booking", "cancelled_by_passenger", admin, "account blocked by TBOR")
                     self._release(b)
         return user
 
@@ -1549,7 +1549,7 @@ class TaxiService:
     def staff_of(self, user: m.User) -> Staff:
         """The live role of a signed-in person, or ``Staff.nobody()``.
 
-        The phone numbers in ``TGO_TAXI_ADMIN_PHONES`` are super admins by configuration (that is
+        The phone numbers in ``TBOR_TAXI_ADMIN_PHONES`` are super admins by configuration (that is
         how the owner gets in before any grant exists); everyone else needs a grant row.
         """
         grant = self.db.scalars(
@@ -1723,7 +1723,7 @@ class TaxiService:
         )
         self._notify(
             user,
-            f"Sizga TGO boshqaruv roli berildi: {wanted.value}.",
+            f"Sizga TBOR boshqaruv roli berildi: {wanted.value}.",
             kind="role_granted",
         )
         return grant
@@ -1749,4 +1749,4 @@ class TaxiService:
             reason=reason,
         )
         user = self.db.get(m.User, grant.user_id)
-        self._notify(user, "TGO boshqaruv rolingiz bekor qilindi.", kind="role_revoked")
+        self._notify(user, "TBOR boshqaruv rolingiz bekor qilindi.", kind="role_revoked")

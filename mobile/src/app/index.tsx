@@ -10,7 +10,7 @@ export default function Splash() {
   if (me) return <Redirect href="/(tabs)" />;
   if (me === null) return <Redirect href="/welcome" />;
   return (
-    <View style={styles.root} accessibilityLabel="TGO">
+    <View style={styles.root} accessibilityLabel="TBOR">
       <Wordmark size={96} tint={color.white} />
       <Text style={styles.tagline}>{t("tagline")}</Text>
       <ActivityIndicator color={color.white} style={{ marginTop: space.xl }} />

@@ -1,6 +1,6 @@
 """Seed a demo database with departures, so the screens have something real to show.
 
-The pilot's own database starts empty on purpose: TGO never ships invented drivers, fares or
+The pilot's own database starts empty on purpose: TBOR never ships invented drivers, fares or
 journeys to passengers. This script exists for the beta build and for demos, and it protects that
 rule three ways.
 

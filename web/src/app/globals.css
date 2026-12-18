@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * TGO admin design tokens (the app's palette: mobile/src/theme.ts). Light only: an operations
+ * TBOR admin design tokens (the app's palette: mobile/src/theme.ts). Light only: an operations
  * tool used in offices. Roles: navy = page text accents, surface = cards, blue = primary action.
  */
 @theme {

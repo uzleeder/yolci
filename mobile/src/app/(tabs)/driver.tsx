@@ -13,7 +13,7 @@ import { color, font, radius, shadow, space } from "@/theme";
 
 const DOCS = ["driving_licence", "vehicle_registration", "driver_photo", "vehicle_photo", "taxi_licence"] as const;
 
-/** Driver mode: registration and documents until TGO approves, then the driver dashboard. */
+/** Driver mode: registration and documents until TBOR approves, then the driver dashboard. */
 export default function Driver() {
   const { t, me, refreshDriver } = useApp();
   const { data: profile, error, reload: load } = useLoad(taxi.driverProfile, 0);

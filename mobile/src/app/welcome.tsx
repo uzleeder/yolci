@@ -15,7 +15,7 @@ const SLIDES: [TxKey, TxKey, IconName][] = [
   ["onb3Title", "onb3", "shield-checkmark"],
 ];
 
-/** Onboarding: what TGO does, in five short steps; Skip goes straight to sign-in. */
+/** Onboarding: what TBOR does, in five short steps; Skip goes straight to sign-in. */
 export default function Welcome() {
   const { t, lang, setLang } = useApp();
   const [i, setI] = useState(0);

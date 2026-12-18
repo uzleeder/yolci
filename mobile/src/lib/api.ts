@@ -1,5 +1,5 @@
 /**
- * HTTP client for the TGO API (FastAPI, TGO/backend). The app signs in with a session token sent as
+ * HTTP client for the TBOR API (FastAPI, TBOR/backend). The app signs in with a session token sent as
  * `Authorization: Bearer …` (no cookies, so no CSRF token is needed).
  *
  * EXPO_PUBLIC_API_URL: the backend's address. Local development defaults to http://localhost:8000
@@ -9,7 +9,7 @@
 import { getItem, setItem } from "./storage";
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
-const TOKEN_KEY = "tgo.session";
+const TOKEN_KEY = "tbor.session";
 
 export class ApiError extends Error {
   constructor(

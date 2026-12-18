@@ -1,4 +1,4 @@
-"""TGO: sign-in, driver approval, both booking modes, deadlines, payments, admin."""
+"""TBOR: sign-in, driver approval, both booking modes, deadlines, payments, admin."""
 
 from __future__ import annotations
 
@@ -456,7 +456,7 @@ def test_browser_sessions_still_need_the_csrf_token(taxi):
     assert r.status_code == 403
 
 
-# --- SMS sign-in (the TGO app) ----------------------------------------------------------------------
+# --- SMS sign-in (the TBOR app) ----------------------------------------------------------------------
 class SmsRecorder:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
@@ -548,7 +548,7 @@ def test_the_console_sms_provider_is_refused_in_production(settings):
         Settings(
             environment="production",
             database_url="postgresql://u:strong@db/x",
-            cors_origins=["https://tgo.example"],
+            cors_origins=["https://tbor.example"],
             sms_provider="console",
         )
 
@@ -848,14 +848,14 @@ def test_a_number_without_telegram_is_handed_to_sms(monkeypatch) -> None:
     # Telegram reaches only people who have it, so the rest must still get their code.
     fallback = _Fallback()
     gateway = _gateway_that_cannot_deliver(monkeypatch, fallback)
-    assert asyncio.run(gateway.send("+998901234567", "TGO: 123456", "123456")) is True
-    assert fallback.sent == [("+998901234567", "TGO: 123456", "123456")]
+    assert asyncio.run(gateway.send("+998901234567", "TBOR: 123456", "123456")) is True
+    assert fallback.sent == [("+998901234567", "TBOR: 123456", "123456")]
 
 
 def test_without_a_fallback_a_failed_delivery_is_reported(monkeypatch) -> None:
     # The route turns False into "could not send" rather than telling the caller a code is coming.
     gateway = _gateway_that_cannot_deliver(monkeypatch, None)
-    assert asyncio.run(gateway.send("+998901234567", "TGO: 123456", "123456")) is False
+    assert asyncio.run(gateway.send("+998901234567", "TBOR: 123456", "123456")) is False
 
 
 def test_the_gateway_is_built_with_eskiz_behind_it() -> None:
@@ -894,7 +894,7 @@ def test_the_telegram_button_signs_in_an_account_already_tied_to_it(taxi):
 
 
 def test_the_telegram_button_never_makes_an_account(taxi):
-    # The button gives no phone number, and TGO cannot use an account without a verified one.
+    # The button gives no phone number, and TBOR cannot use an account without a verified one.
     app = taxi()
     r = TestClient(app).post(f"{API}/auth/telegram/widget", json=widget_payload(5002))
     assert r.status_code == 404

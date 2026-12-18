@@ -1,5 +1,5 @@
 /**
- * TGO interface text: Uzbek (default; written in the current official Latin and shown in the
+ * TBOR interface text: Uzbek (default; written in the current official Latin and shown in the
  * configured alphabet), Russian and English. Shared wording with the website's taxi pages
  * (frontend/src/lib/taxi-i18n.ts) plus the app's own screens.
  */
@@ -12,7 +12,7 @@ const t = (en: string, uz: string, ru: string): Tr => ({ en, uz, ru });
 export const TX = {
   // navigation and headings
   nav: t("Taxi", "Taksi", "Такси"),
-  title: t("TGO", "TGO", "TGO"),
+  title: t("TBOR", "TBOR", "TBOR"),
   pilot: t(
     "Pilot: trips that start or end in Surxondaryo.",
     "Pilot: Surxondaryoda boshlanadigan yoki tugaydigan safarlar.",
@@ -78,7 +78,7 @@ export const TX = {
   ),
   seatsFree: t("{n} free", "{n} ta boʻsh", "свободно: {n}"),
   perSeat: t("per seat", "bir joy", "за место"),
-  fee: t("TGO fee", "TGO xizmat haqi", "Сбор TGO"),
+  fee: t("TBOR fee", "TBOR xizmat haqi", "Сбор TBOR"),
   total: t("Total", "Jami", "Итого"),
   pickup: t("Pickup", "Olib ketish joyi", "Место посадки"),
   book: t("Book", "Band qilish", "Забронировать"),
@@ -148,15 +148,15 @@ export const TX = {
   "status.full": t("Full", "Joy qolmagan", "Мест нет"),
   "status.in_progress": t("On the way", "Yoʻlda", "В пути"),
   "status.draft": t("Not sent yet", "Hali yuborilmagan", "Ещё не отправлено"),
-  "status.submitted": t("Being checked by TGO", "TGO tekshirmoqda", "Проверяется TGO"),
+  "status.submitted": t("Being checked by TBOR", "TBOR tekshirmoqda", "Проверяется TBOR"),
   "status.approved": t("Approved", "Tasdiqlangan", "Одобрено"),
   "status.suspended": t("Suspended", "Toʻxtatilgan", "Приостановлено"),
 
   // driver
   driverIntro: t(
-    "To take passengers, fill in your details and upload the documents. TGO checks them before you can publish trips.",
-    "Yoʻlovchi olish uchun maʼlumotlaringizni toʻldiring va hujjatlarni yuklang. TGO ularni tekshirgach, safar eʼlon qila olasiz.",
-    "Чтобы брать пассажиров, заполните данные и загрузите документы. TGO проверит их, после чего вы сможете публиковать поездки.",
+    "To take passengers, fill in your details and upload the documents. TBOR checks them before you can publish trips.",
+    "Yoʻlovchi olish uchun maʼlumotlaringizni toʻldiring va hujjatlarni yuklang. TBOR ularni tekshirgach, safar eʼlon qila olasiz.",
+    "Чтобы брать пассажиров, заполните данные и загрузите документы. TBOR проверит их, после чего вы сможете публиковать поездки.",
   ),
   fullName: t("Full name", "Familiya, ism, sharif", "Ф. И. О."),
   car: t("Car (make and model)", "Mashina (rusumi)", "Машина (марка и модель)"),
@@ -165,9 +165,9 @@ export const TX = {
   save: t("Save", "Saqlash", "Сохранить"),
   documents: t("Documents", "Hujjatlar", "Документы"),
   docHelp: t(
-    "Clear photos only. They are seen by TGO admins only.",
-    "Faqat aniq rasmlar. Ularni faqat TGO adminlari koʻradi.",
-    "Только чёткие фото. Их видят только администраторы TGO.",
+    "Clear photos only. They are seen by TBOR admins only.",
+    "Faqat aniq rasmlar. Ularni faqat TBOR adminlari koʻradi.",
+    "Только чёткие фото. Их видят только администраторы TBOR.",
   ),
   "doc.driving_licence": t("Driving licence", "Haydovchilik guvohnomasi", "Водительское удостоверение"),
   "doc.vehicle_registration": t("Vehicle registration (tech passport)", "Texnik pasport", "Техпаспорт"),
@@ -212,7 +212,7 @@ export const TX = {
   testPayFail: t("Fail (test)", "Muvaffaqiyatsiz (test)", "Ошибка (тест)"),
   // admin
   admin: t("Admin", "Admin", "Админ"),
-  adminTitle: t("TGO admin", "TGO admin paneli", "Админ-панель TGO"),
+  adminTitle: t("TBOR admin", "TBOR admin paneli", "Админ-панель TBOR"),
   adminOnly: t("Admins only.", "Faqat adminlar uchun.", "Только для администраторов."),
   "a.drivers": t("Drivers", "Haydovchilar", "Водители"),
   "a.bookings": t("Bookings", "Buyurtmalar", "Брони"),
@@ -239,7 +239,7 @@ export const TX = {
   seatMax: t("Seat max", "Bir joy, koʻpi bilan", "Место, макс."),
   carMin: t("Whole car min", "Butun mashina, kamida", "Машина, мин."),
   carMax: t("Whole car max", "Butun mashina, koʻpi bilan", "Машина, макс."),
-  commission: t("TGO fee, %", "TGO haqi, %", "Сбор TGO, %"),
+  commission: t("TBOR fee, %", "TBOR haqi, %", "Сбор TBOR, %"),
   remove: t("Remove", "Oʻchirish", "Удалить"),
   add: t("Add", "Qoʻshish", "Добавить"),
   placeName: t("Name (e.g. central taxi stand)", "Nomi (masalan, markaziy pyatak)", "Название (например, центральная стоянка)"),
@@ -268,7 +268,7 @@ export const TX = {
   "status.created": t("Created", "Yaratilgan", "Создан"),
 
   // --- app only -------------------------------------------------------------------------------------
-  appName: t("TGO", "TGO", "TGO"),
+  appName: t("TBOR", "TBOR", "TBOR"),
   theme: t("Theme", "Mavzu", "Тема"),
   barDock: t("Focus dock", "Faol panel", "Акцент"),
   barRise: t("Raised", "Koʻtarilgan", "Подъём"),
@@ -296,7 +296,7 @@ export const TX = {
   ),
   onb2Title: t("See the price before you book", "Narxni oldindan koʻring", "Цена видна заранее"),
   onb2: t(
-    "The fare and TGO's fee are shown before you confirm. Nothing is added later.",
+    "The fare and TBOR's fee are shown before you confirm. Nothing is added later.",
     "Yoʻl haqi va xizmat haqi tasdiqlashdan oldin koʻrsatiladi. Keyin hech narsa qoʻshilmaydi.",
     "Стоимость и сбор видны до подтверждения. Потом ничего не добавляется.",
   ),
@@ -340,9 +340,9 @@ export const TX = {
   no: t("No", "Yoʻq", "Нет"),
   help: t("Help and support", "Yordam", "Помощь"),
   helpText: t(
-    "Write to the TGO bot in Telegram, or report a problem from the trip itself.",
-    "Telegram'dagi TGO botiga yozing yoki muammoni safarning oʻzidan yuboring.",
-    "Напишите боту TGO в Telegram или сообщите о проблеме из самой поездки.",
+    "Write to the TBOR bot in Telegram, or report a problem from the trip itself.",
+    "Telegram'dagi TBOR botiga yozing yoki muammoni safarning oʻzidan yuboring.",
+    "Напишите боту TBOR в Telegram или сообщите о проблеме из самой поездки.",
   ),
   privacy: t(
     "Your phone number is shown to the other side only after a booking is confirmed.",
@@ -359,9 +359,9 @@ export const TX = {
   earnings: t("Completed trips (cash to you)", "Yakunlangan safarlar (sizga naqd)", "Завершённые поездки (наличные вам)"),
   newBookings: t("New booking requests", "Yangi band qilish soʻrovlari", "Новые запросы на бронь"),
   earningsNote: t(
-    "Records of fares from completed bookings; TGO does not hold your money.",
-    "Yakunlangan band qilishlar narxlari qaydi; TGO pulingizni ushlab turmaydi.",
-    "Учёт стоимости завершённых броней; TGO не держит ваши деньги.",
+    "Records of fares from completed bookings; TBOR does not hold your money.",
+    "Yakunlangan band qilishlar narxlari qaydi; TBOR pulingizni ushlab turmaydi.",
+    "Учёт стоимости завершённых броней; TBOR не держит ваши деньги.",
   ),
   // --- redesign: SMS sign-in, home, explore, T-AI, support ----------------------------------------
   phoneTitle: t("Your phone number", "Telefon raqamingiz", "Ваш номер телефона"),
@@ -374,9 +374,9 @@ export const TX = {
   resendIn: t("Send again in {s} s", "{s} soniyadan keyin qayta yuborish", "Повторно через {s} с"),
   changePhone: t("Change number", "Raqamni oʻzgartirish", "Изменить номер"),
   smsOff: t(
-    "Sign-in by SMS is not switched on yet. TGO is being prepared for its pilot.",
-    "SMS orqali kirish hali yoqilmagan. TGO pilotga tayyorlanmoqda.",
-    "Вход по SMS ещё не включён. TGO готовится к пилоту.",
+    "Sign-in by SMS is not switched on yet. TBOR is being prepared for its pilot.",
+    "SMS orqali kirish hali yoqilmagan. TBOR pilotga tayyorlanmoqda.",
+    "Вход по SMS ещё не включён. TBOR готовится к пилоту.",
   ),
   yourName: t("What should we call you?", "Sizga qanday murojaat qilaylik?", "Как к вам обращаться?"),
   myAccount: t("My account", "Hisobim", "Мой аккаунт"),
@@ -499,30 +499,30 @@ export const TX = {
   "pay.failed": t("Payment failed", "Toʻlov oʻtmadi", "Оплата не прошла"),
   share: t("Share trip", "Safarni ulashish", "Поделиться поездкой"),
   shareText: t(
-    "My TGO trip: {route}, {when}. Driver: {driver}, car: {car}. Booking #{ref}.",
-    "Mening TGO safarim: {route}, {when}. Haydovchi: {driver}, mashina: {car}. Band qilish #{ref}.",
-    "Моя поездка TGO: {route}, {when}. Водитель: {driver}, машина: {car}. Бронь #{ref}.",
+    "My TBOR trip: {route}, {when}. Driver: {driver}, car: {car}. Booking #{ref}.",
+    "Mening TBOR safarim: {route}, {when}. Haydovchi: {driver}, mashina: {car}. Band qilish #{ref}.",
+    "Моя поездка TBOR: {route}, {when}. Водитель: {driver}, машина: {car}. Бронь #{ref}.",
   ),
   safety: t("Safety", "Xavfsizlik", "Безопасность"),
   emergency: t(
-    "In an emergency call the public services. TGO is not an emergency service.",
-    "Favqulodda holatda davlat xizmatlariga qoʻngʻiroq qiling. TGO favqulodda xizmat emas.",
-    "В экстренной ситуации звоните в государственные службы. TGO не является экстренной службой.",
+    "In an emergency call the public services. TBOR is not an emergency service.",
+    "Favqulodda holatda davlat xizmatlariga qoʻngʻiroq qiling. TBOR favqulodda xizmat emas.",
+    "В экстренной ситуации звоните в государственные службы. TBOR не является экстренной службой.",
   ),
   "em.police": t("Police", "Militsiya", "Полиция"),
   "em.ambulance": t("Ambulance", "Tez yordam", "Скорая помощь"),
   "em.fire": t("Fire", "Yongʻin xizmati", "Пожарная служба"),
   cancelRules: t(
-    "You can cancel until the trip starts. If you paid online, TGO reviews the refund.",
-    "Safar boshlanguncha bekor qilishingiz mumkin. Onlayn toʻlagan boʻlsangiz, pulni qaytarishni TGO koʻrib chiqadi.",
-    "Отменить можно до начала поездки. Если вы платили онлайн, возврат рассматривает TGO.",
+    "You can cancel until the trip starts. If you paid online, TBOR reviews the refund.",
+    "Safar boshlanguncha bekor qilishingiz mumkin. Onlayn toʻlagan boʻlsangiz, pulni qaytarishni TBOR koʻrib chiqadi.",
+    "Отменить можно до начала поездки. Если вы платили онлайн, возврат рассматривает TBOR.",
   ),
   confirmedTitle: t("Booking sent!", "Band qilish yuborildi!", "Бронь отправлена!"),
   waitingDriver: t("Waiting for the driver to confirm", "Haydovchi tasdigʻi kutilmoqda", "Ждём подтверждения водителя"),
-  becomeTitle: t("Become a TGO driver", "TGO haydovchisi boʻling", "Станьте водителем TGO"),
+  becomeTitle: t("Become a TBOR driver", "TBOR haydovchisi boʻling", "Станьте водителем TBOR"),
   becomeSub: t("Find passengers without waiting at the stand.", "Pyatakda kutmasdan yoʻlovchi toping.", "Находите пассажиров без ожидания на стоянке."),
   become1: t("Simple registration", "Oson roʻyxatdan oʻtish", "Простая регистрация"),
-  become2: t("Checked by TGO, then you publish trips", "TGO tekshiradi, keyin safar eʼlon qilasiz", "Проверка TGO, затем публикуете поездки"),
+  become2: t("Checked by TBOR, then you publish trips", "TBOR tekshiradi, keyin safar eʼlon qilasiz", "Проверка TBOR, затем публикуете поездки"),
   become3: t("Your own schedule and prices", "Oʻz jadvalingiz va narxingiz", "Свой график и цены"),
   applyNow: t("Apply now", "Ariza topshirish", "Подать заявку"),
   serviceArea: t("Service area", "Xizmat hududi", "Район работы"),
@@ -532,9 +532,9 @@ export const TX = {
   trips: t("Trips", "Safarlar", "Поездки"),
   supportTitle: t("We're here to help", "Yordam beramiz", "Мы готовы помочь"),
   supportSub: t(
-    "For a problem with a trip, open the trip and press “Report a problem”: it reaches TGO's team with all the details.",
-    "Safar bilan bogʻliq muammo boʻlsa, safarni oching va “Muammo haqida xabar berish”ni bosing: u barcha tafsilotlar bilan TGO jamoasiga boradi.",
-    "Если проблема с поездкой, откройте её и нажмите «Сообщить о проблеме»: обращение со всеми деталями попадёт в команду TGO.",
+    "For a problem with a trip, open the trip and press “Report a problem”: it reaches TBOR's team with all the details.",
+    "Safar bilan bogʻliq muammo boʻlsa, safarni oching va “Muammo haqida xabar berish”ni bosing: u barcha tafsilotlar bilan TBOR jamoasiga boradi.",
+    "Если проблема с поездкой, откройте её и нажмите «Сообщить о проблеме»: обращение со всеми деталями попадёт в команду TBOR.",
   ),
   callSupport: t("Call support", "Yordam xizmatiga qoʻngʻiroq", "Позвонить в поддержку"),
   emailSupport: t("Email support", "Yordam xizmatiga yozish", "Написать в поддержку"),
@@ -553,15 +553,15 @@ export const TX = {
   ),
   faq3q: t("Who are the drivers?", "Haydovchilar kim?", "Кто водители?"),
   faq3a: t(
-    "Only drivers whose documents TGO has checked can publish trips.",
-    "Faqat hujjatlari TGO tomonidan tekshirilgan haydovchilar safar eʼlon qila oladi.",
-    "Публиковать поездки могут только водители, чьи документы проверил TGO.",
+    "Only drivers whose documents TBOR has checked can publish trips.",
+    "Faqat hujjatlari TBOR tomonidan tekshirilgan haydovchilar safar eʼlon qila oladi.",
+    "Публиковать поездки могут только водители, чьи документы проверил TBOR.",
   ),
-  about: t("About TGO", "TGO haqida", "О TGO"),
+  about: t("About TBOR", "TBOR haqida", "О TBOR"),
   aboutText: t(
-    "TGO is a taxi app of the UzLeeder ecosystem, in a controlled pilot.",
-    "TGO — UzLeeder ekotizimining taksi ilovasi, nazorat ostidagi pilot bosqichida.",
-    "TGO — приложение такси экосистемы UzLeeder, в контролируемом пилоте.",
+    "TBOR is a taxi app of the UzLeeder ecosystem, in a controlled pilot.",
+    "TBOR — UzLeeder ekotizimining taksi ilovasi, nazorat ostidagi pilot bosqichida.",
+    "TBOR — приложение такси экосистемы UzLeeder, в контролируемом пилоте.",
   ),
   // --- mockup 2: onboarding, login/register, OTP, home, seats -----------------------------------------
   skip: t("Skip", "Oʻtkazib yuborish", "Пропустить"),
@@ -581,9 +581,9 @@ export const TX = {
   register: t("Register", "Roʻyxatdan oʻtish", "Регистрация"),
   sendOtp: t("Send code", "Kod yuborish", "Отправить код"),
   terms: t(
-    "By continuing you agree to TGO's terms of service and privacy policy.",
-    "Davom etish orqali TGO xizmat shartlari va maxfiylik siyosatiga rozilik bildirasiz.",
-    "Продолжая, вы соглашаетесь с условиями и политикой конфиденциальности TGO.",
+    "By continuing you agree to TBOR's terms of service and privacy policy.",
+    "Davom etish orqali TBOR xizmat shartlari va maxfiylik siyosatiga rozilik bildirasiz.",
+    "Продолжая, вы соглашаетесь с условиями и политикой конфиденциальности TBOR.",
   ),
   verification: t("Verification", "Tasdiqlash", "Подтверждение"),
   enterCodeSent: t("Enter the code sent to {phone}", "{phone} raqamiga yuborilgan kodni kiriting", "Введите код, отправленный на {phone}"),

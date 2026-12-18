@@ -1,4 +1,4 @@
-"""TGO API: the application factory."""
+"""TBOR API: the application factory."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from app.taxi.sms import make_sms
 from app.taxi.telegram import make_sender
 
 VERSION = "0.1.0"
-log = logging.getLogger("tgo")
+log = logging.getLogger("tbor")
 MEDIA = Path(__file__).resolve().parent.parent / "media"
 
 _UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
@@ -57,10 +57,10 @@ def create_app(
         yield
 
     app = FastAPI(
-        title="TGO API",
+        title="TBOR API",
         version=VERSION,
         description=(
-            "TGO: intercity taxi seats in Uzbekistan. Drivers publish journeys, passengers book seats or "
+            "TBOR: intercity taxi seats in Uzbekistan. Drivers publish journeys, passengers book seats or "
             "ask drivers for a ride. Everything shown comes from real accounts; nothing is simulated."
         ),
         docs_url=None if settings.is_production else "/docs",
@@ -155,7 +155,7 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def root() -> dict:
-        return {"name": "TGO API", "version": VERSION, "health": "/health"}
+        return {"name": "TBOR API", "version": VERSION, "health": "/health"}
 
     if MEDIA.is_dir():  # the guide's pictures (Explore)
         app.mount("/media", StaticFiles(directory=MEDIA), name="media")

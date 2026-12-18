@@ -6,7 +6,7 @@ Create Date: 2026-12-16
 
 Adds the role grants that scope administrators to regions (app/taxi/access.py) and the audit log
 of administrative actions. Nothing existing is changed: the phone numbers in
-TGO_TAXI_ADMIN_PHONES keep working as super admins without a row here.
+TBOR_TAXI_ADMIN_PHONES keep working as super admins without a row here.
 """
 from collections.abc import Sequence
 

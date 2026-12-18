@@ -4,7 +4,7 @@
     python -m app.taxi.poll --set-webhook URL     # production: Telegram calls URL instead
     python -m app.taxi.poll --delete-webhook      # back to polling
 
-Reads TGO_TELEGRAM_BOT_TOKEN (and TGO_TELEGRAM_WEBHOOK_SECRET for --set-webhook) from the
+Reads TBOR_TELEGRAM_BOT_TOKEN (and TBOR_TELEGRAM_WEBHOOK_SECRET for --set-webhook) from the
 environment or backend/.env. Polling and a webhook cannot both be active for one bot.
 """
 
@@ -22,7 +22,7 @@ from app.core.outbound import guarded_client
 from app.db.session import make_engine, make_session_factory
 from app.taxi.telegram import TELEGRAM_HOST, Outbox, deliver, handle_update, make_sender
 
-log = logging.getLogger("tgo.taxi.poll")
+log = logging.getLogger("tbor.taxi.poll")
 
 
 async def _call(token: str, method: str, **params) -> dict:
@@ -65,12 +65,12 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_format)
     if not settings.telegram_bot_token:
-        print("Set TGO_TELEGRAM_BOT_TOKEN first (in backend/.env or the environment).", file=sys.stderr)
+        print("Set TBOR_TELEGRAM_BOT_TOKEN first (in backend/.env or the environment).", file=sys.stderr)
         return 2
     token = settings.telegram_bot_token.get_secret_value()
     if args.set_webhook:
         if not settings.telegram_webhook_secret:
-            print("Set TGO_TELEGRAM_WEBHOOK_SECRET (32+ random characters) first.", file=sys.stderr)
+            print("Set TBOR_TELEGRAM_WEBHOOK_SECRET (32+ random characters) first.", file=sys.stderr)
             return 2
         asyncio.run(
             _call(

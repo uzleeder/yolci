@@ -3,7 +3,7 @@
 Each online method is one gateway. Only the ``test`` sandbox exists so far: Click, Uzum Pay and
 the card wallets (Google Pay, Apple Pay through an acquirer) need a merchant contract, whose API
 keys and documentation come with it (docs/taxi-pilot-spec.md, sections 1 and 9). A method listed in
-``TGO_TAXI_PAYMENT_METHODS`` without a gateway is switched off with an error in the log.
+``TBOR_TAXI_PAYMENT_METHODS`` without a gateway is switched off with an error in the log.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Protocol
 
 from app.core.config import Settings
 
-log = logging.getLogger("tgo.taxi.payments")
+log = logging.getLogger("tbor.taxi.payments")
 
 METHOD_NAMES = {
     "test": "Test payment (sandbox)",

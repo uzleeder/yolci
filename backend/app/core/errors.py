@@ -72,5 +72,5 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:  # pragma: no cover
         import logging
 
-        logging.getLogger("tgo").exception("Unhandled error: %s", type(exc).__name__)
+        logging.getLogger("tbor").exception("Unhandled error: %s", type(exc).__name__)
         return JSONResponse(error_body("internal_error", "An unexpected error occurred."), 500)

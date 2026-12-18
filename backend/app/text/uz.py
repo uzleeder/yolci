@@ -1,6 +1,6 @@
 """Uzbek Latin in the official alphabet, shown in the 2027 letters (law OʻRQ-1184: Oʻ Gʻ Sh Ch -> Ö Ğ Ş Ç).
 
-TGO_UZ_ALPHABET=1995 keeps the current letters. Same rules as the TGO app (mobile/src/lib/uz.ts).
+TBOR_UZ_ALPHABET=1995 keeps the current letters. Same rules as the TBOR app (mobile/src/lib/uz.ts).
 """
 
 import os
@@ -22,8 +22,8 @@ def official_uz(text: str) -> str:
 
 # The 2026 alphabet law (O'RQ-1184, signed 21 October 2026, in force from April 2027) replaces
 # Oʻ, Gʻ, Sh and Ch with Ö, Ğ, Ş and Ç; the tutuq (ʼ) stays. T-AI's Uzbek text is kept in the
-# current official Latin and converted on the way out; TGO_UZ_ALPHABET=1995 keeps the old letters.
-UZ_ALPHABET = os.environ.get("TGO_UZ_ALPHABET", "2027")
+# current official Latin and converted on the way out; TBOR_UZ_ALPHABET=1995 keeps the old letters.
+UZ_ALPHABET = os.environ.get("TBOR_UZ_ALPHABET", "2027")
 _NEW_LETTERS = {
     "Oʻ": "Ö",
     "oʻ": "ö",
@@ -54,7 +54,7 @@ def new_uz_letters(text: str) -> str:
 
 
 def uz_out(text: str) -> str:
-    """Uzbek text as TGO writes it: the official letters of the configured alphabet."""
+    """Uzbek text as TBOR writes it: the official letters of the configured alphabet."""
     return new_uz_letters(text) if UZ_ALPHABET == "2027" else official_uz(text)
 
 

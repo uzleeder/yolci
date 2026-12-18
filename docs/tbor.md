@@ -1,6 +1,6 @@
-# TGO: architecture and status
+# TBOR: architecture and status
 
-TGO is a standalone taxi product in the UzLeeder ecosystem: one app for passengers and drivers,
+TBOR is a standalone taxi product in the UzLeeder ecosystem: one app for passengers and drivers,
 an admin website and an API with its own database. It was first built inside the T-Port
 repository and moved into this separate project on 2026-12-14; T-Port is back to its own code.
 The business specification (Uzbek) is [taxi-pilot-spec.md](taxi-pilot-spec.md).
@@ -8,9 +8,9 @@ The business specification (Uzbek) is [taxi-pilot-spec.md](taxi-pilot-spec.md).
 ## 1. Architecture
 
 ```
-TGO app (mobile/, Expo) ──── Bearer token ──┐
-                                            ├─> TGO API (backend/, FastAPI) ─> PostgreSQL
-TGO admin (web/, Next.js) ── cookies + CSRF ┘        ├─ sign-in codes: Eskiz.uz SMS or Telegram Gateway
+TBOR app (mobile/, Expo) ──── Bearer token ──┐
+                                            ├─> TBOR API (backend/, FastAPI) ─> PostgreSQL
+TBOR admin (web/, Next.js) ── cookies + CSRF ┘        ├─ sign-in codes: Eskiz.uz SMS or Telegram Gateway
                                                      ├─ Telegram Bot API (optional notifications)
                                                      └─ payment gateways (interface only, none live)
 ```
@@ -23,12 +23,12 @@ TGO admin (web/, Next.js) ── cookies + CSRF ┘        ├─ sign-in codes:
   for one.
 * Staff roles live in `taxi_staff_roles` and are described in `backend/app/taxi/access.py`:
   six roles, each with a set of permissions, and each (except the two platform-wide ones) limited
-  to regions or districts. The phone numbers in `TGO_TAXI_ADMIN_PHONES` are super admins by
+  to regions or districts. The phone numbers in `TBOR_TAXI_ADMIN_PHONES` are super admins by
   configuration, so the owner can always get in before any role has been granted.
 * The admin website proxies `/api/*` to the API, so its cookies stay on one site.
 * Explore (the 14-region guide with its pictures in `backend/media/guide/`) and T-AI are sections of
-  the app; `TGO_TAXI_APP_FEATURES` switches them on or off.
-* T-AI is TGO's own rule-based trip assistant (`backend/app/assistant.py`, no external AI service).
+  the app; `TBOR_TAXI_APP_FEATURES` switches them on or off.
+* T-AI is TBOR's own rule-based trip assistant (`backend/app/assistant.py`, no external AI service).
   It turns "Sariosiyodan Toshkentga ertaga 2 kishi" (Uzbek, Russian or English) into a taxi search
   and answers "what to see in Samarkand" from the guide. It never says a taxi is free: only the
   search shows what drivers have published.
@@ -83,16 +83,16 @@ T-AI). Android and iOS builds need an Expo account (EAS) and the store accounts.
 
 The place catalogue (`backend/app/data/`) names each region twice: the fourteen hand-written cities
 use English names (`Surkhandarya Region`, `Samarkand Region`) and the generated districts use Uzbek
-ones (`Surxondaryo viloyati`, `Samarqand viloyati`). `TGO_TAXI_HOME_REGIONS` already lists both for
+ones (`Surxondaryo viloyati`, `Samarqand viloyati`). `TBOR_TAXI_HOME_REGIONS` already lists both for
 Surxondaryo. The same applies to a role's scope: `region:Surxondaryo viloyati` covers the districts
 but not the city of Termez, which the catalogue files under `Surkhandarya Region`. Until the
 catalogue uses one name per region, give a regional administrator both names, or scope them with
 `place:` entries, which are unambiguous. Deciding the canonical names affects existing fare rules
-and `TGO_TAXI_HOME_REGIONS`, so it is left to the project owner.
+and `TBOR_TAXI_HOME_REGIONS`, so it is left to the project owner.
 
 ## 3. Settings
 
-Backend settings use the `TGO_` prefix: see `backend/.env.example` and [setup.md](setup.md).
+Backend settings use the `TBOR_` prefix: see `backend/.env.example` and [setup.md](setup.md).
 No pilot place is fixed in code: home regions, the default starting point, admin phones, payment
 methods, time limits, route restriction and app sections are all settings. Fares, commission,
 open routes and pickup points are managed in the admin website.

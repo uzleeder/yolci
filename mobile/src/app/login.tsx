@@ -13,9 +13,9 @@ import { color, font, radius, space, touch } from "@/theme";
  * name first; both end in the same verification. Recovery is the same: a code to the number.
  *
  * Telegram leads, above the phone form, but only when the server says the bot is configured
- * (`config.telegram_login`): it opens the TGO bot, which confirms the number, while this screen
+ * (`config.telegram_login`): it opens the TBOR bot, which confirms the number, while this screen
  * asks the API until the sign-in completes. The phone form stays below the divider, because
- * Telegram reaches only people who have it. There is no Google button: TGO has no Google sign-in,
+ * Telegram reaches only people who have it. There is no Google button: TBOR has no Google sign-in,
  * and a button that cannot sign anybody in does not belong on this screen.
  */
 export default function Login() {

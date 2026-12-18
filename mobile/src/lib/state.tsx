@@ -10,12 +10,12 @@ import { TX, type Lang, type TxKey } from "./strings";
 import { taxi, type Me, type Place, type TaxiConfig } from "./taxi";
 import { uzOut } from "./uz";
 
-const LANG_KEY = "tgo.lang";
-const BAR_KEY = "tgo.bottomBar";
+const LANG_KEY = "tbor.lang";
+const BAR_KEY = "tbor.bottomBar";
 export const barStyles = ["glass", "dock", "rise", "tiles", "line"] as const;
 export type BarStyle = (typeof barStyles)[number];
 
-const THEME_KEY = "tgo.theme";
+const THEME_KEY = "tbor.theme";
 
 /** "system" follows the phone: blue when it is light, dark when it is dark. */
 export type ThemePref = "system" | ThemeName;

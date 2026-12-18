@@ -166,7 +166,10 @@ function Category({
   icon: keyof typeof Ionicons.glyphMap;
   children: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  // Every section starts open: the panel is a control board, and a board whose controls are
+  // all hidden behind chevrons makes you hunt for the one you want. The chevron still
+  // collapses a section you are done with.
+  const [expanded, setExpanded] = useState(true);
   return (
     <View style={[styles.category, expanded && { flexBasis: "100%" }]}>
       <Pressable

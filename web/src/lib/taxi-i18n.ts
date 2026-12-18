@@ -1,5 +1,5 @@
 /**
- * TGO admin interface text in English, Uzbek (official Latin; shown in the configured alphabet
+ * TBOR admin interface text in English, Uzbek (official Latin; shown in the configured alphabet
  * by inLang) and Russian. Render with <T tr={TX.key} /> or, for attributes and <option>s, useTx().
  */
 
@@ -10,7 +10,7 @@ const t = (en: string, uz: string, ru: string): Tr => ({ en, uz, ru });
 export const TX = {
   // navigation and headings
   nav: t("Taxi", "Taksi", "Такси"),
-  title: t("TGO", "TGO", "TGO"),
+  title: t("TBOR", "TBOR", "TBOR"),
   pilot: t(
     "Pilot: trips that start or end in Surxondaryo.",
     "Pilot: Surxondaryoda boshlanadigan yoki tugaydigan safarlar.",
@@ -23,7 +23,7 @@ export const TX = {
   driverTitle: t("Driver", "Haydovchi", "Водитель"),
 
   // sign-in
-  signInTitle: t("Sign in to TGO admin", "TGO admin paneliga kirish", "Вход в админ-панель TGO"),
+  signInTitle: t("Sign in to TBOR admin", "TBOR admin paneliga kirish", "Вход в админ-панель TBOR"),
   orWithPhone: t("or with your phone", "yoki telefon raqami bilan", "или по номеру телефона"),
   signInWhy: t(
     "Enter your phone number. We send a 6-digit code by SMS.",
@@ -49,9 +49,9 @@ export const TX = {
     "Режим разработки: код всегда {code}.",
   ),
   signInOff: t(
-    "SMS sign-in is not set up on this server (TGO_SMS_PROVIDER).",
-    "Bu serverda SMS orqali kirish sozlanmagan (TGO_SMS_PROVIDER).",
-    "Вход по SMS на этом сервере не настроен (TGO_SMS_PROVIDER).",
+    "SMS sign-in is not set up on this server (TBOR_SMS_PROVIDER).",
+    "Bu serverda SMS orqali kirish sozlanmagan (TBOR_SMS_PROVIDER).",
+    "Вход по SMS на этом сервере не настроен (TBOR_SMS_PROVIDER).",
   ),
   signInNeeded: t("Sign in to continue", "Davom etish uchun kiring", "Войдите, чтобы продолжить"),
   signIn: t("Sign in", "Kirish", "Войти"),
@@ -73,7 +73,7 @@ export const TX = {
   ),
   seatsFree: t("{n} free", "{n} ta boʻsh", "свободно: {n}"),
   perSeat: t("per seat", "bir joy", "за место"),
-  fee: t("TGO fee", "TGO xizmat haqi", "Сбор TGO"),
+  fee: t("TBOR fee", "TBOR xizmat haqi", "Сбор TBOR"),
   total: t("Total", "Jami", "Итого"),
   pickup: t("Pickup", "Olib ketish joyi", "Место посадки"),
   book: t("Book", "Band qilish", "Забронировать"),
@@ -143,15 +143,15 @@ export const TX = {
   "status.full": t("Full", "Joy qolmagan", "Мест нет"),
   "status.in_progress": t("On the way", "Yoʻlda", "В пути"),
   "status.draft": t("Not sent yet", "Hali yuborilmagan", "Ещё не отправлено"),
-  "status.submitted": t("Being checked by TGO", "TGO tekshirmoqda", "Проверяется TGO"),
+  "status.submitted": t("Being checked by TBOR", "TBOR tekshirmoqda", "Проверяется TBOR"),
   "status.approved": t("Approved", "Tasdiqlangan", "Одобрено"),
   "status.suspended": t("Suspended", "Toʻxtatilgan", "Приостановлено"),
 
   // driver
   driverIntro: t(
-    "To take passengers, fill in your details and upload the documents. TGO checks them before you can publish trips.",
-    "Yoʻlovchi olish uchun maʼlumotlaringizni toʻldiring va hujjatlarni yuklang. TGO ularni tekshirgach, safar eʼlon qila olasiz.",
-    "Чтобы брать пассажиров, заполните данные и загрузите документы. TGO проверит их, после чего вы сможете публиковать поездки.",
+    "To take passengers, fill in your details and upload the documents. TBOR checks them before you can publish trips.",
+    "Yoʻlovchi olish uchun maʼlumotlaringizni toʻldiring va hujjatlarni yuklang. TBOR ularni tekshirgach, safar eʼlon qila olasiz.",
+    "Чтобы брать пассажиров, заполните данные и загрузите документы. TBOR проверит их, после чего вы сможете публиковать поездки.",
   ),
   fullName: t("Full name", "Familiya, ism, sharif", "Ф. И. О."),
   car: t("Car (make and model)", "Mashina (rusumi)", "Машина (марка и модель)"),
@@ -160,9 +160,9 @@ export const TX = {
   save: t("Save", "Saqlash", "Сохранить"),
   documents: t("Documents", "Hujjatlar", "Документы"),
   docHelp: t(
-    "Clear photos only. They are seen by TGO admins only.",
-    "Faqat aniq rasmlar. Ularni faqat TGO adminlari koʻradi.",
-    "Только чёткие фото. Их видят только администраторы TGO.",
+    "Clear photos only. They are seen by TBOR admins only.",
+    "Faqat aniq rasmlar. Ularni faqat TBOR adminlari koʻradi.",
+    "Только чёткие фото. Их видят только администраторы TBOR.",
   ),
   "doc.driving_licence": t("Driving licence", "Haydovchilik guvohnomasi", "Водительское удостоверение"),
   "doc.vehicle_registration": t("Vehicle registration (tech passport)", "Texnik pasport", "Техпаспорт"),
@@ -207,11 +207,11 @@ export const TX = {
   testPayFail: t("Fail (test)", "Muvaffaqiyatsiz (test)", "Ошибка (тест)"),
   // admin
   admin: t("Admin", "Admin", "Админ"),
-  adminTitle: t("TGO admin", "TGO admin paneli", "Админ-панель TGO"),
+  adminTitle: t("TBOR admin", "TBOR admin paneli", "Админ-панель TBOR"),
   adminOnly: t(
-    "Admins only. Admin phone numbers are set on the server (TGO_TAXI_ADMIN_PHONES).",
-    "Faqat adminlar uchun. Admin raqamlari serverda sozlanadi (TGO_TAXI_ADMIN_PHONES).",
-    "Только для администраторов. Номера администраторов задаются на сервере (TGO_TAXI_ADMIN_PHONES).",
+    "Admins only. Admin phone numbers are set on the server (TBOR_TAXI_ADMIN_PHONES).",
+    "Faqat adminlar uchun. Admin raqamlari serverda sozlanadi (TBOR_TAXI_ADMIN_PHONES).",
+    "Только для администраторов. Номера администраторов задаются на сервере (TBOR_TAXI_ADMIN_PHONES).",
   ),
   carYear: t("Year", "Yili", "Год"),
   approveCar: t("Approve car", "Mashinani tasdiqlash", "Одобрить машину"),
@@ -305,7 +305,7 @@ export const TX = {
   seatMax: t("Seat max", "Bir joy, koʻpi bilan", "Место, макс."),
   carMin: t("Whole car min", "Butun mashina, kamida", "Машина, мин."),
   carMax: t("Whole car max", "Butun mashina, koʻpi bilan", "Машина, макс."),
-  commission: t("TGO fee, %", "TGO haqi, %", "Сбор TGO, %"),
+  commission: t("TBOR fee, %", "TBOR haqi, %", "Сбор TBOR, %"),
   remove: t("Remove", "Oʻchirish", "Удалить"),
   add: t("Add", "Qoʻshish", "Добавить"),
   placeName: t("Name (e.g. central taxi stand)", "Nomi (masalan, markaziy pyatak)", "Название (например, центральная стоянка)"),

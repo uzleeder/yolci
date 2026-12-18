@@ -137,7 +137,7 @@ export default function Seats() {
         )}
         {/* Cash is a choice of its own, not the absence of one: board 13 lists it first, and it
             is what the pilot actually runs on. A card method sends the passenger to that
-            gateway's own checkout page — TGO never sees or stores a card number. */}
+            gateway's own checkout page — TBOR never sees or stores a card number. */}
         <Text style={[font.h2, { marginTop: space.sm }]}>{t("howPay")}</Text>
         <BoardChoice
           icon="cash-outline"

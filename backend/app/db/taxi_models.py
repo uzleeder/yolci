@@ -1,4 +1,4 @@
-"""TGO tables (docs/taxi-pilot-spec.md, section 10).
+"""TBOR tables (docs/taxi-pilot-spec.md, section 10).
 
 Money is whole soʻm (``BigInteger``); seat counts are small integers. Every status change of a
 trip, booking, request, offer, payment or driver is also written to ``taxi_status_log``.
@@ -158,7 +158,7 @@ class FareRule(TimestampMixin, Base):
     car_min: Mapped[int] = mapped_column(BigInteger)
     car_max: Mapped[int] = mapped_column(BigInteger)
     commission_percent: Mapped[int] = mapped_column(Integer, default=0)
-    # Route switch: with TGO_TAXI_ROUTES_RESTRICTED, only enabled corridors take trips and requests.
+    # Route switch: with TBOR_TAXI_ROUTES_RESTRICTED, only enabled corridors take trips and requests.
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
@@ -289,7 +289,7 @@ class Booking(TimestampMixin, Base):
     # everybody else.
     for_women: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     price: Mapped[int] = mapped_column(BigInteger)  # the driver's fare for these seats
-    commission: Mapped[int] = mapped_column(BigInteger, default=0)  # TGO's fee, shown before booking
+    commission: Mapped[int] = mapped_column(BigInteger, default=0)  # TBOR's fee, shown before booking
     payment_method: Mapped[str] = mapped_column(String(8), default="cash")
     status: Mapped[str] = mapped_column(String(24), default="pending")
     status_reason: Mapped[str | None] = mapped_column(String(280))
@@ -439,7 +439,7 @@ class StaffRole(TimestampMixin, Base):
 
     A person has at most one live grant: ``revoked_at`` is set instead of deleting the row, so the
     history of who could do what, and who said so, stays readable. The phone numbers in
-    ``TGO_TAXI_ADMIN_PHONES`` need no row; they are super admins by configuration.
+    ``TBOR_TAXI_ADMIN_PHONES`` need no row; they are super admins by configuration.
     """
 
     __tablename__ = "taxi_staff_roles"

@@ -13,7 +13,7 @@ import { color, font, radius, space } from "@/theme";
  * Payments, from board 13: how the ride is paid for, then what has been paid.
  *
  * The methods come from the server (`config.payment_methods`), never from this file. The boards
- * draw saved UZCARD and HUMO cards; TGO has no acquirer and must not hold a card number, so a card
+ * draw saved UZCARD and HUMO cards; TBOR has no acquirer and must not hold a card number, so a card
  * row appears only once a gateway is configured, and there is no "add a card" button to press
  * until then. Cash is always there because cash is what the pilot actually runs on.
  */

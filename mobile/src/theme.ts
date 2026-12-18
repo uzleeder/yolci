@@ -1,5 +1,5 @@
 /**
- * TGO design tokens: frosted cards used sparingly, strong contrast for fares, buttons and safety
+ * TBOR design tokens: frosted cards used sparingly, strong contrast for fares, buttons and safety
  * information. Three themes from the design mockups: blue (default), orange (warm) and dark. The
  * logo is the same in every theme. Chosen in Profile, and on the browser demo page beside the
  * phone frame. `color` always holds the active palette; AppProvider (lib/state.tsx) switches it

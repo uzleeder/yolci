@@ -20,43 +20,43 @@ node scripts/dev.mjs            # API :8000, admin website :3100, app in the bro
 node scripts/dev.mjs --no-app   # API and admin website only
 ```
 
-The script applies the database migrations to a local SQLite file (`backend/.local/tgo-dev.db`)
-and uses `TGO_SMS_PROVIDER=console`: sign-in codes appear in the `[api]` log as
+The script applies the database migrations to a local SQLite file (`backend/.local/tbor-dev.db`)
+and uses `TBOR_SMS_PROVIDER=console`: sign-in codes appear in the `[api]` log as
 `DEVELOPMENT SMS to +998…`. To become an admin, start it with your number:
 
 ```
-TGO_TAXI_ADMIN_PHONES='["+998901234567"]' node scripts/dev.mjs
+TBOR_TAXI_ADMIN_PHONES='["+998901234567"]' node scripts/dev.mjs
 ```
 
-PowerShell: `$env:TGO_TAXI_ADMIN_PHONES='["+998901234567"]'; node scripts/dev.mjs`
+PowerShell: `$env:TBOR_TAXI_ADMIN_PHONES='["+998901234567"]'; node scripts/dev.mjs`
 
 ### Signing in
 
-There is no password anywhere in TGO, and no username or email. An account **is** a phone number,
+There is no password anywhere in TBOR, and no username or email. An account **is** a phone number,
 proved by a 6-digit code, so there is nothing to look up or remember:
 
 1. Open the admin website (<http://localhost:3100>) or the app (<http://localhost:8001>).
 2. Type the number. In development no SMS is sent: the code is written to the `[api]` log as
-   `DEVELOPMENT SMS to +998…: TGO kirish kodi: 123456`.
+   `DEVELOPMENT SMS to +998…: TBOR kirish kodi: 123456`.
 3. Type that code. The first sign-in creates the account and asks for a name.
 
 To stop reading the log every time, set a fixed code in `backend/.env`:
 
 ```
-TGO_OTP_DEV_CODE=000000
+TBOR_OTP_DEV_CODE=000000
 ```
 
 The sign-in screens then say "the code is always 000000" instead of pointing at the log. It only
 decides what the code **is**: it is still spent on use, still expires, and the wait between codes
-and the hourly limit still apply. Settings refuses it when `TGO_ENVIRONMENT=production`, where it
+and the hourly limit still apply. Settings refuses it when `TBOR_ENVIRONMENT=production`, where it
 would let anybody sign in as anybody.
 
-A number listed in `TGO_TAXI_ADMIN_PHONES` becomes a **super administrator** on sign-in, which is
+A number listed in `TBOR_TAXI_ADMIN_PHONES` becomes a **super administrator** on sign-in, which is
 how the first administrator exists before anybody can grant roles. Everyone else is a passenger
 until a super administrator gives them a role under **Staff**.
 
 The same code cannot be used twice, a new one cannot be asked for within
-`TGO_OTP_RESEND_SECONDS`, and there is an hourly limit per number — all enforced by the API, not
+`TBOR_OTP_RESEND_SECONDS`, and there is an hourly limit per number — all enforced by the API, not
 the screen, so they apply to anything that calls it.
 
 ### The app on a phone
@@ -72,17 +72,17 @@ Backend: environment variables or `backend/.env` (see `backend/.env.example`). T
 
 | Variable | Meaning |
 |---|---|
-| `TGO_DATABASE_URL` | PostgreSQL (`postgresql://…`) or SQLite |
-| `TGO_SMS_PROVIDER` | `none`, `eskiz` (with `TGO_ESKIZ_EMAIL`, `TGO_ESKIZ_PASSWORD`, `TGO_ESKIZ_SENDER`), `telegram_gateway` (with `TGO_TELEGRAM_GATEWAY_TOKEN`, see below) or `console` (development only) |
-| `TGO_TAXI_ADMIN_PHONES` | JSON list of admin phone numbers |
-| `TGO_OTP_DEV_CODE` | Development only: always issue this 6-digit sign-in code (refused in production) |
-| `TGO_TAXI_HOME_REGIONS` | A trip must start or end in one of these regions |
-| `TGO_TAXI_DEFAULT_ORIGIN_ID` | Where place pickers start (`district-surxondaryo-sariosiyo`) |
-| `TGO_TAXI_ROUTES_RESTRICTED` | `true`: only routes switched on in admin → Fares take journeys |
-| `TGO_TAXI_APP_FEATURES` | App sections: `["explore","tai"]` |
-| `TGO_TAXI_SUPPORT_PHONE`, `TGO_TAXI_SUPPORT_EMAIL` | Shown on the app's support screen |
-| `TGO_TELEGRAM_BOT_TOKEN`, `TGO_TELEGRAM_BOT_USERNAME`, `TGO_TELEGRAM_WEBHOOK_SECRET` | Telegram notifications and Telegram sign-in (see below); the app hides the Telegram button unless the token and the username are both set |
-| `TGO_CORS_ORIGINS` | Browser origins allowed to call the API |
+| `TBOR_DATABASE_URL` | PostgreSQL (`postgresql://…`) or SQLite |
+| `TBOR_SMS_PROVIDER` | `none`, `eskiz` (with `TBOR_ESKIZ_EMAIL`, `TBOR_ESKIZ_PASSWORD`, `TBOR_ESKIZ_SENDER`), `telegram_gateway` (with `TBOR_TELEGRAM_GATEWAY_TOKEN`, see below) or `console` (development only) |
+| `TBOR_TAXI_ADMIN_PHONES` | JSON list of admin phone numbers |
+| `TBOR_OTP_DEV_CODE` | Development only: always issue this 6-digit sign-in code (refused in production) |
+| `TBOR_TAXI_HOME_REGIONS` | A trip must start or end in one of these regions |
+| `TBOR_TAXI_DEFAULT_ORIGIN_ID` | Where place pickers start (`district-surxondaryo-sariosiyo`) |
+| `TBOR_TAXI_ROUTES_RESTRICTED` | `true`: only routes switched on in admin → Fares take journeys |
+| `TBOR_TAXI_APP_FEATURES` | App sections: `["explore","tai"]` |
+| `TBOR_TAXI_SUPPORT_PHONE`, `TBOR_TAXI_SUPPORT_EMAIL` | Shown on the app's support screen |
+| `TBOR_TELEGRAM_BOT_TOKEN`, `TBOR_TELEGRAM_BOT_USERNAME`, `TBOR_TELEGRAM_WEBHOOK_SECRET` | Telegram notifications and Telegram sign-in (see below); the app hides the Telegram button unless the token and the username are both set |
+| `TBOR_CORS_ORIGINS` | Browser origins allowed to call the API |
 
 Admin website: `API_INTERNAL_URL` (default `http://127.0.0.1:8000`).
 App: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`, `EXPO_PUBLIC_UZ_ALPHABET=1995`
@@ -98,8 +98,8 @@ that opens nothing.
 2. BotFather replies with a token. Put it and the username in `backend/.env`, which is git-ignored:
 
 ```
-TGO_TELEGRAM_BOT_TOKEN=<the token BotFather gave you>
-TGO_TELEGRAM_BOT_USERNAME=<the username, without the @>
+TBOR_TELEGRAM_BOT_TOKEN=<the token BotFather gave you>
+TBOR_TELEGRAM_BOT_USERNAME=<the username, without the @>
 ```
 
 3. Restart the API. `GET /api/v1/taxi/config` now reports `"telegram_login": true` and the button
@@ -110,20 +110,20 @@ TGO_TELEGRAM_BOT_USERNAME=<the username, without the @>
    `localhost`, so the button is left out there and the phone form is the way in.
 
 Telegram's button proves which Telegram account somebody holds but never reveals their phone
-number, and a TGO account is a verified phone number. So it signs in only someone whose Telegram is
+number, and a TBOR account is a verified phone number. So it signs in only someone whose Telegram is
 already tied to an account; a first sign-in goes through the phone, which ties the two together.
 Anyone else gets `telegram_not_linked` and is told to use their number once.
 
 Signing in needs one more step. The app polls the API, so it works from localhost, but the bot can
 only hand Telegram's confirmation back over a **webhook**, and Telegram will only call a public
 HTTPS address. On a development machine, point it at a tunnel; in the pilot, at the API's own
-domain. Set `TGO_TELEGRAM_WEBHOOK_SECRET` to a random string first: the webhook rejects any request
+domain. Set `TBOR_TELEGRAM_WEBHOOK_SECRET` to a random string first: the webhook rejects any request
 whose `X-Telegram-Bot-Api-Secret-Token` header does not match it.
 
 ## Sign-in codes through Telegram
 
-`TGO_SMS_PROVIDER=telegram_gateway` delivers the 6-digit code inside Telegram instead of as an SMS,
-using Telegram's Verification Platform. TGO still makes the code, stores only its hash and checks
+`TBOR_SMS_PROVIDER=telegram_gateway` delivers the 6-digit code inside Telegram instead of as an SMS,
+using Telegram's Verification Platform. TBOR still makes the code, stores only its hash and checks
 it here; the platform only carries it.
 
 It reaches **only numbers that have a Telegram account**. Set the Eskiz values as well and anyone
@@ -135,7 +135,7 @@ What it needs from you, none of which can be done from here:
 1. Sign in at <https://gateway.telegram.org> with your Telegram account and give the basic details
    it asks about you and the business.
 2. Copy the access token from <https://gateway.telegram.org/account/api> into
-   `TGO_TELEGRAM_GATEWAY_TOKEN`. You can restrict the token to your server's IP on the same page.
+   `TBOR_TELEGRAM_GATEWAY_TOKEN`. You can restrict the token to your server's IP on the same page.
 3. Add funds at <https://gateway.telegram.org/account/budget>. Payment goes through **Fragment**,
    which settles in TON, so a card alone will not do. Telegram states that the credits cannot be
    withdrawn or moved to another account, so start with a small amount.
@@ -147,7 +147,7 @@ against the live service.
 
 ## Staff roles
 
-`TGO_TAXI_ADMIN_PHONES` makes those numbers super admins; everyone else gets a role in the admin
+`TBOR_TAXI_ADMIN_PHONES` makes those numbers super admins; everyone else gets a role in the admin
 website under **Staff**. The roles and what each may do are in `backend/app/taxi/access.py`:
 
 | Role | For | Area |

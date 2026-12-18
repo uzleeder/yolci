@@ -1,4 +1,4 @@
-"""T-AI in TGO: a rule-based trip assistant (no external AI service).
+"""T-AI in TBOR: a rule-based trip assistant (no external AI service).
 
 It reads a request such as "Sariosiyodan Toshkentga ertaga 2 kishi", "из Термеза в Ташкент завтра"
 or "from Denov to Samarkand on 20.12, 3 people" and turns it into a taxi search the app runs. It

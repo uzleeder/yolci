@@ -1,7 +1,7 @@
-# TGO (taksi ilovasi) — pilot uchun texnik topshiriq
+# TBOR (taksi ilovasi) — pilot uchun texnik topshiriq
 
-> Eslatma (2026-12-14): bu hujjat TGO hali T-Port ichida boʻlgan paytda yozilgan. Endi TGO alohida
-> loyiha (oʻz API, bazasi va ilovasi bilan); matndagi «T-Port» TGO deb oʻqilsin. Kirish endi SMS kod orqali.
+> Eslatma (2026-12-14): bu hujjat TBOR hali T-Port ichida boʻlgan paytda yozilgan. Endi TBOR alohida
+> loyiha (oʻz API, bazasi va ilovasi bilan); matndagi «T-Port» TBOR deb oʻqilsin. Kirish endi SMS kod orqali.
 
 Holati: **qoralama, koʻrib chiqish uchun** (2026-12-14). Bu hujjat kod yozishdan oldingi kelishuv:
 nimalar quriladi, qanday ishlaydi va pilotni haqiqiy odamlar bilan boshlashdan oldin nimalar hal
@@ -264,9 +264,9 @@ Bot tokenini hech kimga (shu jumladan chatga) yubormang; uni faqat sozlamalarga 
 **Lokal (kompyuterda):** loyiha ildizidagi `.env` fayliga (gitga tushmaydi):
 
 ```
-TGO_TELEGRAM_BOT_TOKEN=<BotFather bergan token>
-TGO_TELEGRAM_BOT_USERNAME=uz_tg_name_bot
-TGO_TAXI_ADMIN_PHONES=["+998XXXXXXXXX"]
+TBOR_TELEGRAM_BOT_TOKEN=<BotFather bergan token>
+TBOR_TELEGRAM_BOT_USERNAME=uz_tg_name_bot
+TBOR_TAXI_ADMIN_PHONES=["+998XXXXXXXXX"]
 ```
 
 `node scripts/dev.mjs` token borligini koʻrib, botni avtomatik ishga tushiradi (long polling:
@@ -274,7 +274,7 @@ Telegram `localhost`ga ulana olmaydi). Botda webhook oʻrnatilgan boʻlsa, avval
 `python -m app.taxi.poll --delete-webhook`.
 
 **Vercel (production):** Settings → Environment Variables'ga yuqoridagi uchtasi va
-`TGO_TELEGRAM_WEBHOOK_SECRET` (32+ tasodifiy belgi). Deploydan keyin bir marta:
+`TBOR_TELEGRAM_WEBHOOK_SECRET` (32+ tasodifiy belgi). Deploydan keyin bir marta:
 
 ```
 python -m app.taxi.poll --set-webhook https://t-port-uz.vercel.app/api/v1/taxi/telegram/webhook
@@ -298,7 +298,7 @@ python -m app.taxi.poll --set-webhook https://t-port-uz.vercel.app/api/v1/taxi/t
   Uch tilda, telefon uchun. Sahifalar har 15 soniyada yangilanadi; tezkor xabar Telegram orqali.
 * **4-bosqich (admin paneli) tayyor:** `/taxi/admin` — haydovchilar navbati (hujjat rasmlari,
   tasdiqlash, rad etish, toʻxtatish), buyurtmalar, toʻlovlar va pulni qaytarish, tariflar,
-  olib ketish joylari, shikoyatlar, statistika. Faqat `TGO_TAXI_ADMIN_PHONES` dagi raqamlar
+  olib ketish joylari, shikoyatlar, statistika. Faqat `TBOR_TAXI_ADMIN_PHONES` dagi raqamlar
   bilan kirganlarga ochiladi.
 * Keyingi: 5-bosqich — 1-boʻlimdagi masalalar hal boʻlgach, haqiqiy haydovchi va yoʻlovchilar
   bilan sinov.

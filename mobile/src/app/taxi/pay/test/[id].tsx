@@ -8,7 +8,7 @@
  * status moving with it -- instead of ending at a link to nowhere.
  *
  * It is not a model for a real gateway page. A live method (Click, Uzum Pay) sends the passenger
- * to that provider's own hosted page, and TGO never sees a card number.
+ * to that provider's own hosted page, and TBOR never sees a card number.
  */
 import { useState } from "react";
 import { Stack, router, useLocalSearchParams } from "expo-router";

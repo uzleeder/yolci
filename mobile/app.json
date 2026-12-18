@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "TGO",
-    "slug": "tgo",
+    "name": "TBOR",
+    "slug": "tbor",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "uz.uzleeder.tgo"
+      "bundleIdentifier": "uz.uzleeder.tbor"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "uz.uzleeder.tgo"
+      "package": "uz.uzleeder.tbor"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,14 +29,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "TGO uses your photos only for the driver documents you choose to upload.",
-          "cameraPermission": "TGO uses the camera only to photograph driver documents you choose to upload."
+          "photosPermission": "TBOR uses your photos only for the driver documents you choose to upload.",
+          "cameraPermission": "TBOR uses the camera only to photograph driver documents you choose to upload."
         }
       ],
       "expo-font"
     ],
-    "scheme": "tgo",
-    "description": "TGO — taxi app for Uzbekistan (UzLeeder).",
+    "scheme": "tbor",
+    "description": "TBOR — taxi app for Uzbekistan (UzLeeder).",
     "experiments": {
       "typedRoutes": false
     }
