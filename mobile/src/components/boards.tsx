@@ -58,7 +58,7 @@ export function TripStatus({
       end={{ x: 0.9, y: 1 }}
       style={{
         flexDirection: "row", alignItems: "center", gap: 11, minHeight: 100, padding: 15,
-        marginHorizontal: 16, marginVertical: 6, borderRadius: 26,
+        marginHorizontal: 16, marginVertical: 6, borderRadius: 18,
         borderWidth: 1, borderColor: color.liveEdge,
         boxShadow: "inset 0 2px 3px rgba(255,255,255,0.31), 0 4px 13px rgba(66,32,8,0.18)",
       }}

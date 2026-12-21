@@ -23,7 +23,7 @@ export function AccountMenu({ driving }: { driving: boolean }) {
   return (
     <Screen title={t("tabProfile")}>
       <LinearGradient colors={[color.headerFrom, color.btnFrom]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={{ alignItems: "center", gap: space.xs, borderRadius: 28, padding: space.lg }}>
+        style={{ alignItems: "center", gap: space.xs, borderRadius: 18, padding: space.lg }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("myAccount")} onPress={edit} style={{ borderWidth: 3, borderColor: "#FFFFFFC9", borderRadius: 50 }}>
           <Avatar photo={me?.profile_photo} name={me?.display_name ?? me?.phone} size={88} />
           <View style={{ position: "absolute", right: 0, bottom: 0, padding: 6, borderRadius: 18, backgroundColor: color.surface }}>

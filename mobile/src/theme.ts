@@ -19,9 +19,17 @@ export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = {
   day: "light",
   night: "dark",
 };
-/** Blur strength. Kept moderate on purpose: blur is the most expensive thing a cheap Android
- *  GPU can be asked to do every frame, and past about 30 it costs more than it shows. */
-export const BLUR = 28;
+/** Blur strength.
+ *
+ *  The design asks for `backdrop-filter: blur(17px) saturate(125%)`, and expo-blur on web turns
+ *  an intensity into a pixel radius of intensity/5 -- so 85 is the design's 17px exactly. On a
+ *  phone the same number is a strong frost, which is what a card this translucent needs: the
+ *  fill no longer hides what is behind it, so the blur has to.
+ *
+ *  It is still the most expensive thing a cheap Android GPU is asked to draw, which is why blur
+ *  goes on surfaces and never on the rows inside them.
+ */
+export const BLUR = 85;
 
 // Yölçi's own variables, copied from the design file rather than matched by eye:
 //
@@ -70,8 +78,11 @@ const day = {
   pageFrom: "#FFF9F1",
   pageMid: "#FFEDDB",
   pageTo: "#FFF8EF",
-  cardFrom: "rgba(255,255,255,0.93)",
-  cardTo: "rgba(255,255,255,0.66)",
+  // Glass, not white paper. The fill is low enough that the page, the photograph or the map
+  // behind a card is visibly diffused through it; what keeps the card readable at that opacity
+  // is the lit edge and the drop below it, not the fill.
+  cardFrom: "rgba(255,255,255,0.72)",
+  cardTo: "rgba(255,251,246,0.40)",
   btnFrom: "#FF8319",
   btnTo: "#CE3500",
   dangerFrom: "#D23051",
@@ -79,10 +90,10 @@ const day = {
   star: "#F5A623",
   successSoft: "#C7FAE9",
   warnSoft: "#FFEEDA",
-  glassFill: "rgba(255,253,251,0.74)",
-  glassDeep: "#FFFFFF",
-  glassEdge: "rgba(255,255,255,0.94)",
-  glassSheen: "rgba(255,255,255,0.95)",
+  glassFill: "rgba(255,252,248,0.54)",
+  glassDeep: "rgba(255,252,248,0.88)",
+  glassEdge: "rgba(255,255,255,0.86)",
+  glassSheen: "rgba(255,255,255,0.92)",
   // `top*` is the sheet the content sits on: the design's `.content`, a 158deg wash with a warm
   // radial in its upper right and the faintest lift where it meets the header.
   topFrom: "#FFF9EF",
@@ -126,14 +137,14 @@ const night: typeof day = {
   overlay: "rgba(10,9,11,0.66)", headerFrom: "#201E20", headerMid: "#2A2325", headerTo: "#503021",
   heroVeil: "#201E20F2", heroVeilSoft: "#201E20B8",
   pageFrom: "#201E20", pageMid: "#1A181A", pageTo: "#141316",
-  cardFrom: "rgba(41,39,41,0.96)", cardTo: "rgba(32,30,32,0.98)",
+  cardFrom: "rgba(50,47,50,0.70)", cardTo: "rgba(32,30,32,0.52)",
   btnFrom: "#FF9B4B", btnTo: "#FF702A",
   // Deleting an account has to look like deleting an account. The day pair goes muddy on
   // charcoal, so night keeps your error colours instead: #FFADB3 on #49272E.
   dangerFrom: "#8E2733", dangerTo: "#49272E",
   successSoft: "#173E34", warnSoft: "#483718",
-  glassFill: "rgba(41,39,41,0.94)", glassDeep: "#333034", glassEdge: "#413D41",
-  glassSheen: "#3A373A",
+  glassFill: "rgba(41,39,41,0.58)", glassDeep: "rgba(41,39,41,0.90)",
+  glassEdge: "rgba(255,228,210,0.20)", glassSheen: "rgba(255,228,210,0.16)",
   topFrom: "#201E20", topTo: "#141316", topInk: "#FAF4EE", topRule: "rgba(250,244,238,0.12)",
   topWash: "rgba(255,255,255,0.05)",
   hubFill: "#333034", hubEdge: "#413D41", hubInk: "#FFA16B",
@@ -275,7 +286,7 @@ const driveDay: DriveSurface = {
   pageGlow: "rgba(255,103,0,0.30)",
   sheetFrom: "#FFF9EF", sheetMid: "#FFDECB", sheetTo: "#FFF6E9",
   ink: "#231711", sub: "#6A544A", link: "#B63805", divider: "rgba(66,52,46,0.125)",
-  cardFrom: "#FFFFFF", cardTo: "rgba(255,251,242,0.65)", cardEdge: "#FFFFFF",
+  cardFrom: "rgba(255,255,255,0.74)", cardTo: "rgba(255,251,242,0.40)", cardEdge: "rgba(255,255,255,0.88)",
   cardShadow:
     "0 7px 18px rgba(143,64,13,0.09), inset 0 2px 2px #FFFFFF, inset 1px -2px 4px rgba(255,222,195,0.24)",
   icFill: "#FFE4CB", icInk: "#B63805",
@@ -298,7 +309,7 @@ const driveNight: DriveSurface = {
   pageGlow: "rgba(255,147,86,0.16)",
   sheetFrom: "#201E20", sheetMid: "#1A181A", sheetTo: "#141316",
   ink: "#FAF4EE", sub: "#C1B7AF", link: "#FFA16B", divider: "#3A373A",
-  cardFrom: "#292729", cardTo: "rgba(41,39,41,0.88)", cardEdge: "#3A373A",
+  cardFrom: "rgba(50,47,50,0.70)", cardTo: "rgba(32,30,32,0.50)", cardEdge: "rgba(255,228,210,0.20)",
   cardShadow:
     "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(250,244,238,0.06), " +
     "inset 0 -2px 4px rgba(0,0,0,0.30)",
@@ -331,7 +342,7 @@ export const color: typeof day = { ...day };
 // They are deliberately all different -- the button being rounder than the card is what makes it
 // sit forward of the card, and flattening them to one number is the fastest way to lose the look.
 export const radius = {
-  sm: 14, md: 16, lg: 25, xl: 25, btn: 28, bar: 37, sheet: 40, pill: 999,
+  sm: 10, md: 12, lg: 18, xl: 18, btn: 28, bar: 37, sheet: 40, pill: 999,
 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
@@ -410,7 +421,7 @@ export function themedStyles<T extends Styles>(make: () => T & Styles): Readonly
 // The design's --lift, copied: 0 10px 26px #84300f20, 0 2px 5px #7d280712,
 // inset 1.5px 2px 3px #ffffffee, inset -2px -3px 6px #fee1c652
 export const LIFT =
-  "0 10px 26px rgba(132,48,15,0.125), 0 2px 5px rgba(125,40,7,0.07), " +
+  "0 10px 26px rgba(132,48,15,0.16), 0 2px 5px rgba(125,40,7,0.09), " +
   "inset 1.5px 2px 3px rgba(255,255,255,0.93), inset -2px -3px 6px rgba(254,225,198,0.32)";
 
 // The design's --buttonshadow: inset 0 1.6px 3px #fee3c9ba, inset 0 -2px 2px #7e240150,

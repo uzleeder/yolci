@@ -166,7 +166,7 @@ export function MapPanel({
   }, [ready, origin, destination, places, onRoute]);
 
   return (
-    <View style={{ height, borderRadius: 20, overflow: "hidden", backgroundColor: "#F0E3D6" }}>
+    <View style={{ height, borderRadius: 18, overflow: "hidden", backgroundColor: "#F0E3D6" }}>
       {/* react-native-web renders the View as a div; Leaflet needs a real element to attach to. */}
       <div ref={box} style={{ width: "100%", height: "100%" }} />
     </View>

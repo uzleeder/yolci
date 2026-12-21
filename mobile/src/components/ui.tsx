@@ -124,16 +124,12 @@ export function Surface({ kind, children }: { kind: SurfaceKind; children: React
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  // Both sides are glass. They differ in density, not in material: the driver's corner is 24
+  // against the passenger's 26, and its rows sit closer together.
   if (useSurface() === "drive") {
     return (
       <View style={[styles.dCard, style]}>
-        <LinearGradient
-          colors={[drive.cardFrom, drive.cardTo]}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
+        <GlassLayers corner={18} surface="drive" />
         {children}
       </View>
     );
@@ -621,7 +617,7 @@ export function Stars({ rating, count }: { rating: number | null; count: number 
 const styles = themedStyles(() => ({
   // The driver system, measured from the design file. Kept beside the passenger ones rather
   // than in a second sheet so that the two stay visible to each other when either is changed.
-  dCard: { borderRadius: 24, borderWidth: 1, borderColor: drive.cardEdge, overflow: "hidden", padding: 17, gap: 10, boxShadow: drive.cardShadow },
+  dCard: { borderRadius: 18, borderWidth: 1, borderColor: drive.cardEdge, overflow: "hidden", padding: 17, gap: 10, boxShadow: drive.cardShadow },
   dBtn: { height: 55, borderRadius: 30, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, borderWidth: 1, borderColor: drive.btnEdge, overflow: "hidden", boxShadow: drive.btnShadow },
   dLine: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 64, paddingVertical: 11, borderTopWidth: 1, borderTopColor: drive.divider },
   dLineIcon: { width: 38, height: 38, borderRadius: 14, backgroundColor: drive.icFill, alignItems: "center", justifyContent: "center" },

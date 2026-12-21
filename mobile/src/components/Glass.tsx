@@ -2,7 +2,7 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { BLUR, BLUR_TINT, color, currentTheme, radius, shadow } from "@/theme";
+import { BLUR, BLUR_TINT, color, currentTheme, drive, radius, shadow } from "@/theme";
 
 /**
  * The frosted surface every card, bar and sheet in Yölçi is made of.
@@ -69,18 +69,28 @@ export function Glass({
  * absolutely positioned, it stays out of the parent's flex flow, so a card that lays its children
  * out in a row still does.
  */
-export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true }: { tone?: Tone; corner?: number; sheen?: boolean }) {
+export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true, surface = "ride" }: { tone?: Tone; corner?: number; sheen?: boolean; surface?: "ride" | "drive" }) {
   // The design's `--glass`, a 128deg wash rather than one flat fill:
   //   linear-gradient(128deg, #ffffffef 0%, #fafdffbd 42%, #edf5ffa8 84%, #fff9)
   // and behind it `backdrop-filter: blur(17px) saturate(125%)`. The wash is what gives the pane
   // a direction -- bright where the light falls, cooler as it turns away -- which a single
   // translucent fill cannot do however carefully it is tuned.
   const deep = tone === "deep";
+  const [from, to] = surface === "drive" ? [drive.cardFrom, drive.cardTo] : [color.cardFrom, color.cardTo];
+  const edge = surface === "drive" ? drive.cardEdge : color.glassSheen;
   return (
-    <View style={[StyleSheet.absoluteFill, { borderRadius: corner, overflow: "hidden" }]} pointerEvents="none">
+    <View
+      style={{
+        // One pixel proud on every side, so the frosting runs under the card's border instead
+        // of stopping just inside it and leaving a lit hairline around each corner.
+        position: "absolute", top: -1, left: -1, right: -1, bottom: -1,
+        borderRadius: corner + 1, overflow: "hidden",
+      }}
+      pointerEvents="none"
+    >
       <BlurView intensity={tone === "bar" ? BLUR + 12 : BLUR} tint={BLUR_TINT[currentTheme()]} style={StyleSheet.absoluteFill} />
       <LinearGradient
-        colors={deep ? [color.glassDeep, color.glassDeep] : [color.cardFrom, color.glassFill, color.cardTo, color.glassSheen]}
+        colors={deep ? [color.glassDeep, color.glassDeep] : [from, color.glassFill, to, edge]}
         locations={deep ? [0, 1] : [0, 0.42, 0.84, 1]}
         start={{ x: 0.12, y: 0 }}
         end={{ x: 0.88, y: 1 }}

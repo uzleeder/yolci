@@ -37,7 +37,7 @@ export function StayLaunch() {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push("/stays")}>
       <LinearGradient colors={[color.headerTo, color.btnFrom]} start={{x:0,y:0}} end={{x:1,y:1}}
-        style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 24, padding: 8, paddingRight: 14 }}>
+        style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18, padding: 8, paddingRight: 14 }}>
         <Image alt="" source={scenes.river} style={{ width: 88, height: 72, borderRadius: 17 }} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -58,7 +58,7 @@ export function Circle({ name, label, onPress, active = false }: {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => ({ width: 42, height: 42, alignItems: "center", justifyContent: "center",
-        backgroundColor: active ? color.primary : "#F8FBFFF5", borderRadius: 22, opacity: pressed ? 0.7 : 1,
+        backgroundColor: active ? color.primary : "#F8FBFFF5", borderRadius: 14, opacity: pressed ? 0.7 : 1,
         boxShadow: "0 3px 12px #4420081A" })}>
       <Icon name={name} size={21} tint={active ? "white" : "#B63805"} />
     </Pressable>
@@ -176,7 +176,7 @@ export function StayCircle({
           colors={[stay.likeFrom, stay.likeTo]}
           start={{ x: 0.15, y: 0 }}
           end={{ x: 0.85, y: 1 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: 20 }]}
+          style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
           pointerEvents="none"
         />
       )}
@@ -202,7 +202,7 @@ export function StayBanner({
       {/* The design puts the valley behind the banner and lets the flat #301611 carry the rest,
           which is what keeps the white title readable wherever the photograph is bright. */}
       <Image alt="" source={scenes.fall} resizeMode="cover" style={s.bannerPhoto} />
-      <LinearGradient pointerEvents="none" colors={["#301611E6", "#301611A6", "#1C0D09F2"]}
+      <LinearGradient pointerEvents="none" colors={["#30161199", "#3016118C", "#1C0D09E0"]}
         style={StyleSheet.absoluteFill} />
       {children}
       <View style={s.heroTitle}>
@@ -412,7 +412,7 @@ export function StayListEnd({ label, onPress }: { label: string; onPress: () => 
 
 const s = themedStyles(() => ({
   card: {
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: stay.cardEdge,
     overflow: "hidden",
@@ -421,8 +421,10 @@ const s = themedStyles(() => ({
   // 237 tall in the design, with the title sitting on its floor and the search bar lapping 35
   // over the edge. The bottom padding is what the search bar covers; without it the bar eats
   // the caption instead.
-  banner: { minHeight: 196, justifyContent: "flex-end", paddingTop: 28, paddingHorizontal: 20, paddingBottom: 46, overflow: "hidden" },
-  bannerPhoto: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  banner: { minHeight: 237, justifyContent: "flex-end", paddingTop: 28, paddingHorizontal: 20, paddingBottom: 46, overflow: "hidden" },
+  // width and height as well as the four edges: on web an absolutely positioned image with
+  // no intrinsic size laid on it only covers what its own pixels happen to fill.
+  bannerPhoto: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 11, marginTop: 22 },
   heroName: { fontFamily: INTER.bold, fontSize: 32, fontWeight: "700", color: "#FFFFFF", letterSpacing: -1.5, lineHeight: 37 },
   heroCaption: { fontFamily: INTER.bold, fontSize: 18, fontWeight: "700", color: "rgba(255,255,255,0.86)", letterSpacing: -0.45, lineHeight: 24 },
@@ -445,7 +447,7 @@ const s = themedStyles(() => ({
   pair: { width: "50%", flexDirection: "row", alignItems: "center", gap: 10, minHeight: 61, paddingLeft: 4 },
   pairLabel: { fontFamily: INTER.regular, fontSize: 14, color: stay.sub, letterSpacing: -0.45, lineHeight: 19 },
   pairValue: { fontFamily: INTER.bold, fontSize: 17, fontWeight: "700", color: stay.ink, letterSpacing: -0.45, lineHeight: 23 },
-  result: { borderRadius: 22, borderWidth: 1, borderColor: stay.cardEdge, overflow: "hidden", boxShadow: stay.cardShadow },
+  result: { borderRadius: 18, borderWidth: 1, borderColor: stay.cardEdge, overflow: "hidden", boxShadow: stay.cardShadow },
   resultPhoto: { height: 143, backgroundColor: color.ice },
   resultRight: { position: "absolute", right: 12, top: 12 },
   hotelText: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 15, minHeight: 65, paddingVertical: 8 },

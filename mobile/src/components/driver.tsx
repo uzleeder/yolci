@@ -142,7 +142,7 @@ const s = themedStyles(() => ({
     overflow: "hidden",
     boxShadow: "inset 0 2px 4px rgba(255,255,255,0.27), 0 -8px 30px rgba(143,64,13,0.08)",
   },
-  dark: { borderRadius: 24, borderWidth: 1, borderColor: drive.darkEdge, overflow: "hidden", padding: 17, gap: 6, boxShadow: "inset 1px 2px 4px rgba(255,215,155,0.38), 0 8px 22px rgba(126,36,1,0.19)" },
+  dark: { borderRadius: 18, borderWidth: 1, borderColor: drive.darkEdge, overflow: "hidden", padding: 17, gap: 6, boxShadow: "inset 1px 2px 4px rgba(255,215,155,0.38), 0 8px 22px rgba(126,36,1,0.19)" },
   tag: { borderRadius: 24, paddingHorizontal: 10, paddingVertical: 6, alignSelf: "flex-start" },
   tagText: { fontFamily: INTER.bold, fontSize: 13, fontWeight: "700", letterSpacing: -0.2, lineHeight: 16 },
   label: { fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: drive.sub, letterSpacing: 1.4, lineHeight: 16, textTransform: "uppercase", paddingHorizontal: 3, paddingTop: 3 },
