@@ -86,7 +86,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (l === "uz" || l === "ru" || l === "en") setLangState(l);
     });
     getItem(THEME_KEY).then((v) => {
-      if (v === "system" || v === "green" || v === "blue" || v === "orange" || v === "dark") setThemePrefState(v);
+      // A theme that no longer exists is not restored: anybody whose phone still holds the old
+      // green from when it was on offer falls back to the default rather than to a blank palette.
+      if (v === "system" || v === "blue" || v === "orange" || v === "dark") setThemePrefState(v);
     });
     refreshMe();
     taxi.config().then(setConfig).catch(() => setConfig(null));

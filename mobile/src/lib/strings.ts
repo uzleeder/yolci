@@ -423,7 +423,6 @@ export const TX = {
   demoTelegramOff: t("No Telegram bot", "Telegram boti yoq", "Бот Telegram не настроен"),
   demoSmsReal: t("Codes go by SMS", "Kodlar SMS orqali keladi", "Коды приходят по SMS"),
   themeSystem: t("Phone", "Telefon", "Как в телефоне"),
-  themeGreen: t("Green", "Yashil", "Зелёная"),
   themeBlue: t("Blue", "Koʻk", "Синяя"),
   themeOrange: t("Orange", "Toʻq sariq", "Оранжевая"),
   themeDark: t("Dark", "Qorongʻi", "Тёмная"),

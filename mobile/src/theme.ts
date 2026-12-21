@@ -11,11 +11,10 @@
 import { Platform, StyleSheet } from "react-native";
 import { INTER } from "@/lib/typeface";
 
-export type ThemeName = "green" | "blue" | "orange" | "dark";
+export type ThemeName = "blue" | "orange" | "dark";
 
 /** How the blur behind glass is tinted, per theme. */
 export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = {
-  green: "light",
   blue: "light",
   orange: "light",
   dark: "dark",
@@ -94,69 +93,6 @@ const blue = {
   womenSoft: "#FBE4F2",
 };
 
-const green: typeof blue = {
-  // The "Papirotnik" ramp in the design's own structure: every token below answers the same
-  // question its blue twin answers, so the geometry, the hairlines and the washes stay where
-  // the design put them and only the hue moves.
-  //
-  // The two brightest greens cannot carry white text -- #57A02B gives about 3:1 -- so they are
-  // kept for gradients, chips and icons, and anything with words on it uses #3B6E1D or darker.
-  // Success stays a teal-leaning green rather than the brand green, because "paid" and "the
-  // brand" must not be the same colour, and amber and red are untouched.
-  primary: "#2F6315",
-  navy: "#08150A",
-  electric: "#A8F07A",
-  ice: "#E9F6DC",
-  white: "#FFFFFF",
-  surface: "#FFFFFF",
-  background: "#DDF0C9",
-  text: "#0F2606",
-  muted: "#3F5B2E",
-  success: "#005744",
-  warning: "#773506",
-  error: "#B82C40",
-  line: "rgba(85,120,60,0.19)",
-  glass: "rgba(252,255,249,0.74)",
-  glassBorder: "rgba(255,255,255,0.94)",
-  deep: "#08150A",
-  onDeep: "#CBE2B4",
-  overlay: "rgba(11,23,5,0.38)",
-  headerFrom: "#08150A",
-  headerTo: "#1E4210",
-  pageFrom: "#FBFEF7",
-  pageTo: "#D2EDB8",
-  cardFrom: "rgba(255,255,255,0.94)",
-  cardTo: "rgba(243,251,235,0.66)",
-  btnFrom: "#5FAE2C",
-  btnTo: "#2C5A12",
-  dangerFrom: "#D23051",
-  dangerTo: "#A0082B",
-  star: "#F5A623",
-  successSoft: "#CEFFED",
-  warnSoft: "#FFF4DF",
-  glassFill: "rgba(252,255,249,0.74)",
-  glassDeep: "#FFFFFF",
-  glassEdge: "rgba(255,255,255,0.94)",
-  glassSheen: "rgba(255,255,255,0.95)",
-  topFrom: "#FBFEF7",
-  topTo: "#D2EDB8",
-  topInk: "#0F2606",
-  topRule: "rgba(21,38,12,0.09)",
-  topWash: "rgba(255,255,255,0.55)",
-  hubFill: "rgba(255,255,255,0.86)",
-  hubEdge: "rgba(255,255,255,0.94)",
-  hubInk: "#2F6315",
-  liveFrom: "#1E4210",
-  liveTo: "#4D9124",
-  liveEdge: "rgba(188,226,159,0.48)",
-  liveInk: "#E8F6DC",
-  liveAccent: "#BCE29F",
-  liveMint: "#A8F07A",
-  // Still its own colour, and still not a green: the seat map must be readable at a glance by
-  // someone who is not reading the caption.
-  women: "#C23E8F",
-  womenSoft: "#FBE4F2",
-};
 
 const orange: typeof blue = {
   primary: "#F26B1D",
@@ -229,7 +165,7 @@ const dark: typeof blue = {
   liveFrom: "#072051", liveTo: "#1440A6", women: "#FF8AC9", womenSoft: "#49204B",
 };
 
-export const PALETTES: Record<ThemeName, typeof blue> = { green, blue, orange, dark };
+export const PALETTES: Record<ThemeName, typeof blue> = { blue, orange, dark };
 
 /**
  * The Sangardak stays screens, which the design file gives a system of their own.
@@ -282,23 +218,6 @@ const stayBlue: StaySurface = {
   divider: "#C1D6EB",
 };
 
-// The same system in the house green. Every hue moves; the mint of "free cancellation" does not,
-// because it has to stay distinguishable from the brand once the brand itself is green.
-const stayGreen: StaySurface = {
-  pageFrom: "#F8FFF2", pageMid: "#D5EFBE", pageTo: "#F1FCE7",
-  ink: "#0F2606", sub: "#3F5B2E", link: "#2F6315",
-  bannerFrom: "#08150A", bannerTo: "#2C6414",
-  card: "rgba(250,255,246,0.93)", cardEdge: "#FFFFFF",
-  cardShadow: "0 7px 15px rgba(53,102,27,0.12), inset 0 2px 4px #FFFFFF",
-  resultFrom: "rgba(255,255,255,0.98)", resultMid: "rgba(255,255,255,0.59)", resultTo: "rgba(236,250,225,0.79)",
-  bodyFrom: "#FFFFFF", bodyMid: "#DCF0C7", bodyTo: "#F2FBE9",
-  circle: "rgba(255,255,255,0.157)", circleEdge: "rgba(255,255,255,0.467)",
-  likeFrom: "#FFFFFF", likeTo: "rgba(221,241,200,0.93)", likeInk: "#2F6315",
-  amenityFrom: "#FFFFFF", amenityTo: "#EFF8E6",
-  picked: "#4D9124", tick: "#3B6E1D",
-  greenFill: "#C4F7E7", greenInk: "#006347",
-  divider: "#CCDEBC",
-};
 
 const stayOrange: StaySurface = {
   ...stayBlue,
@@ -327,7 +246,7 @@ const stayDark: StaySurface = {
   greenFill: dark.successSoft, greenInk: dark.success, divider: dark.line,
 };
 
-const STAYS: Record<ThemeName, StaySurface> = { green: stayGreen, blue: stayBlue, orange: stayOrange, dark: stayDark };
+const STAYS: Record<ThemeName, StaySurface> = { blue: stayBlue, orange: stayOrange, dark: stayDark };
 
 /** The stays palette, mutated in place alongside `color` so imports stay live. */
 export const stay: StaySurface = { ...stayBlue };
@@ -385,22 +304,6 @@ const driveBlue: DriveSurface = {
   darkFrom: "#031342", darkTo: "#114FFF", darkGlow: "#00A3ED", darkEdge: "rgba(98,155,255,0.67)",
 };
 
-// The same system in the house green. The mint of a good tag and the amber of a warning do not
-// move: they have to stay legible as "yes" and "careful" once the brand itself is green.
-const driveGreen: DriveSurface = {
-  pageFrom: "#08150A", pageMid: "#234512", pageVivid: "#4D9124", pageTo: "#C8E8A8", pageGlow: "#A8F07A",
-  sheetFrom: "#EDF7E2", sheetMid: "#FAFDF6", sheetTo: "#DCEFC8",
-  ink: "#0F2606", sub: "#3F5B2E", link: "#2F6315", divider: "rgba(46,76,26,0.125)",
-  cardFrom: "rgba(255,255,255,0.933)", cardTo: "rgba(255,255,255,0.514)", cardEdge: "#FFFFFF",
-  cardShadow: "0 6px 20px rgba(60,102,30,0.07), inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(164,206,124,0.16)",
-  icFill: "#E7F4D9", icInk: "#2F6315",
-  btnFrom: "#6FBB38", btnMid: "#3B6E1D", btnTo: "#1E4210", btnEdge: "#86C65C",
-  btnShadow: "inset 0 2px 4px #D8F7B6, inset 0 -3px 4px rgba(20,62,10,0.53), 0 6px 13px rgba(45,96,20,0.22)",
-  note: "rgba(250,253,246,0.506)",
-  goodFill: "#C7FAE9", goodInk: "#00654D", warnFill: "#FFE9C6", warnInk: "#794109",
-  barTrack: "#E7F4D9", barFrom: "#3B6E1D", barTo: "#A8F07A",
-  darkFrom: "#0C2208", darkTo: "#2F6315", darkGlow: "#7CD93C", darkEdge: "rgba(134,198,92,0.67)",
-};
 
 const driveOrange: DriveSurface = {
   ...driveBlue,
@@ -419,25 +322,31 @@ const driveOrange: DriveSurface = {
 // Night. The sheet is the part that changes character: by day it is a bright panel lifted off a
 // dark page, by night a dark panel lifted off a darker one, so the page has to drop further than
 // the sheet or the two read as a single slab.
+// Taken from the design's own `.night` block rather than derived by darkening the day values:
+//   page   radial-gradient(ellipse at top right, #15488f, #010822 50%)
+//   --base linear-gradient(145deg, #0f2453f5, #020c29fa 80%)
+//   --ink #fff   --blue #86dcff   --sub #c4d7f6
+// The sheet has to drop further than the page or the two read as one slab, which is why the
+// sheet's stops sit below the page's and not above them.
 const driveDark: DriveSurface = {
-  pageFrom: "#040A02", pageMid: "#0E1A09", pageVivid: "#1E4210", pageTo: "#16240F", pageGlow: "#2F6315",
-  sheetFrom: "#16240F", sheetMid: "#1C2E13", sheetTo: "#101B0B",
-  ink: "#EAF6DE", sub: "#9CB68A", link: "#A8E07C", divider: "rgba(168,224,124,0.18)",
-  cardFrom: "rgba(40,60,28,0.86)", cardTo: "rgba(28,44,20,0.70)", cardEdge: "rgba(168,224,124,0.22)",
-  cardShadow: "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(168,224,124,0.10), inset 0 -2px 4px rgba(0,0,0,0.30)",
-  icFill: "rgba(168,224,124,0.14)", icInk: "#A8E07C",
-  btnFrom: "#86C65C", btnMid: "#4D9124", btnTo: "#2C5A12", btnEdge: "#A8E07C",
-  btnShadow: "inset 0 2px 4px rgba(216,247,182,0.5), inset 0 -3px 4px rgba(10,30,5,0.6), 0 6px 13px rgba(0,0,0,0.4)",
-  note: "rgba(28,46,19,0.6)",
-  goodFill: "#123A2C", goodInk: "#7FE3C2", warnFill: "#3A2A10", warnInk: "#FFD79A",
-  barTrack: "rgba(168,224,124,0.16)", barFrom: "#4D9124", barTo: "#A8E07C",
-  darkFrom: "#050D03", darkTo: "#2C5A12", darkGlow: "#6FBB38", darkEdge: "rgba(134,198,92,0.5)",
+  pageFrom: "#010822", pageMid: "#061436", pageVivid: "#15488F", pageTo: "#0A1D44", pageGlow: "#2E7ACB",
+  sheetFrom: "#0F2453", sheetMid: "#132B60", sheetTo: "#020C29",
+  ink: "#FFFFFF", sub: "#C4D7F6", link: "#86DCFF", divider: "rgba(134,220,255,0.18)",
+  cardFrom: "rgba(26,51,95,0.86)", cardTo: "rgba(15,35,73,0.70)", cardEdge: "rgba(134,220,255,0.22)",
+  cardShadow: "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(134,220,255,0.10), inset 0 -2px 4px rgba(0,0,0,0.30)",
+  icFill: "rgba(134,220,255,0.14)", icInk: "#86DCFF",
+  btnFrom: "#398AFF", btnMid: "#154FFB", btnTo: "#082DC0", btnEdge: "#4999FF",
+  btnShadow: "inset 0 2px 4px rgba(145,234,255,0.5), inset 0 -3px 4px rgba(7,30,180,0.6), 0 6px 13px rgba(0,0,0,0.4)",
+  note: "rgba(16,36,72,0.6)",
+  goodFill: "#0B3D37", goodInk: "#77E3BE", warnFill: "#392815", warnInk: "#FFCC88",
+  barTrack: "rgba(134,220,255,0.16)", barFrom: "#184BFD", barTo: "#86DCFF",
+  darkFrom: "#010822", darkTo: "#15488F", darkGlow: "#2E7ACB", darkEdge: "rgba(98,155,255,0.5)",
 };
 
-const DRIVES: Record<ThemeName, DriveSurface> = { green: driveGreen, blue: driveBlue, orange: driveOrange, dark: driveDark };
+const DRIVES: Record<ThemeName, DriveSurface> = { blue: driveBlue, orange: driveOrange, dark: driveDark };
 
 /** The driver palette, mutated in place alongside `color` so imports stay live. */
-export const drive: DriveSurface = { ...driveGreen };
+export const drive: DriveSurface = { ...driveBlue };
 
 
 /** The active palette (mutated in place by applyTheme, so existing imports see the change). */

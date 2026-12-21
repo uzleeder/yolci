@@ -807,7 +807,6 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const { t, themePref, setThemePref } = useApp();
   const options: { value: ThemePref; label: string; swatch: [string, string] }[] = [
     { value: "system", label: t("themeSystem"), swatch: ["#216BFF", "#061129"] },
-    { value: "green", label: t("themeGreen"), swatch: ["#86C65C", "#3B6E1D"] },
     { value: "blue", label: t("themeBlue"), swatch: ["#216BFF", "#0938D6"] },
     { value: "orange", label: t("themeOrange"), swatch: ["#FF9F43", "#F26B1D"] },
     { value: "dark", label: t("themeDark"), swatch: ["#131C2E", "#0B1220"] },

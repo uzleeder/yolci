@@ -21,7 +21,7 @@ import { getItem, setItem } from "@/lib/storage";
 import { useApp } from "@/lib/state";
 import { photoUrl, type Property } from "@/lib/stays";
 import { INTER } from "@/lib/typeface";
-import { color, currentTheme, space, stay, themedStyles } from "@/theme";
+import { color, currentTheme, space, stay, themedStyles, type ThemeName } from "@/theme";
 
 export const scenes = {
   river: require("../../assets/sangardak/river.png"),
@@ -117,7 +117,7 @@ export function PropertyImage({ house, height = 141, wide = false }: { house: Pr
   </View>;
 }
 
-const TINT = { green: "light", blue: "light", orange: "light", dark: "dark" } as const;
+const TINT: Record<ThemeName, "light" | "dark"> = { blue: "light", orange: "light", dark: "dark" };
 
 /** `.stCard`: the frosted panel every stays screen is built from. */
 export function StayCard({
