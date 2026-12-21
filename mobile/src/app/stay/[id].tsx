@@ -1,132 +1,109 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { PageBackground } from "@/components/Glass";
+import { useState } from "react";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BoardChip, BoardHeader, BoardNote, BoardRow, Sheet } from "@/components/boards";
-import { Button, Card, ErrorText, Loading, Money, Small, goBack } from "@/components/ui";
+import { Button, Card, ErrorText, Icon, Loading, Money, Small, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { Photo } from "@/app/stays";
+import { Circle, Heart, PropertyImage, scenes, useSavedHotels } from "@/components/stays";
+import { stayDate } from "@/lib/staySearch";
 import { nightsBetween, stays, type Room } from "@/lib/stays";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
-import { taxi, type PaymentCard } from "@/lib/taxi";
+import { taxi, tashkentDate, type PaymentCard } from "@/lib/taxi";
 import { INTER } from "@/lib/typeface";
-import { color, font, radius, space } from "@/theme";
+import { color, font, space, stay } from "@/theme";
 
-/**
- * One house: what it offers, what a room costs, and asking for one.
- *
- * The design's last screen is "Confirm and pay". This one says "Ask the house", and the
- * difference is the whole point: TBOR has no agreement with these houses and no way to take
- * money, so it cannot confirm a bed or charge for it. The guest asks, the house answers, and the
- * money changes hands at the door. The screen says all three of those things rather than leaving
- * a confident-looking button to imply otherwise.
- */
 export default function Stay() {
-  const { id, from, to, guests } = useLocalSearchParams<{ id: string; from?: string; to?: string; guests?: string }>();
-  const { t } = useApp();
+  const { id, from = tashkentDate(1), to = tashkentDate(3), guests } = useLocalSearchParams<{ id: string; from?: string; to?: string; guests?: string }>();
+  const { t, lang, me } = useApp();
   const party = Number(guests ?? 2) || 2;
-  const nights = from && to ? nightsBetween(from, to) : 0;
-
-  const load = useCallback(() => stays.property(String(id), from, to, party), [id, from, to, party]);
-  const { data: house, error } = useLoad(load, 0);
-  const [picked, setPicked] = useState<Room | null>(null);
+  const nights = nightsBetween(from, to);
+  const { data: house, error } = useLoad(() => stays.property(id, from, to, party), 0);
+  const [selected, select] = useState<string>();
+  const [review, setReview] = useState(false);
+  const saved = useSavedHotels();
+  const inset = useSafeAreaInsets();
+  const picked = house?.rooms.find(r => r.id === selected && r.free && r.capacity >= party);
+  const back = () => review ? setReview(false) : goBack();
+  const changeDates = () => router.dismissTo("/stays");
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.background }}>
+    <LinearGradient colors={[stay.bodyFrom, stay.bodyMid, stay.bodyTo]} style={{ flex: 1 }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <PageBackground />
-      <BoardHeader title={house?.name ?? t("stays")} onBack={goBack} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: 140, gap: space.lg }}>
+      {(!house || (review && picked)) && <BoardHeader title={t(review ? "stayReview" : "stays")} onBack={back} />}
+      <ScrollView showsVerticalScrollIndicator={false} key={review ? "review" : "rooms"} contentContainerStyle={{ paddingBottom: 132 }}>
         <ErrorText error={error} />
-        {!house ? (
-          !error && <Loading />
-        ) : picked ? (
-          <AskForm
-            house={house.name}
-            room={picked}
-            from={String(from)}
-            to={String(to)}
-            nights={nights}
-            guests={party}
-            freeCancelDays={house.free_cancel_days}
-            onBack={() => setPicked(null)}
-          />
+        {!house ? !error && <Loading /> : review && picked ? (
+          <View style={{ paddingHorizontal: 16 }}>
+            <AskForm house={house.name} room={picked} from={from} to={to} nights={nights} guests={party}
+              freeCancelDays={house.free_cancel_days} onBack={back} />
+          </View>
         ) : (
           <>
-            <Card style={{ padding: 0, overflow: "hidden", gap: 0 }}>
-              <Photo id={house.photo_ids[0]} name={house.name} height={190} />
-              <View style={{ padding: space.md, gap: 8 }}>
-                <Text style={font.h2}>{house.name}</Text>
+            <PropertyImage house={house} wide height={268} />
+            <View style={{ position: "absolute", top: inset.top + 14, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" }}>
+              <Circle name="arrow-back" label={t("back")} onPress={goBack} />
+              <Heart id={house.id} saved={saved} />
+            </View>
+            <LinearGradient colors={[stay.bodyFrom, stay.bodyMid, stay.bodyTo]}
+              style={{ marginTop: -33, borderTopLeftRadius: 34, borderTopRightRadius: 34, padding: 18, gap: 13 }}>
+              <Text style={font.title}>{house.name}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Icon name="location-outline" size={17} />
                 <Small>{house.area ?? ""}</Small>
-                {house.about ? <Text style={font.body}>{house.about}</Text> : null}
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
-                  {house.amenities.map((a) => (
-                    <BoardChip key={a} label={t(`amenity.${a}` as TxKey)} />
-                  ))}
-                </View>
               </View>
-            </Card>
-
-            {house.note ? <BoardNote text={t("stayDemo")} tone="warn" /> : null}
-
-            <Card style={{ paddingVertical: 0 }}>
-              {house.check_in_from ? (
-                <BoardRow icon="enter-outline" label={t("stayCheckIn").replace("{t}", house.check_in_from)} />
-              ) : null}
-              {house.check_out_by ? (
-                <BoardRow icon="exit-outline" label={t("stayCheckOut").replace("{t}", house.check_out_by)} />
-              ) : null}
-              <BoardRow icon="call-outline" label={t("stayCall")} detail={house.phone} last />
-            </Card>
-
-            <Text style={font.h2} accessibilityRole="header">
-              {t("stayPickRoom")}
-            </Text>
-            {house.rooms.length === 0 ? (
-              <BoardNote text={t("stayNoRooms")} />
-            ) : (
-              house.rooms.map((room) => (
-                <RoomRow
-                  key={room.id}
-                  room={room}
-                  nights={nights}
-                  onPick={() => setPicked(room)}
-                  tooSmall={room.capacity < party}
-                />
-              ))
-            )}
+              {house.about && <Text style={font.body}>{house.about}</Text>}
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {house.amenities.map(a => <BoardChip key={a} label={t(`amenity.${a}` as TxKey)} />)}
+              </View>
+              {house.note && <BoardNote text={t("stayDemo")} tone="warn" />}
+              <Card style={{ paddingVertical: 0 }}>
+                <BoardRow icon="calendar-outline" label={stayDate(from, lang) + " – " + stayDate(to, lang) + " · " + party + " " + t("stayGuests")}
+                  detail={t("stayChange")} onPress={changeDates} last />
+              </Card>
+              <Text style={font.h2} accessibilityRole="header">{t("stayPickRoom")}</Text>
+              {!house.rooms.length && <BoardNote text={t("stayNoRooms")} />}
+              {house.rooms.map((room, i) => {
+                const gone = !room.free || room.capacity < party;
+                const active = picked?.id === room.id;
+                return (
+                  <Pressable key={room.id} accessibilityRole="radio" accessibilityState={{ checked: active, disabled: gone }}
+                    disabled={gone} onPress={() => select(room.id)} style={{ opacity: gone ? 0.6 : 1,
+                      backgroundColor: stay.card, borderRadius: 22, boxShadow: stay.cardShadow, padding: 10,
+                      borderColor: active ? stay.picked : stay.cardEdge, borderWidth: 2, gap: 10, alignItems: "center", flexDirection: "row" }}>
+                    {house.note && house.area === "Sangardak" &&
+                      <Image alt="" source={i % 2 ? scenes.deluxe : scenes.suite} style={{ width: "27%", height: 92, borderRadius: 14 }} />}
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={font.h3}>{room.name}</Text>
+                      <Small>{t("stayGuests")}: {room.capacity} · {gone ? t("stayNoRooms") : t("stayFreeLeft").replace("{n}", String(room.free))}</Small>
+                      <Money amount={room.price} style={{ fontFamily: INTER.bold, color: stay.link, fontSize: 17 }} />
+                      <Small>{t("stayPerNight")}</Small>
+                    </View>
+                    <Icon name={active ? "checkmark-circle" : "ellipse-outline"} size={23} tint={active ? stay.tick : stay.sub} />
+                  </Pressable>
+                );
+              })}
+              {picked && <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <Small>{t("stayNights").replace("{n}", String(nights))}</Small>
+                <Money amount={picked.price * nights} style={{ fontSize: 21 }} />
+              </View>}
+              <Button label={t(!picked ? "staySelect" : me ? "stayReview" : "signIn")} disabled={!picked}
+                onPress={() => me ? setReview(true) : router.push("/login?returnTo=stay")} />
+              <Card style={{ paddingVertical: 0 }}>
+                {house.check_in_from && <BoardRow icon="enter-outline" label={t("stayCheckIn").replace("{t}", house.check_in_from)} />}
+                {house.check_out_by && <BoardRow icon="exit-outline" label={t("stayCheckOut").replace("{t}", house.check_out_by)} />}
+                <BoardRow icon="call-outline" label={t("stayCall")} detail={house.phone} last />
+              </Card>
+            </LinearGradient>
           </>
         )}
       </ScrollView>
-    </View>
+    </LinearGradient>
   );
 }
 
-function RoomRow({ room, nights, onPick, tooSmall }: { room: Room; nights: number; onPick: () => void; tooSmall: boolean }) {
-  const { t } = useApp();
-  const gone = room.free === 0 || tooSmall;
-  return (
-    <Pressable accessibilityRole="button" disabled={gone} onPress={onPick} style={gone ? { opacity: 0.55 } : undefined}>
-      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", color: color.text }}>{room.name}</Text>
-          <Small>
-            {t("stayGuests")}: {room.capacity}
-            {room.free !== null ? ` · ${t("stayFreeLeft").replace("{n}", String(room.free))}` : ""}
-          </Small>
-        </View>
-        <View style={{ alignItems: "flex-end", gap: 2 }}>
-          <Money amount={room.price} style={{ fontFamily: INTER.bold, fontSize: 17 }} />
-          <Small>{t("stayPerNight")}</Small>
-          {nights > 0 ? <Small>{t("stayNights").replace("{n}", String(nights))}</Small> : null}
-        </View>
-      </Card>
-    </Pressable>
-  );
-}
-
-/** The design's third screen, told truthfully: a request, with the money owed to the house. */
 function AskForm({
   house,
   room,
@@ -188,6 +165,7 @@ function AskForm({
           onPress={() => setCard(null)}
           last={(cards.data ?? []).length === 0}
         />
+        <ErrorText error={cards.error} />
         {(cards.data ?? []).map((c, i) => (
           <BoardRow
             key={c.id}
@@ -219,9 +197,9 @@ function AskForm({
       )}
 
       <ErrorText error={action.error} />
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        <Button kind="secondary" label={t("telegramCancel")} style={{ flex: 1 }} onPress={onBack} />
-        <Button label={t("staySend")} icon="paper-plane-outline" busy={action.busy} style={{ flex: 1.4 }} onPress={send} />
+      <View style={{ gap: space.sm }}>
+        <Button kind="secondary" label={t("telegramCancel")} onPress={onBack} />
+        <Button label={t("staySend")} icon="paper-plane-outline" busy={action.busy} onPress={send} />
       </View>
     </Sheet>
   );

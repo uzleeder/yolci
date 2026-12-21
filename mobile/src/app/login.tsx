@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { Button, Card, ErrorText, Field, Icon, Screen, Segmented, Small, Wordmark } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
@@ -26,6 +26,15 @@ const HOME = (framedAsDriver ? "/(tabs)/driver" : "/(tabs)") as never;
 
 export default function Login() {
   const { t, config, signIn, refreshMe } = useApp();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const complete = useCallback((hasName: boolean) => {
+    if (returnTo === "stay" && router.canGoBack()) {
+      if (hasName) router.back();
+      else router.replace("/name?returnTo=stay");
+    } else if (returnTo === "driver") {
+      router.replace(hasName ? "/(tabs)/driver" : "/name?returnTo=driver");
+    } else router.replace(hasName ? HOME : "/name");
+  }, [returnTo]);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [digits, setDigits] = useState("");
@@ -50,9 +59,9 @@ export default function Login() {
   const finish = useCallback(
     async (token: string, who: { display_name: string | null }) => {
       await signIn(token);
-      router.replace(who.display_name ? HOME : "/name");
+      complete(!!who.display_name);
     },
-    [signIn],
+    [signIn, complete],
   );
 
   /** While a Telegram sign-in is open, ask the API every two seconds whether it completed. */
@@ -108,14 +117,14 @@ export default function Login() {
     if (!r.user.display_name && name.trim().length >= 2) {
       await taxi.setName(name.trim()).catch(() => undefined);
       await refreshMe();
-      router.replace(HOME);
+      complete(true);
       return;
     }
-    router.replace(r.user.display_name ? HOME : "/name");
+    complete(!!r.user.display_name);
   }
 
   const header = (
-    <View style={{ alignItems: "center", gap: space.sm, marginTop: space.xl }}>
+    <View style={{ alignItems: "center", gap: space.sm, marginTop: space.sm }}>
       {sentTo ? (
         <>
           <LinearGradient colors={["#2BD49A", color.success]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 96, height: 96, borderRadius: 30, alignItems: "center", justifyContent: "center" }}>
@@ -124,7 +133,10 @@ export default function Login() {
           <Text style={[font.title, { color: color.navy, textAlign: "center" }]}>{t("verifyPhone")}</Text>
         </>
       ) : (
-        <Wordmark size={60} />
+        <LinearGradient colors={[color.headerFrom, color.btnFrom]} start={{x:0,y:0}} end={{x:1,y:1}} style={{ width: "100%", borderRadius: radius.xl, paddingLeft: 20, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Wordmark tint="white" size={42} />
+          <Image alt="" source={require("../../assets/sangardak/booking.webp")} resizeMode="contain" style={{ width: "49%", height: 152, marginTop: 6 }} />
+        </LinearGradient>
       )}
     </View>
   );

@@ -113,7 +113,7 @@ export function Sheet({ children, style }: { children: ReactNode; style?: StyleP
       <LinearGradient
         // `--base: linear-gradient(149deg,#e6f2fff5,#f7fbfff5 33%,#d2e6fff5 75%,#f7fcff)` -- a
         // sheet that is almost white, tinted just enough to tell it from the cards on it.
-        colors={[color.ice, color.white, color.ice, color.white]}
+        colors={[color.pageFrom, color.background, color.pageTo, color.pageFrom]}
         locations={[0, 0.33, 0.75, 1]}
         start={{ x: 0.12, y: 0 }}
         end={{ x: 0.88, y: 1 }}
@@ -125,40 +125,17 @@ export function Sheet({ children, style }: { children: ReactNode; style?: StyleP
   );
 }
 
-/**
- * The page behind the glass, as the design builds it: a flat `--bg` with one wash at the top.
- *
- * The design does not tint the whole page. `main` is a flat `#f4f7fc`, and the only gradient is
- * `.content:before` -- a 222px sheet with 40px top corners, a white hairline along its top edge
- * and an inset white glow, washed 128deg from `#f9fcff` to `#c8e1ff`. That sheet is what makes
- * the content read as lifted off the page, and running the gradient the whole way down instead
- * (which is what this used to do) loses the lift and tints every screen far bluer than the
- * design ever does.
- */
+/** Pale gradient for card lists or a saturated header behind a raised sheet. */
 export function PageBackground({ sheet = true }: { sheet?: boolean }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* The page itself is a colour in the design, not a tint:
-            radial-gradient(ellipse at 93% 22%, #16c6ff, transparent 38%),
-            linear-gradient(145deg, #010925, #092bae 32%, #124bff 50%, #a3ceff)
-          It shows above the sheet and along the edges, which is what gives these screens their
-          sky. A flat background there loses the depth the sheet is cut out of. */}
       <LinearGradient
-        colors={[color.headerFrom, color.headerTo, color.btnFrom, color.pageTo]}
-        locations={[0, 0.32, 0.5, 1]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={StyleSheet.absoluteFill}
+        colors={sheet ? [color.pageFrom, color.pageTo, color.background] : [color.headerFrom, color.headerTo, color.btnFrom]}
+        start={{ x: 0, y: 0 }} end={{ x: 0.94, y: 1 }} style={StyleSheet.absoluteFill}
       />
-      {sheet && (
-        <View style={{ position: "absolute", left: 0, right: 0, top: -10, height: 222, borderTopLeftRadius: radius.sheet, borderTopRightRadius: 44, overflow: "hidden", borderTopWidth: 1, borderTopColor: color.white }}>
-          <LinearGradient
-            colors={[color.pageFrom, color.pageTo]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0.62, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
+      {!sheet && (
+        <LinearGradient colors={["transparent", color.electric]} start={{ x: 0.42, y: 0.8 }} end={{ x: 1, y: 0 }}
+          style={{ position: "absolute", top: 0, right: 0, left: 0, height: 230, opacity: 0.42 }} />
       )}
     </View>
   );

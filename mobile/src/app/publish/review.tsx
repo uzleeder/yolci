@@ -20,7 +20,7 @@ import { space } from "@/theme";
 import { PublishStep } from "./_shell";
 
 export default function PublishReview() {
-  const { t, lang } = useApp();
+  const { t, lang, me, driverStatus } = useApp();
   const draft = useDraft();
   const publish = useAction();
   const [places, setPlaces] = useState<Place[]>([]);
@@ -36,6 +36,8 @@ export default function PublishReview() {
   const price = Number(draft.price) || 0;
 
   const send = async (go: boolean) => {
+    if (!me) return router.push("/login");
+    if (driverStatus !== "approved") return router.push("/(tabs)/driver");
     const trip = await publish.run(() =>
       taxi.createTrip({
         origin_id: draft.origin,
@@ -59,8 +61,8 @@ export default function PublishReview() {
       action={
         <>
           <ErrorText error={publish.error} />
-          <Button label={t("publishRide")} busy={publish.busy} onPress={() => send(true)} />
-          <Button kind="secondary" label={t("saveDraft")} busy={publish.busy} onPress={() => send(false)} />
+          <Button label={t(me ? "publishRide" : "signIn")} busy={publish.busy} onPress={() => send(true)} />
+          {me && <Button kind="secondary" label={t("saveDraft")} busy={publish.busy} onPress={() => send(false)} />}
           <Button kind="secondary" label={t("editRoute")} onPress={() => router.push("/publish?again=1")} />
         </>
       }

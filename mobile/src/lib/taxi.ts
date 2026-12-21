@@ -366,6 +366,24 @@ const WEEKDAYS: Record<string, string[]> = {
   ru: ["вс", "пн", "вт", "ср", "чт", "пт", "сб"],
 };
 
+// Months are written out here for the same reason the weekdays are: Intl has no Uzbek month
+// names on the platforms this runs on, and asks for "uz-UZ" come back as "M12", which is not a
+// date anybody in Sariosiyo reads.
+const MONTHS: Record<string, string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  uz: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
+  ru: ["янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."],
+};
+
+/** "12-may" in Uzbek, "12 May" in English, "12 мая" in Russian, from a plain YYYY-MM-DD. */
+export function dayMonth(day: string, lang: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  if (!y || !m || !d) return day;
+  const name = (MONTHS[lang] ?? MONTHS.en)[m - 1];
+  if (lang === "uz") return uzOut(`${d}-${name}`);
+  return `${d} ${name}`;
+}
+
 /** "15.12, Tue" in Tashkent time. */
 export function tashkentDay(iso: string, lang: string): string {
   const local = new Date(new Date(iso).getTime() + H5);

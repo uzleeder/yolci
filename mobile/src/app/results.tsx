@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PageBackground } from "@/components/Glass";
-import { BoardButton, BoardHeader, BoardNote, BoardSegmented, Sheet } from "@/components/boards";
+import { BoardButton, BoardHeader, BoardSegmented, Sheet } from "@/components/boards";
 import { Card, Chips, Empty, ErrorText, H2, Icon, Loading, Money, Small } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useOverlay } from "@/components/Overlay";
@@ -25,7 +25,7 @@ type Sort = "time" | "price" | "seats";
  * on the publish screen.
  */
 export default function Results() {
-  const { t, lang, config, places } = useApp();
+  const { t, lang, config, places, me } = useApp();
   const p = useLocalSearchParams<{ origin: string; destination: string; date: string; seats: string; category?: string; after?: string }>();
   const seats = Number(p.seats) || 1;
   const [category, setCategory] = useState(p.category || "all");
@@ -107,8 +107,9 @@ export default function Results() {
           <Loading />
         ) : trips.length === 0 ? (
           <View style={{ gap: space.md }}>
+            <Image alt="" source={require("../../assets/sangardak/car.webp")} resizeMode="contain" style={{ alignSelf: "center", width: "72%", height: 114 }} />
             <Empty text={`${t("noTrips")} ${t("noTripsHint")}`} />
-            <BoardButton tone="ghost" icon="hand-left-outline" label={t("tabRequest")} onPress={() => router.replace({ pathname: "/request", params: p })} />
+            <BoardButton tone="ghost" icon="hand-left-outline" label={t("tabRequest")} onPress={() => !me ? router.push("/login") : router.replace({ pathname: "/request", params: p })} />
           </View>
         ) : (
           <>

@@ -14,7 +14,7 @@ import { INTER } from "@/lib/typeface";
 
 /** Journey details: driver, car, route, price and conditions; "Book now" continues to seat choice. */
 export default function TripDetails() {
-  const { t, lang } = useApp();
+  const { t, lang, me } = useApp();
   const p = useLocalSearchParams<{ id: string; seats?: string }>();
   const load = useCallback(() => taxi.trip(p.id), [p.id]);
   const { data: trip, error } = useLoad(load, 0);
@@ -87,7 +87,7 @@ export default function TripDetails() {
         label={t("bookNow")}
         icon="arrow-forward"
         disabled={trip.seats_free < 1}
-        onPress={() => router.push({ pathname: "/seats", params: { id: trip.id, seats: p.seats ?? "1" } })}
+        onPress={() => !me ? router.push("/login") : router.push({ pathname: "/seats", params: { id: trip.id, seats: p.seats ?? "1" } })}
       />
     </Screen>
   );

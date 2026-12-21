@@ -25,7 +25,7 @@ export const framedAsDriver =
   Platform.OS === "web" &&
   (() => {
     try {
-      if (globalThis.self !== globalThis.top) return true;
+      if (globalThis.self !== globalThis.top) return globalThis.frameElement?.getAttribute("name") !== "tbor-passenger";
     } catch {
       return true;
     }

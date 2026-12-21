@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang } from "../LanguageSelect";
@@ -11,15 +12,15 @@ import { som, tashkentDate, taxiApi, type Place, type TaxiConfig } from "@/lib/t
 import { TX, type TxKey } from "@/lib/taxi-i18n";
 
 export const input =
-  "w-full rounded-xl border border-line bg-card px-3 py-2.5 text-ink placeholder:text-muted/60 focus:border-blue";
+  "w-full rounded-xl border border-line bg-card px-3 py-2.5 text-ink placeholder:text-muted/60 focus:border-blue focus:ring-4 focus:ring-blue/10";
 export const label = "mb-1 block text-sm text-muted";
 export const primary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-hover disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-br from-[#286aff] to-[#083ac0] shadow-md shadow-blue/20 px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50";
 export const secondary =
   "inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-sm font-medium text-ink ring-1 ring-line hover:ring-blue/60 disabled:opacity-50";
 export const danger =
   "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-danger ring-1 ring-danger/40 hover:bg-danger/10 disabled:opacity-50";
-export const card = "rounded-3xl bg-surface p-4 shadow-soft sm:p-5";
+export const card = "rounded-3xl bg-surface/90 ring-1 ring-white p-4 shadow-soft sm:p-5";
 
 /** Text in the current language, for attributes and <option>s (visible text uses <Tx>). */
 export function useTx() {
@@ -144,13 +145,16 @@ export function SignedIn({ next, children }: { next: string; children: React.Rea
   if (me.status === "loading") return <div role="status" className="h-40 animate-pulse rounded-3xl bg-surface" />;
   if (me.status !== "ready") {
     return (
-      <div className={`${card} text-center`}>
-        <h2 className="text-lg font-semibold">
-          <Tx k="signInNeeded" />
-        </h2>
-        <Link href={`/login?next=${encodeURIComponent(next)}`} className={`${primary} mt-4`}>
-          <Tx k="signIn" />
-        </Link>
+      <div className="mx-auto grid max-w-3xl overflow-hidden rounded-3xl border border-white bg-white/90 shadow-soft sm:grid-cols-2">
+        <div className="brand-sky flex items-end justify-center pt-5">
+          <Image src="/guide.webp" alt="" width={244} height={236} className="h-48 w-auto sm:h-64" unoptimized />
+        </div>
+        <div className="flex flex-col items-center justify-center gap-5 px-6 py-9 text-center">
+          <h2 className="text-xl font-bold tracking-tight text-navy"><Tx k="signInNeeded" /></h2>
+          <Link href={`/login?next=${encodeURIComponent(next)}`} className={primary}>
+            <Tx k="signIn" />
+          </Link>
+        </div>
       </div>
     );
   }

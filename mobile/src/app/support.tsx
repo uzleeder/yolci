@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
-import { Text, View } from "react-native";
+import { Image, Text } from "react-native";
 import { Button, Card, Icon, Screen, Small } from "@/components/ui";
 import { useApp } from "@/lib/state";
 import { color, font, radius, space } from "@/theme";
@@ -14,9 +14,7 @@ export default function Support() {
     <Screen title={t("help")} onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}>
       <Stack.Screen options={{ headerShown: false }} />
       <LinearGradient colors={[color.ice, color.surface]} style={{ borderRadius: radius.lg, padding: space.xl, alignItems: "center", gap: space.md }}>
-        <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 6, borderColor: color.ice }}>
-          <Icon name="headset" size={60} />
-        </View>
+        <Image alt="" source={require("../../assets/sangardak/support.webp")} resizeMode="contain" style={{ width: 190, height: 168 }} />
         <Text style={[font.title, { textAlign: "center" }]}>{t("needHelp")}</Text>
         <Small style={{ textAlign: "center" }}>{t("supportSub")}</Small>
       </LinearGradient>

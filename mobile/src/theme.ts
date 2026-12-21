@@ -33,13 +33,13 @@ const blue = {
   // and the values its blocks carry: a card is white with a #e2e9f3 hairline, an icon chip is
   // #eaf2ff, a pill is #e8f0ff on #104ac3, a quiet note is #e7f0ff on #19499a, and the sheet the
   // content sits on is a 128deg wash from #f9fcff to #c8e1ff.
-  primary: "#0B39CC",
+  primary: "#0847D6",
   navy: "#02071E",
   electric: "#71E6FF",
   ice: "#E5F1FF",
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  background: "#DDECFF",
+  background: "#E7F2FF",
   text: "#091C44",
   muted: "#3D5478",
   success: "#005744",
@@ -54,15 +54,15 @@ const blue = {
   // The home hero: near-black at the top, the brand blue showing through where the photograph
   // behind it starts, transparent by 59% so the picture carries the rest.
   headerFrom: "#02071E",
-  headerTo: "#011449",
+  headerTo: "#092BAE",
   pageFrom: "#F9FCFF",
-  pageTo: "#C8E1FF",
+  pageTo: "#D4E8FF",
   // Cards are flat white in the design, not a gradient. The pair is kept so that a palette which
   // wants one can have it, but the blue palette says white twice on purpose.
   cardFrom: "rgba(255,255,255,0.94)",
   cardTo: "rgba(237,245,255,0.66)",
-  btnFrom: "#297AFE",
-  btnTo: "#0C35C9",
+  btnFrom: "#216BFF",
+  btnTo: "#0938D6",
   dangerFrom: "#D23051",
   dangerTo: "#A0082B",
   star: "#F5A623",
@@ -215,73 +215,126 @@ const orange: typeof blue = {
 };
 
 const dark: typeof blue = {
-  // The design file's night palette, carried over to the Papirotnik ramp: the same screens with
-  // --ink white, the accent a leaf green instead of a cyan, and the glass turned to a deep
-  // forest. A phone set to dark would otherwise never show the house colour at all, since this
-  // is what "follow the phone" lands on; the blue palette is still in the list for anyone who
-  // wants it. Warning amber and error rose are untouched -- a warning that has gone green has
-  // stopped being a warning.
-  primary: "#A8E07C",
-  navy: "#FFFFFF",
-  electric: "#86C65C",
-  ice: "#1E3A14",
-  white: "#FFFFFF",
-  surface: "#1B3312",
-  background: "#0A1606",
-  text: "#FFFFFF",
-  muted: "#CBE2B4",
-  success: "#A8F07A",
-  warning: "#FFC978",
-  error: "#FF8DA3",
-  line: "rgba(232,246,220,0.14)",
-  glass: "rgba(40,76,26,0.78)",
-  glassBorder: "rgba(188,226,159,0.26)",
-  deep: "#12240A",
-  onDeep: "#E8F6DC",
-  overlay: "rgba(6,16,3,0.62)",
-  headerFrom: "#081403",
-  headerTo: "#2E5A16",
-  pageFrom: "#132A0B",
-  pageTo: "#0A1606",
-  cardFrom: "#26491A",
-  cardTo: "#14280C",
-  btnFrom: "#6FBB38",
-  btnTo: "#2C5A12",
-  dangerFrom: "#EF4357",
-  dangerTo: "#B30D30",
-  star: "#F5B942",
-  successSoft: "#1C3F12",
-  warnSoft: "#3A2C12",
-  glassFill: "rgba(30,58,20,0.74)",
-  glassDeep: "rgba(20,40,12,0.86)",
-  glassEdge: "rgba(188,226,159,0.26)",
-  glassSheen: "rgba(206,236,180,0.26)",
-  // Night keeps a dark header: a pale one would be a lamp in a dark room, and the design's own
-  // night palette does the same. It is a dark green now rather than a dark blue.
-  topFrom: "#0D1D06",
-  topTo: "#1F4210",
-  topInk: "#FFFFFF",
-  topRule: "rgba(232,246,220,0.14)",
-  topWash: "rgba(255,255,255,0.05)",
-  hubFill: "rgba(255,255,255,0.12)",
-  hubEdge: "rgba(255,255,255,0.28)",
-  hubInk: "#FFFFFF",
-  liveFrom: "#1C3F12",
-  liveTo: "#4D9124",
-  liveEdge: "rgba(188,226,159,0.40)",
-  liveInk: "#E8F6DC",
-  liveAccent: "#C8F09A",
-  liveMint: "#86C65C",
-  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
-  // the rider reading a caption to tell them apart.
-  women: "#E86FC0",
-  womenSoft: "#3A1230",
+  ...blue,
+  primary: "#94C4FF", navy: "#FFFFFF", electric: "#40CBFF", ice: "#183363",
+  surface: "#102348", background: "#040D26", text: "#F5FAFF", muted: "#B5C9EC",
+  success: "#77E3BE", warning: "#FFCC88", error: "#FF9BAD", line: "#314870",
+  glass: "#102448DC", glassBorder: "#355683", deep: "#031334", onDeep: "#DEF1FF",
+  overlay: "#02081DA8", headerFrom: "#010721", headerTo: "#103786",
+  pageFrom: "#0B1B3D", pageTo: "#061129", cardFrom: "#1A335F", cardTo: "#0F2349",
+  successSoft: "#0B3D37", warnSoft: "#392815", glassFill: "#172E55EE",
+  glassDeep: "#102344", glassEdge: "#294978", glassSheen: "#234170",
+  topFrom: "#081432", topTo: "#102B58", topInk: "#FFFFFF", topRule: "#284067",
+  topWash: "#FFFFFF09", hubFill: "#FFFFFF22", hubEdge: "#FFFFFF44", hubInk: "#FFFFFF",
+  liveFrom: "#072051", liveTo: "#1440A6", women: "#FF8AC9", womenSoft: "#49204B",
 };
 
 export const PALETTES: Record<ThemeName, typeof blue> = { green, blue, orange, dark };
 
+/**
+ * The Sangardak stays screens, which the design file gives a system of their own.
+ *
+ * It is not the taxi system in another colour. Its card is a flat frosted panel rather than the
+ * taxi's four-stop wash, its corner is 22 rather than 25, its shadow is one soft drop rather
+ * than `--lift`'s four layers, and the page under it runs pale the whole way instead of starting
+ * near-black. Its type is set a shade tighter again (-0.45). Measured from the file, not matched
+ * by eye:
+ *
+ *   main            linear-gradient(138deg,#f4fcff,#cee2ff 52%,#eff9ff)   ink #071b45
+ *   .stBanner       linear-gradient(115deg,#01113e,#004bd2)   padding 52px 20px 10px
+ *   .stCard         #f7fbffed  r22  border 1px #fff  0 7px 15px #13499...  inset 0 2px 4px #fff
+ *   .stResult       linear-gradient(133deg,#fffffffa,#ffffff96 62%,#e7f6ffc9)  r22
+ *   .stRoomBody     linear-gradient(143deg,#fff,#d4e8ff 53%,#eef8ff)  r34 top  0 -3px 18px
+ *   .stCircle       #ffffff28  border #ffffff77  inset 0 1px 5px #ffffff4a  blur 14  39px
+ *   .stLike         linear-gradient(130deg,#fff,#d6eeffed)  ink #0e45ce
+ *   .stAmenities>div linear-gradient(142deg,#fff,#edf6ff)  r15  0 4px 9px #1047a61c
+ *   .stOption       r19  border 2px  picked #115cff  tick #0f50ef 23px
+ *   .stGreen        #c4f7e7 on #006347  r17
+ */
+export interface StaySurface {
+  pageFrom: string; pageMid: string; pageTo: string;
+  ink: string; sub: string; link: string;
+  bannerFrom: string; bannerTo: string;
+  card: string; cardEdge: string; cardShadow: string;
+  resultFrom: string; resultMid: string; resultTo: string;
+  bodyFrom: string; bodyMid: string; bodyTo: string;
+  circle: string; circleEdge: string;
+  likeFrom: string; likeTo: string; likeInk: string;
+  amenityFrom: string; amenityTo: string;
+  picked: string; tick: string;
+  greenFill: string; greenInk: string;
+  divider: string;
+}
+
+const stayBlue: StaySurface = {
+  pageFrom: "#F4FCFF", pageMid: "#CEE2FF", pageTo: "#EFF9FF",
+  ink: "#071B45", sub: "#405879", link: "#0641C9",
+  bannerFrom: "#01113E", bannerTo: "#004BD2",
+  card: "rgba(247,251,255,0.93)", cardEdge: "#FFFFFF",
+  cardShadow: "0 7px 15px rgba(19,73,153,0.12), inset 0 2px 4px #FFFFFF",
+  resultFrom: "rgba(255,255,255,0.98)", resultMid: "rgba(255,255,255,0.59)", resultTo: "rgba(231,246,255,0.79)",
+  bodyFrom: "#FFFFFF", bodyMid: "#D4E8FF", bodyTo: "#EEF8FF",
+  circle: "rgba(255,255,255,0.157)", circleEdge: "rgba(255,255,255,0.467)",
+  likeFrom: "#FFFFFF", likeTo: "rgba(214,238,255,0.93)", likeInk: "#0E45CE",
+  amenityFrom: "#FFFFFF", amenityTo: "#EDF6FF",
+  picked: "#115CFF", tick: "#0F50EF",
+  greenFill: "#C4F7E7", greenInk: "#006347",
+  divider: "#C1D6EB",
+};
+
+// The same system in the house green. Every hue moves; the mint of "free cancellation" does not,
+// because it has to stay distinguishable from the brand once the brand itself is green.
+const stayGreen: StaySurface = {
+  pageFrom: "#F8FFF2", pageMid: "#D5EFBE", pageTo: "#F1FCE7",
+  ink: "#0F2606", sub: "#3F5B2E", link: "#2F6315",
+  bannerFrom: "#08150A", bannerTo: "#2C6414",
+  card: "rgba(250,255,246,0.93)", cardEdge: "#FFFFFF",
+  cardShadow: "0 7px 15px rgba(53,102,27,0.12), inset 0 2px 4px #FFFFFF",
+  resultFrom: "rgba(255,255,255,0.98)", resultMid: "rgba(255,255,255,0.59)", resultTo: "rgba(236,250,225,0.79)",
+  bodyFrom: "#FFFFFF", bodyMid: "#DCF0C7", bodyTo: "#F2FBE9",
+  circle: "rgba(255,255,255,0.157)", circleEdge: "rgba(255,255,255,0.467)",
+  likeFrom: "#FFFFFF", likeTo: "rgba(221,241,200,0.93)", likeInk: "#2F6315",
+  amenityFrom: "#FFFFFF", amenityTo: "#EFF8E6",
+  picked: "#4D9124", tick: "#3B6E1D",
+  greenFill: "#C4F7E7", greenInk: "#006347",
+  divider: "#CCDEBC",
+};
+
+const stayOrange: StaySurface = {
+  ...stayBlue,
+  pageFrom: "#FFFBF4", pageMid: "#FFE2C2", pageTo: "#FFF6EB",
+  ink: "#3A1C05", sub: "#7A5634", link: "#9A4A08",
+  bannerFrom: "#2A1203", bannerTo: "#C25A09",
+  card: "rgba(255,251,246,0.93)",
+  cardShadow: "0 7px 15px rgba(153,88,19,0.12), inset 0 2px 4px #FFFFFF",
+  resultTo: "rgba(255,240,222,0.79)",
+  bodyMid: "#FFE6CC", bodyTo: "#FFF5EA",
+  likeTo: "rgba(255,226,196,0.93)", likeInk: "#9A4A08",
+  amenityTo: "#FFF2E4",
+  picked: "#E07A17", tick: "#B45A09",
+  divider: "#E8D2BA",
+};
+
+// Night. The sheet stops being a bright panel and becomes a lifted dark one, so the page behind
+// it has to go darker still or the two merge into one slab.
+const stayDark: StaySurface = {
+  ...stayBlue, pageFrom: dark.pageFrom, pageMid: dark.surface, pageTo: dark.pageTo,
+  ink: dark.text, sub: dark.muted, link: dark.primary, card: dark.surface,
+  cardEdge: dark.line, cardShadow: "0 7px 15px #00000030",
+  resultFrom: dark.cardFrom, resultMid: dark.surface, resultTo: dark.cardTo,
+  bodyFrom: dark.pageFrom, bodyMid: dark.surface, bodyTo: dark.pageTo,
+  amenityFrom: dark.cardFrom, amenityTo: dark.cardTo, picked: dark.primary,
+  greenFill: dark.successSoft, greenInk: dark.success, divider: dark.line,
+};
+
+const STAYS: Record<ThemeName, StaySurface> = { green: stayGreen, blue: stayBlue, orange: stayOrange, dark: stayDark };
+
+/** The stays palette, mutated in place alongside `color` so imports stay live. */
+export const stay: StaySurface = { ...stayBlue };
+
+
 /** The active palette (mutated in place by applyTheme, so existing imports see the change). */
-export const color: typeof blue = { ...green };
+export const color: typeof blue = { ...blue };
 
 // `xl` is the big card corner the boards use; `lg` is the one inside it.
 // The design's corners: 14 on the little icon tiles inside a row, 17 on notes, 24 on cards,
@@ -318,7 +371,7 @@ const makeFont = () => ({
 
 export const font = makeFont();
 
-let current: ThemeName = "green";
+let current: ThemeName = "blue";
 let version = 0;
 
 export function currentTheme(): ThemeName {
@@ -331,6 +384,7 @@ export function applyTheme(name: ThemeName) {
   current = name;
   version += 1;
   Object.assign(color, PALETTES[name]);
+  Object.assign(stay, STAYS[name]);
   const f = makeFont();
   for (const k of Object.keys(f) as (keyof typeof f)[]) Object.assign(font[k], f[k]);
 }

@@ -2,7 +2,7 @@ import { router, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Icon } from "@/components/ui";
+import { Icon, PageHeader, goBack } from "@/components/ui";
 import { TaiOrb, type OrbState } from "@/components/TaiOrb";
 import { useApp } from "@/lib/state";
 import { canListen, canSpeak, hush, listen, speak, type Listener } from "@/lib/speech";
@@ -21,7 +21,7 @@ import { INTER } from "@/lib/typeface";
  * The colours here are fixed rather than themed: the orb is lit dots, and they need the dark
  * behind them in all three themes.
  */
-const INK = "#05060E";
+const INK = "#041131";
 const DIM = "rgba(255,255,255,0.62)";
 
 export default function TaiSpeech() {
@@ -82,8 +82,9 @@ export default function TaiSpeech() {
   const label = state === "listening" ? t("taiListening") : state === "thinking" ? t("taiThinking") : t("taiTapToTalk");
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: INK }} edges={["bottom"]}>
-      <Stack.Screen options={{ headerShown: true, title: t("taiSpeak"), headerStyle: { backgroundColor: INK }, headerTintColor: "#FFFFFF" }} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: INK }} edges={["top", "bottom"]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <PageHeader title={t("taiSpeak")} onBack={goBack} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: space.lg, gap: space.lg }}>
         <Pressable
           accessibilityRole="button"

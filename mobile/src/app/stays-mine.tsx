@@ -1,4 +1,5 @@
-import { Stack } from "expo-router";
+import { useState } from "react";
+import { router, Stack } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 import { PageBackground } from "@/components/Glass";
 import { BoardHeader, BoardNote, BoardRow } from "@/components/boards";
@@ -8,7 +9,7 @@ import { stays, type Stay } from "@/lib/stays";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { INTER } from "@/lib/typeface";
-import { color, font, radius, space } from "@/theme";
+import { color, radius, space } from "@/theme";
 
 const TONE: Record<string, [string, string]> = {
   requested: ["#794109", "#FFE9C6"],
@@ -30,6 +31,7 @@ export default function MyStays() {
       <PageBackground />
       <BoardHeader title={t("stayMine")} onBack={goBack} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: 0, paddingBottom: 140, gap: space.lg }}>
+        <Button label={t("stayBrowse")} icon="bed-outline" onPress={() => router.navigate("/stays")} />
         <ErrorText error={error} />
         {!data ? (
           !error && <Loading />
@@ -47,6 +49,7 @@ export default function MyStays() {
 function Row({ stay, onChange }: { stay: Stay; onChange: () => void }) {
   const { t } = useApp();
   const action = useAction();
+  const [confirm, setConfirm] = useState(false);
   const [fg, bg] = TONE[stay.status] ?? [color.muted, "#EEF1F6"];
   const open = stay.status === "requested" || stay.status === "confirmed";
   return (
@@ -76,16 +79,20 @@ function Row({ stay, onChange }: { stay: Stay; onChange: () => void }) {
       <Small>{t("stayCall")}: {stay.phone}</Small>
 
       <ErrorText error={action.error} />
-      {open && (
-        <Button
-          kind="danger"
-          label={t("telegramCancel")}
-          busy={action.busy}
-          onPress={async () => {
-            await action.run(() => stays.cancel(stay.id));
-            onChange();
-          }}
-        />
+      {open && !confirm && <Button kind="secondary" label={t("telegramCancel")} onPress={() => setConfirm(true)} />}
+      {open && confirm && (
+        <>
+          <Button label={t("back")} disabled={action.busy} onPress={() => setConfirm(false)} />
+          <Button
+            kind="danger"
+            label={t("stayCancelCheck")}
+            busy={action.busy}
+            onPress={async () => {
+              await action.run(() => stays.cancel(stay.id));
+              onChange();
+            }}
+          />
+        </>
       )}
     </Card>
   );

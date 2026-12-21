@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { card, ErrorNote, input, label, primary, secondary, Tx, useTaxiData, useTx } from "./TaxiKit";
@@ -71,6 +73,12 @@ export function SmsSignIn({ next }: { next?: string }) {
 
   return (
     <div className={`${card} mx-auto max-w-md space-y-4`}>
+      <div className="brand-sky flex items-center justify-around overflow-hidden rounded-2xl px-4 pt-2">
+        <span className="flex items-center text-3xl font-extrabold tracking-tight text-white">
+          <Image src="/brand-mark.png" alt="T" width={49} height={40} />BOR
+        </span>
+        <Image src="/booking.webp" alt="" width={140} height={142} className="h-36 w-auto" unoptimized />
+      </div>
       <h1 className="text-2xl font-bold">
         <Tx k="signInTitle" />
       </h1>

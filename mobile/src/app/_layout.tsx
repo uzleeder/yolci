@@ -50,7 +50,7 @@ function Themed() {
     <PhoneFrame key={theme}>
       <SafeAreaProvider>
         <OverlayHost>
-        <StatusBar style={theme === "dark" ? "light" : "dark"} />
+        <StatusBar style="light" />
         <Stack
           screenOptions={{
             headerShown: false,

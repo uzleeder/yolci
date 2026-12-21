@@ -122,7 +122,7 @@ function AdminPanel({ access }: { access: MyAccess }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[13rem_1fr] lg:items-start">
       {/* Sidebar (dark navy, like the mockup) on wide screens; a scrolling row on phones. */}
-      <nav aria-label="Admin" className="min-w-0 rounded-3xl bg-[#0f1f44] p-2 text-white shadow-soft lg:sticky lg:top-4">
+      <nav aria-label="Admin" className="min-w-0 rounded-3xl bg-linear-to-br from-[#061949] via-[#0b308c] to-[#1253da] p-2 text-white shadow-soft lg:sticky lg:top-4">
         <div role="tablist" aria-orientation="vertical" className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
           {allowed.map((s) => (
             <button

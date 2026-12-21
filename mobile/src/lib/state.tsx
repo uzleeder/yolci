@@ -50,9 +50,9 @@ export function translate(lang: Lang, k: TxKey, vars?: Record<string, string | n
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("uz");
-  const [themePref, setThemePrefState] = useState<ThemePref>("system");
+  const [themePref, setThemePrefState] = useState<ThemePref>("blue");
   const system = useColorScheme();
-  const theme: ThemeName = themePref === "system" ? (system === "dark" ? "dark" : "green") : themePref;
+  const theme: ThemeName = themePref === "system" ? (system === "dark" ? "dark" : "blue") : themePref;
   applyTheme(theme); // before the children render, so they read the right palette
   const [me, setMe] = useState<Me["user"] | null | undefined>(undefined);
   const [config, setConfig] = useState<TaxiConfig | null>(null);
@@ -68,8 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     taxi.notifications().then((n) => setUnread(n.unread)).catch(() => undefined);
   }, []);
 
-  const refreshMe = useCallback(async () => {
-    const token = await loadToken();
+  const refreshMe = useCallback(() => loadToken().then(async token => {
     if (!token) {
       setMe(null);
       return;
@@ -77,10 +76,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       setMe((await taxi.me()).user);
     } catch {
-      // Offline: keep the previous account; a 401 already cleared the token.
+      // Offline: keep the previous account. A 401 already cleared the token.
       if (!(await loadToken())) setMe(null);
     }
-  }, []);
+  }), []);
 
   useEffect(() => {
     getItem(LANG_KEY).then((l) => {

@@ -1,8 +1,9 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { PageBackground } from "@/components/Glass";
 import { BoardHeader, BoardNote, BoardRow, Sheet } from "@/components/boards";
-import { Button, Card, Empty, ErrorText, Loading, Money, Small, goBack } from "@/components/ui";
+import { Button, Card, Empty, ErrorText, Icon, Loading, Money, Small, goBack } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { BRANDS } from "@/lib/cards";
 import { useApp } from "@/lib/state";
@@ -36,17 +37,15 @@ export default function Payments() {
           <Text style={font.h2} accessibilityRole="header">
             {t("howPay")}
           </Text>
-          <View
-            style={{ flexDirection: "row", alignItems: "center", gap: space.md, borderWidth: 2, borderColor: color.primary, borderRadius: radius.lg, padding: space.md }}
-          >
+          <LinearGradient colors={[color.headerFrom, color.btnFrom]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.lg, padding: space.lg }}>
+            <Icon name="cash-outline" size={30} tint="white" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "800", color: color.text }}>{t("payCashRow")}</Text>
-              <Small>{t("payCashNote")}</Small>
+              <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "800", color: "white" }}>{t("payCashRow")}</Text>
+              <Small style={{ color: "#E1EEFF" }}>{t("payCashNote")}</Small>
             </View>
-            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.primary, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: color.primary }} />
-            </View>
-          </View>
+            <Icon name="checkmark-circle" tint="white" size={22} />
+          </LinearGradient>
 
           {online.length > 0 && (
             <Card style={{ paddingVertical: 0 }}>

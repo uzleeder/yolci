@@ -55,7 +55,7 @@ export function Screen({
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <PageBackground sheet={false} />
-      <View style={styles.glow} pointerEvents="none" />
+
       {title !== undefined && <PageHeader title={title} right={right} onBack={onBack} />}
       <Sheet style={{ marginTop: title === undefined ? space.sm : 0 }}>
       {scroll ? (
@@ -161,7 +161,7 @@ export function Button({
       <GlassLayers tone="deep" corner={radius.pill} sheen={false} />
       {primary && (
         <LinearGradient
-          colors={[color.btnFrom, "#154FFB", color.btnTo]}
+          colors={[color.btnFrom, color.btnTo]}
           start={{ x: 0.18, y: 0 }}
           end={{ x: 0.82, y: 1 }}
           style={[StyleSheet.absoluteFill, { opacity: 0.96 }]}
@@ -524,20 +524,9 @@ export function Stars({ rating, count }: { rating: number | null; count: number 
 
 const styles = themedStyles(() => ({
   screen: { flex: 1, backgroundColor: color.background },
-  glow: {
-    position: "absolute",
-    top: -200,
-    left: -80,
-    right: -80,
-    height: 380,
-    borderRadius: 380,
-    // Faint now: the page gradient does most of the work, and this is only the soft lift behind
-    // the top of the screen that the boards show.
-    backgroundColor: color.ice,
-    opacity: 0.55,
-  },
-  scroll: { paddingBottom: 120 },
-  screenBody: { padding: space.lg, gap: space.lg },
+
+  scroll: { paddingBottom: 42 },
+  screenBody: { padding: 18, gap: 14 },
   refresh: { alignSelf: "flex-end", paddingHorizontal: space.lg, paddingTop: space.sm, minHeight: 32 },
   refreshText: { fontFamily: INTER.regular, fontSize: 22, color: color.primary },
   card: {
@@ -591,7 +580,7 @@ const styles = themedStyles(() => ({
   menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
   pageHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 64, paddingHorizontal: 16, paddingBottom: 8 },
   pageHeaderTitle: {
-    flex: 1, textAlign: "center", fontFamily: INTER.bold, fontSize: 19, fontWeight: "700",
+    flex: 1, textAlign: "center", fontFamily: INTER.bold, fontSize: 20, fontWeight: "700",
     color: "#FFFFFF", letterSpacing: -0.6, lineHeight: 22,
     textShadowColor: "rgba(0,53,146,0.55)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8,
   },
@@ -719,9 +708,9 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
 export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const { t, themePref, setThemePref } = useApp();
   const options: { value: ThemePref; label: string; swatch: [string, string] }[] = [
-    { value: "system", label: t("themeSystem"), swatch: ["#57A02B", "#12240A"] },
+    { value: "system", label: t("themeSystem"), swatch: ["#216BFF", "#061129"] },
     { value: "green", label: t("themeGreen"), swatch: ["#86C65C", "#3B6E1D"] },
-    { value: "blue", label: t("themeBlue"), swatch: ["#318BFF", "#1769E8"] },
+    { value: "blue", label: t("themeBlue"), swatch: ["#216BFF", "#0938D6"] },
     { value: "orange", label: t("themeOrange"), swatch: ["#FF9F43", "#F26B1D"] },
     { value: "dark", label: t("themeDark"), swatch: ["#131C2E", "#0B1220"] },
   ];
@@ -853,7 +842,7 @@ export function IconBadge({ name, tint = color.primary, size = 40 }: { name: Ico
  * pale blue at the other, and without it the title dissolves where the page goes light.
  */
 export function PageHeader({ title, right, onBack }: { title: string; right?: ReactNode; onBack?: () => void }) {
-  const { t } = useApp();
+  const { t, lang, setLang } = useApp();
   return (
     <View style={styles.pageHeader}>
       <View style={{ width: 43 }}>
@@ -866,7 +855,15 @@ export function PageHeader({ title, right, onBack }: { title: string; right?: Re
       <Text style={styles.pageHeaderTitle} accessibilityRole="header" numberOfLines={2}>
         {title}
       </Text>
-      <View style={{ width: 43, alignItems: "flex-end" }}>{right}</View>
+      <View style={{ width: 43, alignItems: "flex-end" }}>
+        {right ?? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t("language") + " · " + lang.toUpperCase()}
+            onPress={() => setLang(lang === "uz" ? "ru" : lang === "ru" ? "en" : "uz")} style={styles.headerCircle}>
+            <Ionicons name="globe-outline" size={18} color="white" />
+            <Text style={{ color: "white", fontFamily: INTER.bold, fontSize: 10 }}>{lang.toUpperCase()}</Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -883,7 +880,7 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
           </Pressable>
         )}
       </View>
-      <DistrictMark width={66} />
+
       <Text style={[font.h2, { flex: 1, textAlign: "center" }]} accessibilityRole="header" numberOfLines={1}>
         {title}
       </Text>

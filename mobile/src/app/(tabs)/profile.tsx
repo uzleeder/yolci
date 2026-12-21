@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
@@ -8,6 +9,10 @@ import { INTER } from "@/lib/typeface";
 
 /** Profile: the account and the menu (settings are on their own screen). */
 export default function Profile() {
+  return <AccountMenu driving={false} />;
+}
+
+export function AccountMenu({ driving }: { driving: boolean }) {
   const { t, me, signOut, unread, driverStatus, config } = useApp();
   const features = config?.features ?? [];
   const edit = () => router.push("/account");
@@ -16,21 +21,24 @@ export default function Profile() {
     router.replace("/welcome");
   };
   return (
-    <Screen>
-      <View style={{ alignItems: "center", gap: space.xs, marginTop: space.md }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("myAccount")} onPress={edit}>
+    <Screen title={t("tabProfile")}>
+      <LinearGradient colors={[color.headerFrom, color.btnFrom]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={{ alignItems: "center", gap: space.xs, borderRadius: 28, padding: space.lg }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("myAccount")} onPress={edit} style={{ borderWidth: 3, borderColor: "#FFFFFFC9", borderRadius: 50 }}>
           <Avatar photo={me?.profile_photo} name={me?.display_name ?? me?.phone} size={88} />
           <View style={{ position: "absolute", right: 0, bottom: 0, padding: 6, borderRadius: 18, backgroundColor: color.surface }}>
             <Icon name="camera" size={18} />
           </View>
         </Pressable>
-        <Text style={font.title}>{me?.display_name ?? "TBOR"}</Text>
-        <Small>{me?.phone ?? ""}</Small>
-      </View>
+        <Text style={[font.title, { color: "white" }]}>{me?.display_name ?? "TBOR"}</Text>
+        <Small style={{ color: "#E3EEFF" }}>{me?.phone ?? ""}</Small>
+      </LinearGradient>
       <Card style={{ gap: 0 }}>
+        {driving && <MenuRow icon="search-outline" label={t("rideAsPassenger")} onPress={() => router.navigate("/(tabs)")} />}
         <MenuRow icon="person-outline" label={t("myAccount")} onPress={edit} />
         <MenuRow icon="receipt-outline" label={t("myTrips")} onPress={() => router.push("/(tabs)/trips")} />
         <MenuRow icon="car-sport-outline" label={driverStatus ? t("driverMode") : t("becomeTitle")} onPress={() => router.push("/(tabs)/driver")} />
+        {features.includes("stays") && <MenuRow icon="bed-outline" label={t("sangardakHotels")} onPress={() => router.push("/stays")} />}
         <MenuRow icon="wallet-outline" label={t("wallet")} onPress={() => router.push("/payments")} />
         <MenuRow icon="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
         {features.includes("explore") && <MenuRow icon="compass-outline" label={t("exploreTitle")} onPress={() => router.push("/explore")} />}

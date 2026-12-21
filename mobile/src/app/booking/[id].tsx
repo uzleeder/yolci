@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, Share, Text, View } from "react-native";
+import { Image, Pressable, Share, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
 import { Button, Card, ErrorText, Field, H2, Icon, Loading, Money, Screen, Segmented, Small, Stars, Status, Title, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
@@ -18,7 +18,10 @@ const KINDS = ["behaviour", "safety", "no_show", "price", "vehicle", "payment", 
 export default function BookingScreen() {
   const { t, lang, config } = useApp();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const load = useCallback(() => api<Booking>(`/api/v1/taxi/bookings/${id}`), [id]);
+  const load = useCallback(async () => {
+    const booking = await api<Booking>(`/api/v1/taxi/bookings/${id}`);
+    return { ...booking, departed: Date.parse(booking.trip.departs_at) < Date.now() };
+  }, [id]);
   const { data: b, error, reload } = useLoad(load);
   const action = useAction();
   const [panel, setPanel] = useState<"none" | "rate" | "complain">("none");
@@ -54,9 +57,11 @@ export default function BookingScreen() {
           {b.trip.origin_name} → {b.trip.destination_name}
         </Text>
         {(b.trip.pickup_point || b.trip.pickup_note) && (
-          <Text style={font.body}>
-            {t("pickup")}: {[b.trip.pickup_point?.name, b.trip.pickup_note].filter(Boolean).join(" — ")}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: color.ice, borderRadius: 18, paddingHorizontal: 12, paddingTop: 8 }}>
+            <Text style={[font.body, { flex: 1, paddingBottom: 8 }]}>{t("pickup")}: {[b.trip.pickup_point?.name, b.trip.pickup_note].filter(Boolean).join(" — ")}
           </Text>
+            <Image alt="" source={require("../../../assets/sangardak/pickup.webp")} resizeMode="contain" style={{ width: 74, height: 78 }} />
+          </View>
         )}
         {b.status_reason && <Small>{b.status_reason}</Small>}
         {b.respond_by && b.status === "pending" && <Small>{t("respondBy", { time: tashkentTime(b.respond_by) })}</Small>}
@@ -163,7 +168,7 @@ export default function BookingScreen() {
           }}
         />
       )}
-      {driverView && b.status === "confirmed" && new Date(b.trip.departs_at).getTime() < Date.now() && (
+      {driverView && b.status === "confirmed" && b.departed && (
         <Button kind="secondary" label={t("noShow")} busy={action.busy} onPress={() => act(() => taxi.bookingAction(b.id, "no-show"))} />
       )}
       {driverView && b.payment_method === "cash" && b.payment_status !== "paid" && ["confirmed", "completed"].includes(b.status) && (

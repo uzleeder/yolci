@@ -4,48 +4,29 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
-import { BrandMark, DistrictMark, Hub, goBack, type IconName } from "@/components/ui";
+import { PageHeader, goBack, type IconName } from "@/components/ui";
 import { color, radius, shadow, space } from "@/theme";
-import { HeaderWash } from "@/components/HeaderWash";
+
 import { INTER } from "@/lib/typeface";
 
 /**
  * The pieces every screen in the TGo 3.0 boards is built from.
  *
  * The boards repeat a small vocabulary: a navy-to-blue header with the back button on the left and
- * the logo on the right; one big frosted sheet holding the content; soft status chips; the route
+ * a language switch on the right; one big frosted sheet holding the content; soft status chips; the route
  * timeline; and a gradient pill button pinned to the bottom over a frosted footer. Building those
  * once here is what makes forty-two screens look like one app, and it is why converting a screen
  * is mostly deleting its old chrome.
  */
 
-/**
- * The header every screen but Home wears, built from option A of the headers board: a pale sky
- * instead of a navy band, dark ink, and controls made of white glass. The hairline under the tool
- * row is what separates it from the page, so the header does not need a colour to be a header.
- *
- * At night it stays dark -- the palette decides -- because a pale header would be a lamp in a
- * dark room, and the design's own night palette does the same.
- */
 export function BoardHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top, overflow: "hidden" }}>
-      <HeaderWash />
-      <View
-        style={{
-          flexDirection: "row", alignItems: "center", height: 72, paddingHorizontal: 18, paddingBottom: 10, gap: 9,
-          backgroundColor: color.topWash, borderBottomWidth: 1, borderBottomColor: color.topRule,
-        }}
-      >
-        <Hub icon="arrow-back" onPress={onBack ?? goBack} accessibilityLabel="Back" />
-        <DistrictMark width={62} />
-        <Text numberOfLines={1} accessibilityRole="header" style={{ fontFamily: INTER.bold, flex: 1, textAlign: "center", color: color.topInk, fontSize: 19, fontWeight: "800", letterSpacing: -0.6 }}>
-          {title}
-        </Text>
-        <View style={{ minWidth: 44, alignItems: "flex-end" }}>{right}</View>
-      </View>
-    </View>
+    <LinearGradient colors={[color.headerFrom, color.headerTo, color.btnFrom]}
+      start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+      style={{ paddingTop: insets.top + 6, paddingBottom: 28, marginBottom: -22 }}>
+      <PageHeader title={title} onBack={onBack ?? goBack} right={right} />
+    </LinearGradient>
   );
 }
 
@@ -125,7 +106,7 @@ export function TripStatus({
 /** The big frosted sheet the boards hang content on, tucked up under the header. */
 export function Sheet({ children, style, tone = "card" }: { children: ReactNode; style?: StyleProp<ViewStyle>; tone?: "card" | "deep" }) {
   return (
-    <View style={[{ borderTopLeftRadius: 30, borderTopRightRadius: 30, borderRadius: radius.xl, padding: space.lg, gap: space.lg, marginTop: -18, borderWidth: 1, borderColor: color.glassEdge, overflow: "visible" }, style]}>
+    <View style={[{ borderTopLeftRadius: 30, borderTopRightRadius: 30, borderRadius: radius.xl, padding: space.lg, gap: space.lg, borderWidth: 1, borderColor: color.glassEdge, overflow: "visible" }, style]}>
       <GlassLayers tone={tone} corner={radius.xl} />
       {children}
     </View>
@@ -199,6 +180,28 @@ export function BoardChip({ label, icon, tone = "quiet" }: { label: string; icon
   );
 }
 
+const TimelineRow = ({ time, place, detail, end }: { time: string; place: string; detail?: string; end?: boolean }) => (
+  <View style={{ flexDirection: "row", gap: space.md }}>
+    <Text style={{ fontFamily: INTER.bold, width: 52, fontSize: 17, fontWeight: "800", color: color.text }}>{time}</Text>
+    <View style={{ alignItems: "center", width: 18 }}>
+      {end ? (
+        <View style={{ width: 16, height: 16, borderRadius: 5, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color.navy }} />
+        </View>
+      ) : (
+        <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.primary }} />
+        </View>
+      )}
+      {!end && <View style={{ flex: 1, width: 2, backgroundColor: color.line, marginTop: 2 }} />}
+    </View>
+    <View style={{ flex: 1, gap: 2, paddingBottom: end ? 0 : space.lg }}>
+      <Text style={{ fontFamily: INTER.bold, fontSize: 17, fontWeight: "800", color: color.text }}>{place}</Text>
+      {detail ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>{detail}</Text> : null}
+    </View>
+  </View>
+);
+
 /**
  * The route block the boards repeat on eight screens: departure time and place above, arrival
  * below, joined by a line with a ring at the top and a square at the bottom.
@@ -218,31 +221,10 @@ export function RouteTimeline({
   toPlace: string;
   toDetail?: string;
 }) {
-  const Row = ({ time, place, detail, end }: { time: string; place: string; detail?: string; end?: boolean }) => (
-    <View style={{ flexDirection: "row", gap: space.md }}>
-      <Text style={{ fontFamily: INTER.bold, width: 52, fontSize: 17, fontWeight: "800", color: color.text }}>{time}</Text>
-      <View style={{ alignItems: "center", width: 18 }}>
-        {end ? (
-          <View style={{ width: 16, height: 16, borderRadius: 5, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color.navy }} />
-          </View>
-        ) : (
-          <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.primary }} />
-          </View>
-        )}
-        {!end && <View style={{ flex: 1, width: 2, backgroundColor: color.line, marginTop: 2 }} />}
-      </View>
-      <View style={{ flex: 1, gap: 2, paddingBottom: end ? 0 : space.lg }}>
-        <Text style={{ fontFamily: INTER.bold, fontSize: 17, fontWeight: "800", color: color.text }}>{place}</Text>
-        {detail ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>{detail}</Text> : null}
-      </View>
-    </View>
-  );
   return (
     <View>
-      <Row time={fromTime} place={fromPlace} detail={fromDetail} />
-      <Row time={toTime} place={toPlace} detail={toDetail} end />
+      <TimelineRow time={fromTime} place={fromPlace} detail={fromDetail} />
+      <TimelineRow time={toTime} place={toPlace} detail={toDetail} end />
     </View>
   );
 }

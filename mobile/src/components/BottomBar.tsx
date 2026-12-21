@@ -1,130 +1,76 @@
-/**
- * The bottom bar: one glass pill floating over the page, with the tab you are on marked by a
- * filled lozenge behind its icon.
- *
- * There used to be five of these to choose from in the preview. Choosing between them was a
- * decision nobody using the app would ever make, and five variants meant five layouts to keep
- * working, so the glass one stayed and the rest went with their setting.
- *
- * The icons carry no written labels, as in the design this follows. Every tab still names itself
- * to a screen reader through accessibilityLabel, and the lozenge says which one you are on without
- * relying on colour alone.
- */
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
 import { useApp } from "@/lib/state";
-import { BUTTON_SHADOW, LIFT, color, radius } from "@/theme";
+import type { TxKey } from "@/lib/strings";
+import { LIFT, color, radius } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 type Glyph = keyof typeof Ionicons.glyphMap;
-const tabs = [
-  ["index", "tabHome", "home", "home-outline"],
-  ["trips", "tabTrips", "receipt", "receipt-outline"],
-  ["route", "navRoute", "location", "location-outline"],
-  ["driver", "tabDriver", "car-sport", "car-sport-outline"],
-  ["inbox", "tabInbox", "notifications", "notifications-outline"],
-  ["profile", "tabProfile", "person", "person-outline"],
-] as const satisfies readonly (readonly [string, string, Glyph, Glyph])[];
+const passenger = [
+  ["trips", "tabTrips", "ticket-outline"],
+  ["saved", "navSaved", "bookmark-outline"],
+  ["index", "navSearch", "search"],
+  ["inbox", "navAlerts", "notifications-outline"],
+  ["profile", "tabProfile", "person-outline"],
+] as const satisfies readonly (readonly [string, TxKey, Glyph])[];
 
-export type TabName = (typeof tabs)[number][0];
+const driver = [
+  ["driver", "navHome", "home-outline"],
+  ["rides", "navRides", "car-outline"],
+  ["publish", "navPublish", "add"],
+  ["earnings", "navEarnings", "wallet-outline"],
+  ["driver-profile", "tabProfile", "person-outline"],
+] as const satisfies readonly (readonly [string, TxKey, Glyph])[];
 
-export function BottomBar({
-  selected,
-  onSelect,
-  onLongPress,
-}: {
+export type TabName = (typeof passenger | typeof driver)[number][0];
+
+export function BottomBar({ selected, onSelect, onLongPress }: {
   selected: string;
   onSelect: (name: TabName) => void;
   onLongPress?: (name: TabName) => void;
 }) {
-  const { t, driverStatus, unread, theme } = useApp();
-  const accent = theme === "orange" ? "#C4530D" : "#1769D8";
-  // An approved driver gets the driver's bar: their own home, their trips, and publishing in the
-  // middle, which is the thing a driver opens the app to do. The passenger home steps out of the
-  // bar for them -- six icons in a 393pt row is a thicket -- and is reached from the driver home,
-  // so a driver can still book a seat like anyone else.
-  const driving = driverStatus === "approved";
-  // The route button opens the picker; it is an action, not a place, so it is never "where you are"
-  // and never takes the lozenge.
-  const current = selected === "driver" && !driverStatus ? "index" : selected;
-
-  const renderTab = ([name, key, filled, outline]: (typeof tabs)[number]) => {
-    if (name === "driver" && !driverStatus) return null;
-
-    const route = name === "route";
-    const focused = !route && name === current;
-    const badge = name === "inbox" && unread > 0;
-    return (
-      <Pressable
-        key={name}
-        accessibilityRole="tab"
-        accessibilityLabel={route && driving ? t("publishTrip") : badge ? `${t(key)}, ${unread}` : t(key)}
-        aria-selected={focused}
-        onPress={() => onSelect(name)}
-        onLongPress={onLongPress && (() => onLongPress(name))}
-        style={({ pressed }) => [
-          styles.tab,
-          route && styles.routeTab,
-          pressed && { opacity: 0.76 },
-        ]}
-      >
-        {/* `nav .blue`: the tab you are on is a filled pill carrying the button's own shadow,
-            not a pale tint behind the icon. It is the clearest single difference between the
-            design's bar and an ordinary one, and it is what makes the bar read as a control. */}
-        <View style={[styles.slot, route && { height: 82, justifyContent: "flex-end", gap: 3 }]}>
-          {focused && !route && (
-            <LinearGradient
-              colors={[color.btnFrom, color.btnTo]}
-              start={{ x: 0.2, y: 0 }}
-              end={{ x: 0.8, y: 1 }}
-              style={[StyleSheet.absoluteFill, { borderRadius: 29, boxShadow: BUTTON_SHADOW }]}
-            />
-          )}
-          {route ? (
-            <LinearGradient
-              colors={[color.electric, color.btnFrom, color.btnTo]}
-              locations={[0, 0.53, 1]}
-              start={{ x: 0.2, y: 0 }}
-              end={{ x: 0.8, y: 1 }}
-              style={styles.route}
-            >
-              {/* The gloss on the raised button: a lit ellipse near its top, as the design draws it. */}
-              <View style={styles.routeGloss} pointerEvents="none" />
-              <Ionicons name={driving ? "add" : "location"} size={26} color="#FFFFFF" />
-            </LinearGradient>
-          ) : (
-            <Ionicons name={focused ? filled : outline} size={21} color={focused ? "#FFFFFF" : color.muted} />
-          )}
-          <Text numberOfLines={1} style={[styles.label, { color: focused && !route ? "#FFFFFF" : focused ? color.primary : color.muted }]}>
-            {route ? t(driving ? "publishTrip" : "navRoute") : name === "driver" && driving ? t("tabMain") : t(key)}
-          </Text>
-          {badge && (
-            <View style={styles.badge}>
-              <Text style={styles.count}>{unread > 9 ? "9+" : unread}</Text>
-            </View>
-          )}
-        </View>
-      </Pressable>
-    );
-  };
-
-  // A driver's own screen leads, because it is their home; a passenger's home leads for everyone
-  // else. The action sits in the middle either way, with equal numbers of tabs on each side.
-  const order: readonly TabName[] = driving
-    ? selected === "index"
-      ? ["driver", "index", "route", "inbox", "profile"]
-      : ["driver", "trips", "route", "inbox", "profile"]
-    : ["index", "trips", "route", "driver", "inbox", "profile"];
-  const shown = order.map((name) => tabs.find((tab) => tab[0] === name)!);
-  const middle = shown.findIndex((tab) => tab[0] === "route");
+  const { t, unread } = useApp();
+  const insets = useSafeAreaInsets();
+  const tabs = driver.some(([name]) => name === selected) ? driver : passenger;
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={t("navBar")} style={styles.bar}>
-      <GlassLayers tone="bar" corner={35} />
-      <View style={styles.side}>{shown.slice(0, middle).map(renderTab)}</View>
-      {renderTab(shown[middle])}
-      <View style={styles.side}>{shown.slice(middle + 1).map(renderTab)}</View>
+    <View style={{
+      backgroundColor: color.background, paddingTop: 15,
+      paddingLeft: 10 + insets.left, paddingRight: 10 + insets.right,
+      paddingBottom: Math.max(insets.bottom, Platform.OS === "web" ? 24 : 10),
+    }}>
+      <View accessibilityRole="tablist" accessibilityLabel={t("navBar")} style={styles.bar}>
+        <GlassLayers tone="bar" corner={35} />
+        {tabs.map(([name, key, icon], i) => {
+          const center = i === 2;
+          const active = selected === name;
+          const badge = name === "inbox" && unread > 0;
+          const ink = active || center ? color.primary : color.muted;
+          return (
+            <Pressable key={name} accessibilityRole={name === "publish" ? "button" : "tab"}
+              accessibilityLabel={badge ? t(key) + ", " + unread : t(key)}
+              accessibilityState={name === "publish" ? undefined : { selected: active }}
+              onPress={() => onSelect(name)}
+              onLongPress={onLongPress && name !== "publish" ? () => onLongPress(name) : undefined}
+              style={({ pressed }) => [styles.tab, center && styles.routeTab, pressed && { opacity: 0.74 }]}>
+              <View style={[styles.slot, center && { height: 82, justifyContent: "flex-end" },
+                active && !center && { backgroundColor: color.ice }]}>
+                {center ? (
+                  <LinearGradient colors={[color.electric, color.btnFrom, color.btnTo]}
+                    locations={[0, 0.53, 1]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.route}>
+                    <View style={styles.routeGloss} pointerEvents="none" />
+                    <Ionicons name={icon} size={name === "publish" ? 32 : 26} color="white" />
+                  </LinearGradient>
+                ) : <Ionicons name={icon} size={22} color={ink} />}
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.label, { color: ink }]}>{t(key)}</Text>
+                {badge && <View style={styles.badge}><Text style={styles.count}>{unread > 9 ? "9+" : unread}</Text></View>}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -136,18 +82,17 @@ const styles = StyleSheet.create({
   bar: {
     width: "100%", maxWidth: 460, alignSelf: "center",
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    height: 69, paddingHorizontal: 6, paddingVertical: 5, borderRadius: radius.bar,
+    height: 70, paddingHorizontal: 5, paddingVertical: 5, borderRadius: radius.bar,
     backgroundColor: "transparent",
     borderWidth: 1.4, borderColor: "#FFFFFF",
     boxShadow: LIFT + ", 0 4px 22px rgba(37,85,171,0.16)",
   },
-  side: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   tab: { flexBasis: 0, flexGrow: 1, minWidth: 0, alignItems: "stretch", justifyContent: "center" },
   /** The middle one is the action: wider, and lifted clear of the bar. */
-  routeTab: { flexBasis: 73, flexGrow: 0, marginTop: -11 },
+  routeTab: { flexBasis: 73, flexGrow: 0, marginTop: -16 },
   /** A tab's box: `nav div { height:56 }`, with the design's 29 corner for the selected pill. */
-  slot: { flex: 1, minWidth: 0, height: 56, borderRadius: 29, alignItems: "center", justifyContent: "center", gap: 3 },
-  label: { fontFamily: INTER.bold, fontSize: 11.5, fontWeight: "700", letterSpacing: -0.22, maxWidth: "100%" },
+  slot: { minWidth: 0, height: 55, borderRadius: 26, alignItems: "center", justifyContent: "center", gap: 3 },
+  label: { fontFamily: INTER.bold, fontSize: 11, fontWeight: "700", letterSpacing: -0.22, maxWidth: "100%" },
   route: {
     width: 61, height: 61, borderRadius: 31,
     alignItems: "center", justifyContent: "center", overflow: "hidden",

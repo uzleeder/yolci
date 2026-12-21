@@ -60,7 +60,7 @@ class TaxiConfigOut(BaseModel):
     support_phone: str | None = None
     support_email: str | None = None
     features: list[str] = Field(
-        default_factory=list, description="Extra app sections switched on: explore, tai."
+        default_factory=list, description="Extra app sections switched on: explore, tai, stays."
     )
     routes_restricted: bool = False
 

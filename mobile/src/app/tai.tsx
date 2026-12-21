@@ -2,7 +2,8 @@ import { router, Stack } from "expo-router";
 import { useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ErrorText, Icon } from "@/components/ui";
+import { PageBackground, Sheet } from "@/components/Glass";
+import { ErrorText, Icon, BrandMark, PageHeader, goBack } from "@/components/ui";
 import { useAction } from "@/hooks/useLoad";
 import { canListen } from "@/lib/speech";
 import { useApp } from "@/lib/state";
@@ -48,11 +49,15 @@ export default function Tai() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.background }} edges={["bottom"]}>
-      <Stack.Screen options={{ headerShown: true, title: t("taiTitle") }} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: color.headerFrom }} edges={["top", "bottom"]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <PageBackground sheet={false} />
+      <PageHeader title={t("taiTitle")} onBack={goBack} />
+      <Sheet>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={0}>
         <FlatList
           ref={list}
+          ListHeaderComponent={lines.length === 1 ? <View style={{ alignItems: "center", paddingVertical: 28 }}><BrandMark size={74} /></View> : undefined}
           data={lines}
           keyExtractor={(l) => String(l.id)}
           contentContainerStyle={{ padding: space.lg, gap: space.md }}
@@ -112,6 +117,7 @@ export default function Tai() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      </Sheet>
     </SafeAreaView>
   );
 }

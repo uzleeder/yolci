@@ -1,3 +1,4 @@
+import { router, usePathname, type Href } from "expo-router";
 import { createElement, useState, type ReactNode } from "react";
 import {
   Platform,
@@ -8,6 +9,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { LanguagePicker, ThemePicker } from "@/components/ui";
 import { useApp } from "@/lib/state";
@@ -15,7 +17,7 @@ import { color } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 /**
- * Browser preview only: on a wide screen the app is shown inside a phone-shaped frame on a grey
+ * Browser preview only: on a wide screen the app is shown inside a phone-shaped frame on a navy
  * page, with the preferences beside it for demos. Phones (and narrow browser windows) get the app
  * as is; there language and theme are chosen in Settings.
  *
@@ -24,20 +26,39 @@ import { INTER } from "@/lib/typeface";
  * to claim something the server is not actually doing.
  */
 export function PhoneFrame({ children }: { children: ReactNode }) {
+  const path = usePathname();
   const { width, height } = useWindowDimensions();
   const { t, config, me, signOut } = useApp();
   // A second phone, for watching the driver's side of the same journey next to the passenger's.
   const [driverPhone, setDriverPhone] = useState(false);
-  if (Platform.OS !== "web" || width < 520) return <>{children}</>;
-  const side = width >= 820; // room for the panel beside the phone; otherwise above it
-  const twoPhones = driverPhone && width >= 1180; // both phones and the panel need the room
-  const frameHeight = Math.min(844, height - (side ? 48 : 40));
+  if (Platform.OS !== "web" || path === "/compare" || width < 520) return <>{children}</>;
+  const side = width >= 650; // room for the panel beside the phone; otherwise above it
+  const slim = side && width < 806;
+  const twoPhones = driverPhone && width >= 1230; // both phones and the panel need the room
+  const frameHeight = Math.min(868, height - (side ? 32 : 30));
 
   const codes = config?.sms_dev_code
     ? t("devFixedCode", { code: config.sms_dev_code })
     : config?.sms_development
       ? t("devCode")
       : t("demoSmsReal");
+
+  const links: [string, Href, keyof typeof Ionicons.glyphMap][] = me ? [
+    [t("tabHome"), "/", "home-outline"],
+    [t("tabDriver"), "/driver", "car-sport-outline"],
+    [t("myTrips"), "/trips", "receipt-outline"],
+    [t("wallet"), "/payments", "wallet-outline"],
+    [t("tabInbox"), "/inbox", "notifications-outline"],
+    [t("myAccount"), "/account", "person-outline"],
+  ] : [
+    [t("passenger"), "/preview", "person-circle-outline"],
+    [t("tabDriver"), "/preview-driver", "car-sport-outline"],
+    [t("tabHome"), "/welcome", "home-outline"],
+    [t("signIn"), "/login", "person-outline"],
+  ];
+  if (config?.features.includes("stays")) links.push([t("stayHotels"), "/stays", "bed-outline"]);
+  links.push([t("help"), "/support", "headset-outline"]);
+  links.push([t("compareRoles"), "/compare", "phone-portrait-outline"]);
 
   const panel = (
     // The width lives on this View, not on the ScrollView: react-native-web lets a ScrollView grow
@@ -47,13 +68,25 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
     <View
       style={[
         styles.panel,
-        { width: Math.min(390, side ? width - (twoPhones ? 886 : 454) : width), maxHeight: side ? frameHeight : Math.min(442, height * 0.53) },
+        { width: Math.min(390, side ? width - (twoPhones ? 916 : 470) : width), maxHeight: side ? frameHeight : Math.min(122, height * 0.2) },
       ]}
     >
       <ScrollView
         contentContainerStyle={styles.panelInner}
         showsVerticalScrollIndicator={false}
       >
+        <View style={{ width: "100%", gap: 8, flexDirection: "row", flexWrap: "wrap" }}>
+          {links.map(([label, href, icon]) => (
+            <Pressable key={String(href)} accessibilityRole="button" accessibilityState={{ selected: path === href }}
+              onPress={() => router.navigate(href)}
+              style={({ pressed }) => ({ flexBasis: slim ? "100%" : "47%", flexGrow: 1, flexDirection: "row", alignItems: "center",
+                minHeight: 45, gap: 8, paddingHorizontal: 12, borderRadius: 15, borderWidth: 1, borderColor: "#FFFFFF33",
+                backgroundColor: path === href ? "#1255EE" : "#0A205BAB", opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons name={icon} size={18} color="white" />
+              <Text style={{ color: "white", flexShrink: 1, fontSize: 13, fontFamily: INTER.bold }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
         <Category title={t("language")} icon="language-outline">
           <LanguagePicker compact />
         </Category>
@@ -124,9 +157,11 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
       style={[
         styles.page,
         !side && { paddingVertical: 12 },
-        { flexDirection: side ? "row" : "column", gap: side ? 32 : 16 },
+        { flexDirection: side ? "row" : "column", gap: slim ? 16 : side ? 32 : 16 },
       ]}
     >
+      <LinearGradient pointerEvents="none" colors={["#020822", "#082563", "#041131"]}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {!side && panel}
       <View style={[styles.phone, { height: frameHeight, flexShrink: side ? 0 : 1 }]}>
         <View style={[styles.screen, { backgroundColor: color.background }]}>
@@ -142,7 +177,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
                 is scoped in src/lib/storage.ts, so this is a second account, not a second view of
                 the same one. It opens on the driver tab and asks to sign in on its own. */}
             {createElement("iframe", {
-              src: "/driver",
+              src: "/preview-driver",
               title: t("secondPhone"),
               style: { border: "none", width: "100%", height: "100%", background: color.background },
             })}
@@ -164,12 +199,10 @@ function Category({
   icon: keyof typeof Ionicons.glyphMap;
   children: ReactNode;
 }) {
-  // Every section starts open: the panel is a control board, and a board whose controls are
-  // all hidden behind chevrons makes you hunt for the one you want. The chevron still
-  // collapses a section you are done with.
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const {width} = useWindowDimensions();
   return (
-    <View style={[styles.category, expanded && { flexBasis: "100%" }]}>
+    <View style={[styles.category, (expanded || (width >= 650 && width < 806)) && { flexBasis: "100%" }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
@@ -213,15 +246,15 @@ function Fact({
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: "#C4C4C4",
+    backgroundColor: "#041131",
     alignItems: "center",
     justifyContent: "center",
   },
   phone: {
-    width: 390,
+    width: 409,
     borderRadius: 48,
-    padding: 10,
-    backgroundColor: "#1B1F27",
+    padding: 8,
+    backgroundColor: "#03071B",
     boxShadow: "0 30px 80px rgba(0,0,0,0.25)",
   },
   screen: { flex: 1, borderRadius: 38, overflow: "hidden" },
@@ -242,11 +275,11 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: "rgba(16,42,86,0.35)",
   },
-  // The page behind the phone stays grey in every theme, so the panel keeps its own fixed colours.
+  // The page behind the phone stays navy in every theme, so the panel keeps its own fixed colours.
   panel: {
     borderRadius: 24,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.55)",
+    backgroundColor: "rgba(210,232,255,0.15)",
     boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
   },
   panelInner: { flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 12, width: "100%" },
@@ -254,7 +287,7 @@ const styles = StyleSheet.create({
     flexBasis: "47%",
     flexGrow: 1,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.75)",
+    backgroundColor: "rgba(244,250,255,0.96)",
   },
   header: {
     flexDirection: "row",

@@ -17,7 +17,7 @@ const GROUP: Record<Tab, string[]> = {
 
 /** My trips: Upcoming (with open ride requests and their offers), Completed, Cancelled. */
 export default function Trips() {
-  const { t } = useApp();
+  const { t, config } = useApp();
   const load = useCallback(() => Promise.all([taxi.myBookings(), taxi.myRequests()]), []);
   const { data, error, busy, reload } = useLoad(load);
   const [tab, setTab] = useState<Tab>("upcoming");
@@ -28,6 +28,7 @@ export default function Trips() {
 
   return (
     <Screen onRefresh={reload} refreshing={busy} title={t("myTrips")}>
+      {config?.features.includes("stays") && <Button icon="bed-outline" kind="secondary" label={t("stayHotels") + " · " + t("stayMine")} onPress={() => router.push("/stays-mine")} />}
       <Tabs
         value={tab}
         onChange={setTab}
