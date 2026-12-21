@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { Button, Card, Empty, ErrorText, H2, Loading, Money, Screen, Small, Stars, Status, Tabs } from "@/components/ui";
@@ -20,7 +20,10 @@ export default function Trips() {
   const { t, config } = useApp();
   const load = useCallback(() => Promise.all([taxi.myBookings(), taxi.myRequests()]), []);
   const { data, error, busy, reload } = useLoad(load);
-  const [tab, setTab] = useState<Tab>("upcoming");
+  // `?tab=completed` so another screen can send someone straight to their history, which is
+  // what the Sangardak design's three-way switch needs to be a real link rather than a label.
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(asked === "completed" || asked === "cancelled" ? asked : "upcoming");
   const [bookings, requests] = data ?? [undefined, undefined];
   const count = (k: Tab) => (bookings ?? []).filter((b) => GROUP[k].includes(b.status)).length;
   const list = (bookings ?? []).filter((b) => GROUP[tab].includes(b.status));
