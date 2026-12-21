@@ -51,7 +51,7 @@ export function LanguageSelect({ compact = false, className = "" }: { compact?: 
         aria-label={inLang(I18N["nav.language"], lang)}
         value={lang}
         onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}
-        className="h-9 cursor-pointer appearance-none rounded-full bg-surface-2 py-1 pl-8 pr-3 text-sm font-medium text-ink ring-1 ring-line hover:ring-blue/60"
+        className="h-9 cursor-pointer appearance-none rounded-full bg-surface-2 py-1 pl-8 pr-3 text-sm font-medium text-ink ring-1 ring-line hover:ring-brand/60"
       >
         {LANGS.map((l) => (
           <option key={l} value={l} lang={l} className="bg-surface text-ink">

@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { Icon, type IconName } from "../Icons";
+import { T } from "../T";
+import { AdminShell } from "./AdminShell";
 import { useLang } from "../LanguageSelect";
 import {
   card,
@@ -85,14 +88,9 @@ const SECTION_PERMISSION: Record<Section, string> = {
 /** Yölçi admin panel (docs/taxi-pilot-spec.md, section 12). */
 export function TaxiAdmin() {
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl font-extrabold tracking-tight">
-        <Tx k="adminTitle" />
-      </h1>
-      <SignedIn next="/admin">
-        <AdminGate />
-      </SignedIn>
-    </div>
+    <SignedIn next="/admin">
+      <AdminGate />
+    </SignedIn>
   );
 }
 
@@ -104,41 +102,55 @@ function AdminGate() {
       .then(setAccess)
       .catch(() => setAccess(null));
   }, []);
-  if (access === "loading") return <p className={card}>…</p>;
+  if (access === "loading") return <Standalone><p className={card}>…</p></Standalone>;
   if (!access || !access.role) {
     return (
-      <p className={card}>
-        <Tx k="adminOnly" />
-      </p>
+      <Standalone>
+        <p className={card}>
+          <Tx k="adminOnly" />
+        </p>
+      </Standalone>
     );
   }
   return <AdminPanel access={access} />;
 }
 
+/**
+ * The design's two groups. The first is the work of a day -- what is moving right now and who
+ * is moving it. The second is what the platform is set up to be: money, complaints, the record
+ * of who changed what, and the rules. A person doing dispatch never needs to scroll past the
+ * first group, which is the point of splitting them.
+ */
+const WORKSPACE: Section[] = ["dashboard", "bookings", "journeys", "drivers", "users", "pickups"];
+
 function AdminPanel({ access }: { access: MyAccess }) {
   const { places } = useTaxiData();
   const allowed = useMemo(() => SECTIONS.filter((x) => can(access, SECTION_PERMISSION[x])), [access]);
   const [section, setSection] = useState<Section>(() => allowed[0] ?? "dashboard");
+  const groups = useMemo(() => {
+    const row = (s: Section) => ({ key: s, icon: SECTION_ICON[s], label: <Tx k={`a.${s}` as TxKey} /> });
+    const work = allowed.filter((s) => WORKSPACE.includes(s)).map(row);
+    const manage = allowed.filter((s) => !WORKSPACE.includes(s)).map(row);
+    return [
+      { title: <T tr={{ en: "Workspace", uz: "Ish maydoni", ru: "Рабочее место" }} />, items: work },
+      { title: <T tr={{ en: "Management", uz: "Boshqaruv", ru: "Управление" }} />, items: manage },
+    ].filter((g) => g.items.length > 0);
+  }, [allowed]);
+  const region = access.scope?.find((x) => x.startsWith("region:"))?.slice(7);
   return (
-    <div className="grid gap-4 lg:grid-cols-[13rem_1fr] lg:items-start">
-      {/* Sidebar (dark navy, like the mockup) on wide screens; a scrolling row on phones. */}
-      <nav aria-label="Admin" className="min-w-0 rounded-3xl bg-linear-to-br from-[#061949] via-[#0b308c] to-[#1253da] p-2 text-white shadow-soft lg:sticky lg:top-4">
-        <div role="tablist" aria-orientation="vertical" className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
-          {allowed.map((s) => (
-            <button
-              key={s}
-              role="tab"
-              aria-selected={section === s}
-              onClick={() => setSection(s)}
-              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-semibold ${section === s ? "bg-blue text-white" : "text-white/75 hover:bg-white/10"}`}
-            >
-              <Icon name={SECTION_ICON[s]} className="h-4 w-4 shrink-0" />
-              <Tx k={`a.${s}` as TxKey} />
-            </button>
-          ))}
-        </div>
-      </nav>
-      <div className="min-w-0 space-y-4">
+    <AdminShell
+      groups={groups}
+      current={section}
+      onPick={(k) => setSection(k as Section)}
+      label={<Tx k={`a.${section}` as TxKey} />}
+      place={{
+        // Whose workspace this is: the region the grant covers, or the pilot district when the
+        // grant covers the platform. ROLE_LABEL is the admin's own name for the role, which is
+        // what the staff list and the audit trail already call it.
+        name: region ?? "Sariosiyo",
+        note: region && access.role ? ROLE_LABEL[access.role] : "Surxondaryo, UZ",
+      }}
+    >
       <WhoAmI access={access} />
       {section === "dashboard" && <Dashboard onOpen={setSection} allowed={allowed} />}
       {section === "staff" && <StaffSection places={places} />}
@@ -151,9 +163,13 @@ function AdminPanel({ access }: { access: MyAccess }) {
       {section === "complaints" && <Complaints />}
       {section === "stats" && <Stats />}
       {(["journeys", "users", "history", "analytics"] as string[]).includes(section) && <Operations key={section} section={section as OperationsSection} />}
-      </div>
-    </div>
+    </AdminShell>
   );
+}
+
+/** The frame for what is shown before a role is known: signing in, or being told you have none. */
+function Standalone({ children }: { children: ReactNode }) {
+  return <div className="mx-auto w-full max-w-md px-4 py-16">{children}</div>;
 }
 
 // --- dashboard: real numbers only (GET /admin/analytics, /admin/history) -------------------------------
@@ -176,28 +192,30 @@ function Dashboard({ onOpen, allowed }: { onOpen: (s: Section) => void; allowed:
   }, []);
   if (error) return <ErrorNote error={error} />;
   if (!data) return <div role="status" className="h-64 animate-pulse rounded-3xl bg-surface" />;
-  const cards: [TxKey, string, IconName, string, Section][] = (
+  // The design puts a drawn object on each headline figure rather than a line icon in a tinted
+  // circle: four objects, four numbers, and a person can find the one they came for without
+  // reading. The car stands for people carried, the wheel for the drivers, the calendar for
+  // what is booked and the wallet for what came of it.
+  const cards: [TxKey, string, string, Section][] = (
     [
-      ["d.users", data.passengers_registered === null ? "—" : String(data.passengers_registered), "users", "bg-blue/15 text-blue", "users"],
-      ["d.drivers", String(data.active_drivers_30d), "taxi", "bg-success/15 text-success", "drivers"],
-      ["d.bookings", String(data.bookings_total), "ticket", "bg-gold/20 text-[#9a5b00]", "bookings"],
-      ["d.success", data.booking_conversion === null ? "—" : `${Math.round(data.booking_conversion * 100)}%`, "check", "bg-success/15 text-success", "analytics"],
-    ] as [TxKey, string, IconName, string, Section][]
-  ).filter(([, , , , target]) => allowed.includes(target));
+      ["d.users", data.passengers_registered === null ? "—" : String(data.passengers_registered), "/car.webp", "users"],
+      ["d.drivers", String(data.active_drivers_30d), "/wheel.webp", "drivers"],
+      ["d.bookings", String(data.bookings_total), "/calendar.webp", "bookings"],
+      ["d.success", data.booking_conversion === null ? "—" : `${Math.round(data.booking_conversion * 100)}%`, "/wallet.webp", "analytics"],
+    ] as [TxKey, string, string, Section][]
+  ).filter(([, , , target]) => allowed.includes(target));
   return (
     <section className="space-y-4" aria-label="Dashboard">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(([k, value, icon, tone, target]) => (
-          <button key={k} type="button" onClick={() => onOpen(target)} className={`${card} flex items-center gap-3 text-left hover:ring-1 hover:ring-blue/40`}>
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${tone}`}>
-              <Icon name={icon} className="h-5 w-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-2xl font-extrabold tabular-nums">{value}</span>
+        {cards.map(([k, value, art, target]) => (
+          <button key={k} type="button" onClick={() => onOpen(target)} className={`${card} flex items-center gap-3 text-left hover:ring-1 hover:ring-brand/40`}>
+            <span className="min-w-0 flex-1">
               <span className="block text-xs text-muted">
                 <Tx k={k} />
               </span>
+              <span className="block text-3xl font-extrabold tracking-tight tabular-nums">{value}</span>
             </span>
+            <Image src={art} alt="" width={120} height={120} className="h-14 w-14 shrink-0 object-contain" unoptimized />
           </button>
         ))}
       </div>
@@ -222,7 +240,7 @@ function Dashboard({ onOpen, allowed }: { onOpen: (s: Section) => void; allowed:
             <ul className="space-y-3">
               {recent.map((r, i) => (
                 <li key={i} className="flex gap-3 text-sm">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue/15 text-blue">
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--pill-news)] text-news">
                     <Icon name="clock" className="h-4 w-4" />
                   </span>
                   <span className="min-w-0">
@@ -266,8 +284,8 @@ function LineChart({ points, lang }: { points: { date: string; count: number }[]
       <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img" aria-label={`${total}`}>
         <defs>
           <linearGradient id="yolci-area" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#1769E8" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#1769E8" stopOpacity="0" />
+            <stop offset="0%" stopColor="#EC4B00" stopOpacity="0.30" />
+            <stop offset="100%" stopColor="#EC4B00" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[...new Set([0, Math.round(max / 2), max])].map((v) => (
@@ -279,9 +297,9 @@ function LineChart({ points, lang }: { points: { date: string; count: number }[]
           </g>
         ))}
         <polygon points={area} fill="url(#yolci-area)" />
-        <polyline points={line} fill="none" stroke="#1769E8" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={line} fill="none" stroke="#EC4B00" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {points.map((p, i) => (
-          <circle key={p.date} cx={x(i)} cy={y(p.count)} r="3.5" fill="#fff" stroke="#1769E8" strokeWidth="2">
+          <circle key={p.date} cx={x(i)} cy={y(p.count)} r="3.5" fill="var(--color-surface)" stroke="#EC4B00" strokeWidth="2">
             <title>{`${p.date}: ${p.count}`}</title>
           </circle>
         ))}
@@ -508,7 +526,7 @@ function DriverCard({ driver: d, onChange }: { driver: AdminDriver; onChange: ()
           <p className="text-lg font-bold">{d.full_name}</p>
           <p className="text-sm text-muted">
             {d.phone && (
-              <a href={`tel:${d.phone}`} className="text-blue underline">
+              <a href={`tel:${d.phone}`} className="text-news underline">
                 {d.phone}
               </a>
             )}
@@ -816,7 +834,7 @@ function Fares({ places }: { places: Place[] }) {
           <input id={`${id}-c`} type="number" min={0} max={50} value={rule.commission_percent} onChange={num("commission_percent")} className={input} />
         </div>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
-          <input type="checkbox" checked={rule.enabled} onChange={(e) => setRule({ ...rule, enabled: e.target.checked })} className="h-4 w-4 accent-blue" />
+          <input type="checkbox" checked={rule.enabled} onChange={(e) => setRule({ ...rule, enabled: e.target.checked })} className="h-4 w-4 accent-brand" />
           <Tx k="routeEnabled" />
         </label>
         <button type="submit" disabled={busy || !rule.destination} className={`${primary} self-end`}>
@@ -1202,7 +1220,7 @@ function StaffSection({ places }: { places: Place[] }) {
                     key={entry}
                     type="button"
                     onClick={() => setScope(scope.filter((x) => x !== entry))}
-                    className="rounded-full bg-blue/15 px-3 py-1 text-sm font-semibold text-blue"
+                    className="rounded-full bg-[var(--pill-news)] px-3 py-1 text-sm font-semibold text-news"
                   >
                     {scopeLabel(entry)} ✕
                   </button>

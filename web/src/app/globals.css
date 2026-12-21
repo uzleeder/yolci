@@ -1,42 +1,106 @@
 @import "tailwindcss";
 
 /*
- * TBOR admin design tokens (the app's palette: mobile/src/theme.ts). Light only: an operations
- * tool used in offices. Roles: navy = page text accents, surface = cards, blue = primary action.
+ * Yölçi admin design tokens, measured from the design file rather than approximated.
+ *
+ * Two surfaces, the same two the app has: the day and the night. The night values are the ones
+ * you sent for the mobile app -- #141316 page, #201E20 chrome, #292729 cards, #FF9356 brand --
+ * so an operator who has the phone in one hand and this in the other is looking at one product.
+ *
+ * `dark` is a class on <html>, not a media query: an operations tool is used in a lit office in
+ * the morning and a dark one at night, and the person decides which, not their laptop.
  */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-navy: #092351;
-  --color-page: #eaf3ff;
-  --color-surface: #ffffff;
-  --color-surface-2: #eaf3ff;
+  --color-page: #fff4eb;
+  --color-surface: #fffefa;
+  --color-surface-2: #fff2e3;
   --color-card: #ffffff;
-  --color-line: #dce5f1;
-  --color-blue: #1353ed;
-  --color-blue-hover: #0834b3;
-  --color-sky: #318bff;
+  --color-line: #7234111c;
+  --color-brand: #e94700;
+  --color-brand-hover: #ce3500;
+  --color-ember: #ff9356;
   --color-gold: #f0a12b;
-  --color-ink: #0b2044;
-  --color-muted: #5f6f86;
-  --color-danger: #d94b4b;
-  --color-success: #16a36a;
+  --color-ink: #29211e;
+  --color-muted: #74675e;
+  --color-danger: #c0392f;
+  --color-success: #08704c;
+  --color-news: #275db0;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --radius-xl: 0.9rem;
   --radius-2xl: 1.2rem;
   --radius-3xl: 1.5rem;
-  --shadow-soft: 0 2px 5px #08358a09, 0 12px 32px -12px #124aab33;
+  --shadow-soft: 0 4px 18px #9135000a, 0 1px 2px #88471a0b, inset 0 1px 1px #fff;
 }
 
 :root {
   color-scheme: light;
+  --pane: linear-gradient(124deg, #ffffffed, #fffdf9ba);
+  --chrome: #fffdf894;
+  --rail: linear-gradient(175deg, #fffefaee, #fff7eece 70%, #ffddbc90);
+  --field: #ffffff;
+  --pill-ok: #ddf8ec;
+  --pill-ok-ink: #08704c;
+  --pill-wait: #fff0ce;
+  --pill-wait-ink: #945307;
+  --pill-news: #e4efff;
+  --pill-news-ink: #275db0;
+  --pill-live: #ffe9d8;
+  --pill-live-ink: #b63805;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-page: #141316;
+  --color-surface: #292729;
+  --color-surface-2: #333034;
+  --color-card: #292729;
+  --color-line: #ffffff20;
+  --color-brand: #ff9356;
+  --color-brand-hover: #ffa16b;
+  --color-ink: #faf4ee;
+  --color-muted: #c1b7af;
+  --color-danger: #ffadb3;
+  --color-success: #83e8bd;
+  --color-news: #a4ceff;
+  --shadow-soft: 0 4px 18px #0002, inset 0 1px #ffffff08;
+  --pane: linear-gradient(125deg, #292729fa, #211f22f5);
+  --chrome: #201e20;
+  --rail: linear-gradient(175deg, #201e20, #1b191c 70%, #241c18);
+  --field: #333034;
+  --pill-ok: #173e34;
+  --pill-ok-ink: #83e8bd;
+  --pill-wait: #483718;
+  --pill-wait-ink: #ffd07a;
+  --pill-news: #223954;
+  --pill-news-ink: #a4ceff;
+  --pill-live: #503021;
+  --pill-live-ink: #ffb080;
+}
+
+/*
+ * Tailwind v4 reads @theme at build time, so the dark overrides above have to be restated as
+ * plain custom properties for the utilities that consume them to change at runtime.
+ */
+:root.dark {
+  --color-page: #141316;
+  --color-surface: #292729;
+  --color-surface-2: #333034;
+  --color-card: #292729;
+  --color-line: #ffffff20;
+  --color-brand: #ff9356;
+  --color-ink: #faf4ee;
+  --color-muted: #c1b7af;
 }
 
 body {
-  background: linear-gradient(145deg, #dbeaff, #f7fbff 47%, #dfecff) fixed;
+  background: var(--color-page);
   color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-blue);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 
@@ -46,6 +110,30 @@ body {
 :root[lang="uz"] [data-l="uz"],
 :root[lang="ru"] [data-l="ru"] { display: contents; }
 
+/* The frosted pane every card and table in the admin is drawn on. */
+.pane {
+  background: var(--pane);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--color-line);
+}
+
+/* The sidebar and the top bar: the chrome the work sits inside. */
+.rail { background: var(--rail); box-shadow: 3px 0 20px #874f0f06; }
+.chrome { background: var(--chrome); backdrop-filter: blur(14px) saturate(125%); }
+
+/* The one lit item in the sidebar. */
+.rail-on {
+  background: linear-gradient(155deg, #ff9b4b, #ff702a);
+  color: #23130c;
+  box-shadow: 0 5px 13px #eb4f0028, inset 0 2px 2px #ffbb7780, inset 0 -2px 3px #a32d0026;
+}
+
+/* The warm band the sign-in art stands on: the home header's own radial, in its own colours. */
 .brand-sky {
-  background: radial-gradient(ellipse at 82% 100%, #346bfa, transparent 52%), linear-gradient(125deg, #06194c, #0a39b6);
+  background: radial-gradient(ellipse at 83% 102%, #ff6700 4%, transparent 63%),
+    linear-gradient(145deg, #fff9ed 10%, #ffdfba 63%, #ffa551 99%);
+}
+:root.dark .brand-sky {
+  background: radial-gradient(ellipse at 83% 102%, #833314 4%, transparent 63%),
+    linear-gradient(145deg, #201e20 10%, #2a2325 63%, #503021 99%);
 }

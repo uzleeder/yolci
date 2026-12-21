@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
-import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"] });
@@ -11,10 +10,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#1769E8" };
+export const viewport: Viewport = { themeColor: "#E94700" };
 
-/** Runs before first paint: the interface language (saved, else the browser's: en / uz / ru). */
-const BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var l=localStorage.getItem("yolci.lang");if(!l){var n=(navigator.languages||[navigator.language||""]).join(",").toLowerCase();l=/(^|,)uz/.test(n)?"uz":/(^|,)ru/.test(n)?"ru":"en"}if(l==="en"||l==="uz"||l==="ru")d.lang=l}catch(e){}})()`;
+/**
+ * Runs before first paint: the interface language (saved, else the browser's: en / uz / ru), and
+ * light or dark. Both go on <html> here rather than in a component, so the page never paints the
+ * wrong language or flashes white before an operator's saved dark theme arrives.
+ */
+const BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var l=localStorage.getItem("yolci.lang");if(!l){var n=(navigator.languages||[navigator.language||""]).join(",").toLowerCase();l=/(^|,)uz/.test(n)?"uz":/(^|,)ru/.test(n)?"ru":"en"}if(l==="en"||l==="uz"||l==="ru")d.lang=l;var t=localStorage.getItem("yolci.theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme:dark)").matches))d.classList.add("dark")}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -22,12 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
-      <body className="flex min-h-full flex-col font-sans">
-        <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6">
-          {children}
-        </main>
-      </body>
+      {/* No shell here: the admin draws its own rail and bar full-bleed, and the two small
+          pages that are not the admin centre themselves. */}
+      <body className="min-h-full font-sans">{children}</body>
     </html>
   );
 }

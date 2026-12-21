@@ -46,13 +46,15 @@ TASHKENT = ZoneInfo("Asia/Tashkent")
 LABEL = "Demo data (beta) - seeded by scripts/seed_demo.py"
 
 # Drivers, with the car each one drives. Invented for the demo.
+#
+# Four of them, one per vehicle class the pilot sells: two economy, because that is what most of
+# Sariosiyo drives, one comfort and one minivan. Four is enough to fill a departure board and
+# few enough that a person at a presentation can hold all of them in their head.
 DRIVERS = [
     ("Shahruh M.", "Chevrolet Cobalt", "White", "75A241AB", 4, "economy", 2021),
-    ("Jasur A.", "Chevrolet Lacetti", "Blue", "75B512CD", 4, "economy", 2019),
+    ("Jasur A.", "Chevrolet Lacetti", "Silver", "75B512CD", 4, "economy", 2019),
     ("Otabek B.", "Chevrolet Malibu", "Black", "75C873EF", 4, "comfort", 2022),
     ("Dilshod T.", "Chevrolet Damas", "White", "75D104GH", 7, "minivan", 2020),
-    ("Akmal R.", "Chevrolet Nexia 3", "Silver", "75E335IJ", 4, "economy", 2018),
-    ("Sardor Q.", "Chevrolet Gentra", "Grey", "75F967KL", 4, "comfort", 2021),
 ]
 
 # One demo passenger, so the preview's two phones can be two different people rather than two
@@ -61,6 +63,12 @@ DRIVERS = [
 # must not carry.
 PASSENGER = ("Yoʻlovchi (demo)", 9)
 HOST = ("Mezbon (demo)", 8)
+# Somebody has to be able to open the admin panel in a demo. This account carries a real
+# super_admin grant in the database rather than a phone number in configuration, so that it is
+# labelled like every other demo row, shows up in the staff list as a grant somebody made, and
+# goes away again with --remove. The script refuses to run against a production configuration,
+# which is what keeps this from ever being a way in to a real deployment.
+ADMIN = ("Administrator (demo)", 7)
 
 # Guesthouses for the stays screens. These are invented, like the drivers above, and labelled the
 # same way: the names say "demo", every row carries LABEL, and --remove takes them away again.
@@ -174,6 +182,25 @@ def seed(db) -> tuple[int, int]:
         is_active=True,
     )
     db.add(rider)
+
+    boss = User(
+        id=uuid.uuid4(),
+        display_name=ADMIN[0],
+        phone=PHONE % ADMIN[1],
+        phone_verified_at=datetime.now(UTC),
+        is_active=True,
+    )
+    db.add(boss)
+    db.flush()
+    db.add(
+        m.StaffRole(
+            user_id=boss.id,
+            role="super_admin",
+            scope=[],  # the whole platform; access.check_scope_entries allows that for this role only
+            granted_at=datetime.now(UTC),
+            note=LABEL,
+        )
+    )
 
     drivers: list[tuple[m.DriverProfile, m.Vehicle]] = []
     for i, (name, model, colour, plate, seats, category, year) in enumerate(DRIVERS):
@@ -333,7 +360,8 @@ def main() -> None:
         else:
             drivers, trips = seed(db)
             print(
-                f"Seeded {drivers} demo drivers, 1 demo passenger ({PHONE % PASSENGER[1]}) "
+                f"Seeded {drivers} demo drivers, 1 demo passenger ({PHONE % PASSENGER[1]}), "
+                f"1 demo host ({PHONE % HOST[1]}), 1 demo administrator ({PHONE % ADMIN[1]}) "
                 f"and {trips} departures. Remove them with --remove."
             )
 

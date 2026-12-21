@@ -12,15 +12,16 @@ import { som, tashkentDate, taxiApi, type Place, type TaxiConfig } from "@/lib/t
 import { TX, type TxKey } from "@/lib/taxi-i18n";
 
 export const input =
-  "w-full rounded-xl border border-line bg-card px-3 py-2.5 text-ink placeholder:text-muted/60 focus:border-blue focus:ring-4 focus:ring-blue/10";
+  "w-full rounded-xl border border-line bg-[var(--field)] px-3 py-2.5 text-ink placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/10";
 export const label = "mb-1 block text-sm text-muted";
+// The design's button: linear-gradient(155deg,#ff9b4b,#ff702a), its own lit top edge inside.
 export const primary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-br from-[#286aff] to-[#083ac0] shadow-md shadow-blue/20 px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-linear-[155deg,#ff9b4b,#ff702a] shadow-[0_5px_13px_#eb4f0028,inset_0_2px_2px_#ffbb7780] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-50";
 export const secondary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-sm font-medium text-ink ring-1 ring-line hover:ring-blue/60 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-sm font-medium text-ink ring-1 ring-line hover:ring-brand/60 disabled:opacity-50";
 export const danger =
   "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-danger ring-1 ring-danger/40 hover:bg-danger/10 disabled:opacity-50";
-export const card = "rounded-3xl bg-surface/90 ring-1 ring-white p-4 shadow-soft sm:p-5";
+export const card = "pane rounded-3xl p-4 sm:p-5";
 
 /** Text in the current language, for attributes and <option>s (visible text uses <Tx>). */
 export function useTx() {
@@ -40,19 +41,27 @@ export function Som({ amount }: { amount: number }) {
   );
 }
 
+// The design's four pills, each a fill and an ink that both follow the theme: settled things
+// are green, things still being waited on are amber, things moving are blue -- the one blue
+// the design keeps, because "in transit" is information, not brand -- and live is the ember.
+const OK = "bg-[var(--pill-ok)] text-[var(--pill-ok-ink)]";
+const WAIT = "bg-[var(--pill-wait)] text-[var(--pill-wait-ink)]";
+const NEWS = "bg-[var(--pill-news)] text-[var(--pill-news-ink)]";
+const LIVE = "bg-[var(--pill-live)] text-[var(--pill-live-ink)]";
+
 const TONE: Record<string, string> = {
-  confirmed: "bg-success/15 text-success",
-  completed: "bg-success/15 text-success",
-  approved: "bg-success/15 text-success",
-  accepted: "bg-success/15 text-success",
-  published: "bg-blue/15 text-blue",
-  in_progress: "bg-blue/15 text-blue",
-  pending: "bg-gold/20 text-ink",
-  awaiting_payment: "bg-gold/20 text-ink",
-  boarding: "bg-blue/15 text-blue",
-  full: "bg-blue/15 text-blue",
-  submitted: "bg-gold/20 text-ink",
-  open: "bg-gold/20 text-ink",
+  confirmed: OK,
+  completed: OK,
+  approved: OK,
+  accepted: OK,
+  published: NEWS,
+  in_progress: LIVE,
+  pending: WAIT,
+  awaiting_payment: WAIT,
+  boarding: LIVE,
+  full: NEWS,
+  submitted: WAIT,
+  open: WAIT,
 };
 
 export function Status({ status }: { status: string }) {
@@ -145,12 +154,12 @@ export function SignedIn({ next, children }: { next: string; children: React.Rea
   if (me.status === "loading") return <div role="status" className="h-40 animate-pulse rounded-3xl bg-surface" />;
   if (me.status !== "ready") {
     return (
-      <div className="mx-auto grid max-w-3xl overflow-hidden rounded-3xl border border-white bg-white/90 shadow-soft sm:grid-cols-2">
+      <div className="pane mx-auto grid max-w-3xl overflow-hidden rounded-3xl sm:grid-cols-2">
         <div className="brand-sky flex items-end justify-center pt-5">
           <Image src="/guide.webp" alt="" width={244} height={236} className="h-48 w-auto sm:h-64" unoptimized />
         </div>
         <div className="flex flex-col items-center justify-center gap-5 px-6 py-9 text-center">
-          <h2 className="text-xl font-bold tracking-tight text-navy"><Tx k="signInNeeded" /></h2>
+          <h2 className="text-xl font-bold tracking-tight text-ink"><Tx k="signInNeeded" /></h2>
           <Link href={`/login?next=${encodeURIComponent(next)}`} className={primary}>
             <Tx k="signIn" />
           </Link>

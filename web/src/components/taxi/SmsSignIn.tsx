@@ -74,9 +74,7 @@ export function SmsSignIn({ next }: { next?: string }) {
   return (
     <div className={`${card} mx-auto max-w-md space-y-4`}>
       <div className="brand-sky flex items-center justify-around overflow-hidden rounded-2xl px-4 pt-2">
-        <span className="flex items-center text-3xl font-extrabold tracking-tight text-white">
-          <Image src="/brand-mark.png" alt="T" width={49} height={40} />BOR
-        </span>
+        <Image src="/wordmark-dark.png" alt="Yölçi" width={946} height={324} className="h-9 w-auto" />
         <Image src="/booking.webp" alt="" width={140} height={142} className="h-36 w-auto" unoptimized />
       </div>
       <h1 className="text-2xl font-bold">
@@ -147,7 +145,7 @@ export function SmsSignIn({ next }: { next?: string }) {
                 <Tx k="resend" />
               </button>
             )}
-            <button type="button" onClick={() => setSentTo(null)} className="text-blue underline">
+            <button type="button" onClick={() => setSentTo(null)} className="text-news underline">
               <Tx k="otherNumber" />
             </button>
           </div>
