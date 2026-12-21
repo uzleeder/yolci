@@ -6,7 +6,7 @@ import { Button, Card, Empty, Hub, Icon, Money, Small, Status, Wordmark } from "
 import { useApp } from "@/lib/state";
 import { tashkentDay, tashkentTime, type Trip } from "@/lib/taxi";
 import { INTER } from "@/lib/typeface";
-import { color, font } from "@/theme";
+import { color, drive, font } from "@/theme";
 import { PageBackground } from "./Glass";
 
 const art: Record<string, number> = {
@@ -37,19 +37,19 @@ export function DriverHome({ name, plate, category, next, count, net, onPassenge
           style={{ paddingHorizontal: 21, height: 247 + top, paddingTop: top + 15, overflow: "hidden" }}>
           <LinearGradient colors={["transparent", color.electric]} style={{ position: "absolute", height: 227, width: "100%", right: -80, bottom: -12, opacity: 0.74, borderTopLeftRadius: 240 }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-            <Wordmark size={31} onDark />
-            <Text style={{ ...font.small, color: "white", flex: 1 }}>{t("tabDriver")}</Text>
-            <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} onDark dot={unread > 0} onPress={onAlerts} />
+            <Wordmark size={31} />
+            <Text style={{ ...font.small, color: drive.sub, flex: 1 }}>{t("tabDriver")}</Text>
+            <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} dot={unread > 0} onPress={onAlerts} />
           </View>
           {car && <Image alt="" source={car} resizeMode="contain" style={{ position: "absolute", width: "54%", height: 146, right: 1, bottom: 17 }} />}
           <View style={{ marginTop: 19, alignItems: "flex-start", maxWidth: car ? "52%" : "100%", gap: 7 }}>
-            <Text style={{ ...font.small, color: "#FFE7D2" }}>{t(hour < 12 ? "greetMorning" : hour < 18 ? "greetDay" : "greetEvening")}</Text>
-            <Text numberOfLines={1} style={{ ...font.title, color: "white", fontSize: 28 }}>{name}</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFFFFF22", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, borderWidth: 1, borderColor: "#FFFFFF50" }}>
-              <Icon name={sample ? "eye-outline" : "shield-checkmark"} tint="white" size={14} />
-              <Text numberOfLines={1} style={{ color: "white", flexShrink: 1, fontFamily: INTER.bold, fontSize: 12 }}>{t(sample ? "previewData" : "driverVerified")}</Text>
+            <Text style={{ ...font.small, color: drive.sub }}>{t(hour < 12 ? "greetMorning" : hour < 18 ? "greetDay" : "greetEvening")}</Text>
+            <Text numberOfLines={1} style={{ ...font.title, color: drive.ink, fontSize: 28 }}>{name}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: drive.icFill, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, borderWidth: 1, borderColor: drive.cardEdge }}>
+              <Icon name={sample ? "eye-outline" : "shield-checkmark"} tint={drive.icInk} size={14} />
+              <Text numberOfLines={1} style={{ color: drive.icInk, flexShrink: 1, fontFamily: INTER.bold, fontSize: 12 }}>{t(sample ? "previewData" : "driverVerified")}</Text>
             </View>
-            {!!plate && <Text style={{ ...font.small, color: "white", fontFamily: INTER.bold }}>{plate}</Text>}
+            {!!plate && <Text style={{ ...font.small, color: drive.ink, fontFamily: INTER.bold }}>{plate}</Text>}
           </View>
         </LinearGradient>
         <View style={{ paddingHorizontal: 16, gap: 13, marginTop: -28 }}>
