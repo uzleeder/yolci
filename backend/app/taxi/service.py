@@ -117,11 +117,17 @@ class TaxiService:
         return sorted(self.gateways)
 
     def _payment_method(self, wanted: str | None) -> str:
+        """Cash is always a choice. An online method is one only when it is switched on.
+
+        Cash is what the pilot runs on and what the app offers first, so turning a gateway on
+        must not take it away: before this, enabling the sandbox made every cash booking fail
+        with "Choose a payment method", and the first button on the screen did nothing.
+        """
+        if wanted in (None, "cash"):
+            return "cash"
         methods = self.online_methods()
         if not methods:
-            if wanted not in (None, "cash"):
-                raise ValidationFailed("Online payment is not available yet; pay the driver in cash.")
-            return "cash"
+            raise ValidationFailed("Online payment is not available yet; pay the driver in cash.")
         if wanted not in methods:
             raise ValidationFailed(
                 "Choose a payment method.",

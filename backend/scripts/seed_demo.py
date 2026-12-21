@@ -21,6 +21,7 @@ journey. They are not a claim that anybody drives this route for this money.
 from __future__ import annotations
 
 import argparse
+import secrets
 import sys
 import uuid
 from datetime import UTC, datetime, time, timedelta
@@ -165,15 +166,14 @@ def seed(db) -> tuple[int, int]:
             point.note, point.is_active = note, True
         points[(location_id, name)] = point
 
-    db.add(
-        User(
-            id=uuid.uuid4(),
-            display_name=PASSENGER[0],
-            phone=PHONE % PASSENGER[1],
-            phone_verified_at=datetime.now(UTC),
-            is_active=True,
-        )
+    rider = User(
+        id=uuid.uuid4(),
+        display_name=PASSENGER[0],
+        phone=PHONE % PASSENGER[1],
+        phone_verified_at=datetime.now(UTC),
+        is_active=True,
     )
+    db.add(rider)
 
     drivers: list[tuple[m.DriverProfile, m.Vehicle]] = []
     for i, (name, model, colour, plate, seats, category, year) in enumerate(DRIVERS):
@@ -215,26 +215,66 @@ def seed(db) -> tuple[int, int]:
     ):
         profile, car = drivers[i % len(drivers)]
         pickup = next((p for (loc, _), p in points.items() if loc == origin), None)
-        db.add(
-            m.Trip(
-                driver_id=profile.id,
-                vehicle_id=car.id,
-                origin_id=origin,
-                destination_id=destination,
-                pickup_point_id=pickup.id if pickup else None,
-                departs_at=departs(day, hour, minute),
-                seats_total=seats_total,
-                seats_free=min(seats_free, seats_total),
-                women_seats=min(women, seats_total),
-                women_free=min(women, seats_free, seats_total),
-                seat_price=price,
-                status="published",
-                note=LABEL,
-            )
+        free = min(seats_free, seats_total)
+        trip = m.Trip(
+            driver_id=profile.id,
+            vehicle_id=car.id,
+            origin_id=origin,
+            destination_id=destination,
+            pickup_point_id=pickup.id if pickup else None,
+            departs_at=departs(day, hour, minute),
+            seats_total=seats_total,
+            seats_free=free,
+            women_seats=min(women, seats_total),
+            women_free=min(women, free, seats_total),
+            seat_price=price,
+            status="published",
+            note=LABEL,
         )
+        db.add(trip)
+        db.flush()
+        seat_a_car(db, trip, rider)
         trips += 1
     seed_houses(db)
     return len(drivers), trips
+
+
+def seat_a_car(db, trip: m.Trip, rider: User) -> None:
+    """Give a seeded car its seat map, and a real booking for whatever is not free.
+
+    A listing that says "2 of 4 left" with nobody in the other two is invented occupancy: the
+    seat map would show four empty seats beside it and the two records would contradict each
+    other. So the demo passenger actually books them. The booking is as real as any other --
+    it can be opened, checked in and cancelled -- and it is carried by the clearly marked demo
+    account, which is also what ``--remove`` deletes.
+    """
+    labels = m.seat_labels(trip.seats_total)
+    women_from = len(labels) - trip.women_seats
+    seats = [
+        m.TripSeat(trip_id=trip.id, label=label, for_women=i >= women_from)
+        for i, label in enumerate(labels)
+    ]
+    db.add_all(seats)
+    occupied = trip.seats_total - trip.seats_free
+    if occupied <= 0:
+        return
+    # Taken from the front, so the women's block at the back stays open and visible.
+    booking = m.Booking(
+        passenger_id=rider.id,
+        trip_id=trip.id,
+        source="trip",
+        seats=occupied,
+        for_women=False,
+        price=trip.seat_price * occupied,
+        commission=0,
+        payment_method="cash",
+        status="confirmed",
+        boarding_code=f"{secrets.randbelow(1000000):06d}",
+    )
+    db.add(booking)
+    db.flush()
+    for seat in seats[:occupied]:
+        seat.booking_id = booking.id
 
 
 def seed_houses(db) -> int:

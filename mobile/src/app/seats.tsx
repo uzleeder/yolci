@@ -1,123 +1,140 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Avatar, SuccessTick } from "@/components/people";
 import { BoardChoice } from "@/components/boards";
-import { Button, Card, ErrorText, Icon, Loading, Money, Screen, Small, Title, goBack } from "@/components/ui";
+import { Button, Card, ErrorText, Icon, Loading, Money, Note, Screen, Small, Title, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
-import { som, tashkentDay, tashkentTime, taxi, type Booking } from "@/lib/taxi";
+import { som, tashkentDay, tashkentTime, taxi, type Booking, type Seat as SeatRow } from "@/lib/taxi";
 import { color, font, radius, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 /**
- * Choose how many seats. The plan shows the car's passenger seats: the free ones can be picked,
- * the others are taken. The server holds the seats atomically, so two people never get the same.
+ * Steps 02 and 03 of the pilot document, which are two different things.
+ *
+ * Choosing seats holds them: for a few minutes they are this passenger's and nobody else's,
+ * nothing is booked, and the countdown is on screen because a hold the passenger cannot see
+ * running out is a hold that surprises them. Confirming is what issues the booking and the
+ * boarding code.
+ *
+ * The seat map is the car's real one, read from the server. The old screen drew the last N
+ * seats as taken because it only knew a count; it could show B3 occupied while the person
+ * sitting there had in fact booked B1.
  */
 export default function Seats() {
-  const { t, lang, config } = useApp();
+  const { t, config } = useApp();
   const p = useLocalSearchParams<{ id: string; seats?: string }>();
-  const load = useCallback(() => taxi.trip(p.id), [p.id]);
-  const { data: trip, error } = useLoad(load, 0);
-  const [count, setCount] = useState(Number(p.seats) || 1);
+  const load = useCallback(
+    async () => ({ trip: await taxi.trip(p.id), seats: await taxi.tripSeats(p.id) }),
+    [p.id],
+  );
+  const { data, error, reload } = useLoad(load, 0);
+  const [chosen, setChosen] = useState<string[]>([]);
   const online = config?.payment_methods ?? [];
   // Cash is the default: it is what the pilot runs on, and board 13 shows it already chosen.
   const [method, setMethod] = useState<string>("cash");
   const action = useAction();
+  const [held, setHeld] = useState<Booking | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
-  // Whether these seats come out of the driver's women-only block.
   const [forWomen, setForWomen] = useState(false);
 
-  if (!trip) return <Screen>{error ? <ErrorText error={error} /> : <Loading />}</Screen>;
+  if (!data) return <Screen>{error ? <ErrorText error={error} /> : <Loading />}</Screen>;
+  const { trip, seats } = data;
   const perSeat = trip.seat_price + trip.seat_commission;
-  const total = perSeat * count;
 
-  if (booking) {
+  if (booking) return <Issued booking={booking} />;
+  if (held) {
     return (
-      <Screen>
-        <Stack.Screen options={{ headerShown: false }} />
-        <SuccessTick />
-        <View style={{ alignItems: "center", gap: space.sm }}>
-          <Title>{t("confirmedTitle")}</Title>
-          <Small style={{ textAlign: "center" }}>{t("booked", { m: config?.driver_reply_minutes ?? 10 })}</Small>
-        </View>
-        <Card style={{ alignItems: "center" }}>
-          <Small>{t("bookingId")}</Small>
-          <Text style={[font.title, { letterSpacing: 2 }]}>#{booking.id.slice(0, 8).toUpperCase()}</Text>
-        </Card>
-        <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <Avatar name={trip.driver.name} size={48} />
-          <View style={{ flex: 1 }}>
-            <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{trip.driver.name}</Text>
-            <Small>
-              {trip.origin_name} → {trip.destination_name} · {tashkentDay(trip.departs_at, lang)}, {tashkentTime(trip.departs_at)}
-            </Small>
-          </View>
-          <Money amount={booking.total} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
-        </Card>
-        <Button label={t("viewTrip")} onPress={() => router.replace(`/booking/${booking.id}`)} />
-        <Button kind="secondary" label={t("backHome")} onPress={() => router.replace("/(tabs)")} />
-      </Screen>
+      <Holding
+        booking={held}
+        busy={action.busy}
+        error={action.error}
+        onGiveUp={() => {
+          setHeld(null);
+          setChosen([]);
+          reload();
+        }}
+        onConfirm={async () => {
+          const b = await action.run(() => taxi.confirmHold(held.id));
+          if (b) setBooking(b);
+        }}
+      />
     );
   }
 
-  // Passenger seats laid out like the car: one next to the driver, then rows of three.
-  const seatsInCar = trip.seats_total;
-  const free = trip.seats_free;
-  const seatIndex = Array.from({ length: seatsInCar }, (_, i) => i);
-  const rows: number[][] = [[0], ...Array.from({ length: Math.ceil((seatsInCar - 1) / 3) }, (_, r) => seatIndex.slice(1 + r * 3, 4 + r * 3))];
-  const takenCount = seatsInCar - free;
-  // The block starts in the back row, not in the front seat beside the driver: that is where a
-  // woman travelling alone is put at the rank, and the app should not say otherwise. Only a car
-  // given over entirely to the block takes the front seat in as well.
-  const womenSeats = trip.women_seats;
-  const isWomen = (i: number) => (womenSeats >= seatsInCar ? true : i >= 1 && i <= womenSeats);
-  const womenFree = trip.women_free;
-  const general = free - womenFree;
-  const limit = Math.max(1, forWomen ? womenFree : general);
-  const state = (i: number) => (i >= seatsInCar - takenCount ? "taken" : i < count ? "chosen" : "free");
+  // The map as the car is laid out: A1 beside the driver, then rows of three behind it.
+  const rows: SeatRow[][] = [seats.slice(0, 1), ...chunk(seats.slice(1), 3)];
+  const womenFree = seats.filter((s) => s.for_women && !s.taken).length;
+  // A hold is all of one kind: the server takes the women's block and the general seats by
+  // different rules, so a pair cannot straddle the two.
+  const pickable = (s: SeatRow) => !s.taken && s.for_women === forWomen;
+  const toggle = (label: string) =>
+    setChosen((c) => (c.includes(label) ? c.filter((x) => x !== label) : [...c, label]));
+  const total = perSeat * chosen.length;
 
   return (
     <Screen title={t("selectSeats")} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
       <Title>{t("selectSeats")}</Title>
+      <Small>{t("pickSeats")}</Small>
+      {trip.fills_when_full && trip.latest_at && (
+        <Note icon="time-outline">
+          {t("mayLeaveLater")} {t("notLaterThan", { time: tashkentTime(trip.latest_at) })}
+        </Note>
+      )}
       <Card style={{ alignItems: "center" }}>
         <View style={{ width: 210, borderRadius: 60, borderWidth: 3, borderColor: color.line, padding: space.lg, gap: space.md, backgroundColor: color.surface }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Seat kind="driver" label={t("driverSeat")} />
-            <SeatButton index={0} state={state(0)} women={isWomen(0)} onPress={(i) => setCount(Math.min(limit, i + 1))} />
+            <DriverSeat label={t("driverSeat")} />
+            {rows[0]?.[0] && (
+              <SeatButton
+                seat={rows[0][0]}
+                chosen={chosen.includes(rows[0][0].label)}
+                enabled={pickable(rows[0][0])}
+                takenLabel={t("seatTaken")}
+                onPress={toggle}
+              />
+            )}
           </View>
           {rows.slice(1).map((row, r) => (
             <View key={r} style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              {row.map((i) => (
-                <SeatButton key={i} index={i} state={state(i)} women={isWomen(i)} onPress={(n) => setCount(Math.min(limit, n + 1))} />
+              {row.map((s) => (
+                <SeatButton
+                  key={s.label}
+                  seat={s}
+                  chosen={chosen.includes(s.label)}
+                  enabled={pickable(s)}
+                  takenLabel={t("seatTaken")}
+                  onPress={toggle}
+                />
               ))}
             </View>
           ))}
         </View>
-        <View style={{ flexDirection: "row", gap: space.lg, marginTop: space.md }}>
-          <Legend tint={color.primary} label={t("selected", { n: count })} />
+        <View style={{ flexDirection: "row", gap: space.lg, marginTop: space.md, flexWrap: "wrap", justifyContent: "center" }}>
+          <Legend tint={color.primary} label={t("selected", { n: chosen.length })} />
           <Legend tint={color.white} label={t("freeSeat")} />
           <Legend tint={color.line} label={t("takenSeat")} />
-          {womenSeats > 0 && <Legend tint={color.women} label={t("womenSeat")} />}
+          {seats.some((s) => s.for_women) && <Legend tint={color.women} label={t("womenSeat")} />}
         </View>
       </Card>
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <Text style={font.body}>
-            {t("perSeat")} × {count}
+            {t("perSeat")} × {chosen.length}
           </Text>
-          <Money amount={trip.seat_price * count} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
+          <Money amount={trip.seat_price * chosen.length} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
         </View>
         {trip.seat_commission > 0 && (
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <Text style={font.body}>{t("fee")}</Text>
-            <Money amount={trip.seat_commission * count} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
+            <Money amount={trip.seat_commission * chosen.length} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
           </View>
         )}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={[font.h2]}>{t("total")}</Text>
+          <Text style={font.h2}>{t("total")}</Text>
           <Money amount={total} style={{ fontFamily: INTER.regular, fontSize: 24 }} />
         </View>
         {womenFree > 0 && (
@@ -129,7 +146,7 @@ export default function Seats() {
               selected={forWomen}
               onPress={() => {
                 setForWomen(!forWomen);
-                setCount(1);
+                setChosen([]);
               }}
             />
             <Small>{t("womenNote")}</Small>
@@ -159,12 +176,16 @@ export default function Seats() {
       </Card>
       <ErrorText error={action.error} />
       <Button
-        label={`${t("confirmBooking")} · ${som(total)}`}
-        icon="checkmark-circle"
+        label={chosen.length ? `${t("holdSeats")} · ${som(total)}` : t("holdSeats")}
+        icon="arrow-forward"
         busy={action.busy}
+        disabled={chosen.length === 0}
         onPress={async () => {
-          const b = await action.run(() => taxi.book(trip.id, count, method === "cash" ? null : method, forWomen));
-          if (b) setBooking(b);
+          const b = await action.run(() =>
+            taxi.book(trip.id, chosen.length, method === "cash" ? null : method, forWomen, chosen),
+          );
+          if (b) setHeld(b);
+          else reload(); // somebody took one of them: show the map as it now stands
         }}
       />
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ alignItems: "center", minHeight: 44, justifyContent: "center" }}>
@@ -174,28 +195,161 @@ export default function Seats() {
   );
 }
 
-function Seat({ kind, label }: { kind: "driver"; label: string }) {
+/** Step 02 → 03: the seats are held, the clock is visible, and nothing has been booked yet. */
+function Holding({
+  booking,
+  busy,
+  error,
+  onConfirm,
+  onGiveUp,
+}: {
+  booking: Booking;
+  busy: boolean;
+  error: unknown;
+  onConfirm: () => void;
+  onGiveUp: () => void;
+}) {
+  const { t, lang } = useApp();
+  const left = useCountdown(booking.respond_by);
+  const out = left === "0:00";
+  return (
+    <Screen title={t("seatsHeld")} onBack={onGiveUp}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Title>{t("seatsHeld")}</Title>
+      <Card style={{ alignItems: "center", gap: space.sm }}>
+        <Small>{t("yourSeats")}</Small>
+        <Text style={[font.title, { letterSpacing: 2 }]}>{booking.seat_labels.join(" · ")}</Text>
+        <Money amount={booking.total} style={{ fontFamily: INTER.regular, fontSize: 24 }} />
+      </Card>
+      <Note icon={out ? "alert-circle-outline" : "time-outline"}>
+        {out ? t("holdRanOut") : t("holdLeft", { m: left })}
+      </Note>
+      <Card>
+        <Small>
+          {booking.trip.origin_name} → {booking.trip.destination_name} ·{" "}
+          {tashkentDay(booking.trip.departs_at, lang)}, {tashkentTime(booking.trip.departs_at)}
+        </Small>
+        {(booking.trip.pickup_point || booking.trip.pickup_note) && (
+          <Small>
+            {t("pickup")}: {[booking.trip.pickup_point?.name, booking.trip.pickup_note].filter(Boolean).join(" — ")}
+          </Small>
+        )}
+        <Small>
+          {t("payMethod")}: {booking.payment_method === "cash" ? t("payCash") : booking.payment_method}
+        </Small>
+      </Card>
+      <ErrorText error={error} />
+      <Button
+        label={`${t("confirmBooking")} · ${som(booking.total)}`}
+        icon="checkmark-circle"
+        busy={busy}
+        disabled={out}
+        onPress={onConfirm}
+      />
+      <Pressable accessibilityRole="button" onPress={onGiveUp} style={{ alignItems: "center", minHeight: 44, justifyContent: "center" }}>
+        <Text style={{ fontFamily: INTER.bold, color: color.muted, fontWeight: "700" }}>{t("cancel")}</Text>
+      </Pressable>
+    </Screen>
+  );
+}
+
+/** Step 03 done: one booking, however many seats, and the code to show at the pickup point. */
+function Issued({ booking }: { booking: Booking }) {
+  const { t, lang } = useApp();
+  return (
+    <Screen>
+      <Stack.Screen options={{ headerShown: false }} />
+      <SuccessTick />
+      <View style={{ alignItems: "center", gap: space.sm }}>
+        <Title>{t("confirmedTitle")}</Title>
+        <Small style={{ textAlign: "center" }}>{t("booked")}</Small>
+      </View>
+      <Card style={{ alignItems: "center", gap: space.sm }}>
+        <Small>{t("boardingCode")}</Small>
+        <Text style={[font.title, { letterSpacing: 6, fontSize: 34 }]}>{booking.boarding_code}</Text>
+        <Small style={{ textAlign: "center" }}>{t("showAtPickup")}</Small>
+      </Card>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <Avatar name={booking.trip.driver.name} size={48} />
+        <View style={{ flex: 1 }}>
+          <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700" }]}>{booking.trip.driver.name}</Text>
+          <Small>
+            {booking.trip.origin_name} → {booking.trip.destination_name} ·{" "}
+            {tashkentDay(booking.trip.departs_at, lang)}, {tashkentTime(booking.trip.departs_at)}
+          </Small>
+          <Small>
+            {t("yourSeats")}: {booking.seat_labels.join(", ")}
+          </Small>
+        </View>
+        <Money amount={booking.total} style={{ fontFamily: INTER.regular, fontSize: 16 }} />
+      </Card>
+      <Button label={t("viewTrip")} onPress={() => router.replace(`/booking/${booking.id}`)} />
+      <Button kind="secondary" label={t("backHome")} onPress={() => router.replace("/(tabs)")} />
+    </Screen>
+  );
+}
+
+/** Minutes and seconds left until `until`, recomputed every second. "0:00" once it has passed. */
+export function useCountdown(until: string | null): string {
+  const [left, setLeft] = useState(() => remaining(until));
+  useEffect(() => {
+    if (!until) return;
+    const id = setInterval(() => setLeft(remaining(until)), 1000);
+    return () => clearInterval(id);
+  }, [until]);
+  return left;
+}
+
+function remaining(until: string | null): string {
+  if (!until) return "0:00";
+  const ms = new Date(until).getTime() - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return "0:00";
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function chunk<T>(xs: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n));
+  return out;
+}
+
+function DriverSeat({ label }: { label: string }) {
   return (
     <View style={{ width: 48, height: 52, borderRadius: radius.md, backgroundColor: color.deep, alignItems: "center", justifyContent: "center" }} accessibilityLabel={label}>
-      <Icon name={kind === "driver" ? "disc" : "person"} size={22} tint={color.white} />
+      <Icon name="disc" size={22} tint={color.white} />
     </View>
   );
 }
 
-function SeatButton({ index, state, women, onPress }: { index: number; state: "free" | "chosen" | "taken"; women?: boolean; onPress: (i: number) => void }) {
+function SeatButton({
+  seat,
+  chosen,
+  enabled,
+  takenLabel,
+  onPress,
+}: {
+  seat: SeatRow;
+  chosen: boolean;
+  enabled: boolean;
+  takenLabel: string;
+  onPress: (label: string) => void;
+}) {
   // A women's seat keeps its own colour whether it is free or taken, so the block reads as a block.
-  const tint = women ? color.women : color.primary;
-  const bg = state === "chosen" ? tint : state === "taken" ? color.line : women ? color.womenSoft : color.surface;
+  const tint = seat.for_women ? color.women : color.primary;
+  const bg = chosen ? tint : seat.taken ? color.line : seat.for_women ? color.womenSoft : color.surface;
+  const ink = chosen ? color.white : seat.taken ? color.muted : tint;
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: state === "chosen", disabled: state === "taken" }}
-      accessibilityLabel={`${index + 1}`}
-      disabled={state === "taken"}
-      onPress={() => onPress(index)}
-      style={{ width: 48, height: 52, borderRadius: radius.md, backgroundColor: bg, borderWidth: 2, borderColor: state === "free" ? tint : bg, alignItems: "center", justifyContent: "center" }}
+      accessibilityState={{ checked: chosen, disabled: !enabled }}
+      accessibilityLabel={seat.taken ? `${seat.label}, ${takenLabel}` : seat.label}
+      disabled={!enabled}
+      onPress={() => onPress(seat.label)}
+      style={{ width: 48, height: 52, borderRadius: radius.md, backgroundColor: bg, borderWidth: 2, borderColor: chosen || seat.taken ? bg : tint, alignItems: "center", justifyContent: "center", opacity: enabled || chosen ? 1 : 0.55 }}
     >
-      <Icon name={women ? "female" : "person"} size={20} tint={state === "chosen" ? color.white : state === "taken" ? color.muted : tint} />
+      <Icon name={seat.for_women ? "female" : "person"} size={16} tint={ink} />
+      <Text style={{ fontFamily: INTER.bold, fontSize: 10, fontWeight: "700", color: ink }}>{seat.label}</Text>
     </Pressable>
   );
 }

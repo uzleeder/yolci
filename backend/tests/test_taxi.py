@@ -341,9 +341,13 @@ def test_online_payment_in_the_sandbox_and_refund(taxi):
     assert trip["seat_commission"] == 3_000
 
     passenger = sign_in(app, 40, "+998901000040")
-    assert (
-        post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 422
-    )  # choose a method
+    # Turning the sandbox on does not take cash away: it is what the pilot runs on and the app
+    # offers it first. Only an unknown method is refused.
+    cash = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1})
+    assert cash.status_code == 201 and cash.json()["payment_method"] == "cash"
+    post(passenger, f"/bookings/{cash.json()['id']}/cancel")
+    bad = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1, "payment_method": "click"})
+    assert bad.status_code == 422
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2, "payment_method": "test"}).json()
     assert (b["price"], b["commission"], b["total"]) == (120_000, 6_000, 126_000)
     assert post(passenger, f"/bookings/{b['id']}/confirm").json()["status"] == "awaiting_payment"

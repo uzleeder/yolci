@@ -3,7 +3,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, Pressable, Share, Text, View } from "react-native";
 import { Avatar } from "@/components/people";
-import { Button, Card, ErrorText, Field, H2, Icon, Loading, Money, Screen, Segmented, Small, Stars, Status, Title, goBack } from "@/components/ui";
+import { Button, Card, ErrorText, Field, H2, Icon, Loading, Money, Screen, Segmented, Small, Stars, Status, Tag, Title, goBack } from "@/components/ui";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/state";
@@ -66,6 +66,20 @@ export default function BookingScreen() {
         {b.status_reason && <Small>{b.status_reason}</Small>}
         {b.respond_by && b.status === "pending" && <Small>{t("respondBy", { time: tashkentTime(b.respond_by) })}</Small>}
       </Card>
+      {/* The code is what the driver reads at the pickup point, so it belongs where the
+          passenger will be looking for it, not buried under the fare. Once they are on board
+          it stops being an instruction and becomes a record of when they got in. */}
+      {b.boarding_code && ["confirmed", "completed"].includes(b.status) && (
+        <Card style={{ alignItems: "center", gap: space.sm }}>
+          <Small>{t("boardingCode")}</Small>
+          <Text style={[font.title, { letterSpacing: 6, fontSize: 34 }]}>{b.boarding_code}</Text>
+          {b.boarded_at ? (
+            <Tag label={t("checkedInAt", { time: tashkentTime(b.boarded_at) })} tone="good" />
+          ) : (
+            <Small style={{ textAlign: "center" }}>{t("showAtPickup")}</Small>
+          )}
+        </Card>
+      )}
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <Avatar name={b.other.name} size={48} />
@@ -95,7 +109,9 @@ export default function BookingScreen() {
       </Card>
       <Card>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Text style={font.body}>{t("total")} · {b.seats} {t("seats").toLowerCase()}</Text>
+          <Text style={font.body}>
+            {t("total")} · {b.seat_labels.length ? b.seat_labels.join(", ") : `${b.seats} ${t("seats").toLowerCase()}`}
+          </Text>
           <Money amount={b.total} />
         </View>
         {b.commission > 0 && (

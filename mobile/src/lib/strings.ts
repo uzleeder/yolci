@@ -165,9 +165,9 @@ export const TX = {
   payCash: t("Paid to the driver in cash.", "Haydovchiga naqd toʻlanadi.", "Оплата водителю наличными."),
   payMethod: t("Payment", "Toʻlov", "Оплата"),
   booked: t(
-    "Booked. The driver has {m} minutes to confirm; you will get a Telegram message.",
-    "Band qilindi. Haydovchi {m} daqiqa ichida tasdiqlaydi; sizga Telegram orqali xabar keladi.",
-    "Забронировано. У водителя {m} минут на подтверждение; придёт сообщение в Telegram.",
+    "Booked. Show the boarding code to the driver at the pickup point.",
+    "Band qilindi. Uchrashuv joyida haydovchiga chipta raqamini koʻrsating.",
+    "Забронировано. Покажите водителю код посадки в месте встречи.",
   ),
 
   // requests
@@ -949,6 +949,58 @@ export const TX = {
   "n.payment_expired": t("Payment time ran out", "Toʻlov muddati tugadi", "Время оплаты истекло"),
   "n.complaint": t("Complaint", "Shikoyat", "Жалоба"),
   "n.driver_application": t("Driver application", "Haydovchi arizasi", "Заявка водителя"),
+  // --- holding seats, and what happens at the pickup point ---------------------------------
+  seatsHeld: t("These seats are yours for now", "Bu joylar hozircha sizniki", "Эти места пока за вами"),
+  holdLeft: t(
+    "Held for {m}. Confirm before then or they go back on sale.",
+    "{m} ushlab turiladi. Shu vaqt ichida tasdiqlang, aks holda joylar qaytadi.",
+    "Удерживаются {m}. Подтвердите до этого, иначе места вернутся в продажу.",
+  ),
+  holdRanOut: t(
+    "The hold ran out. Choose your seats again.",
+    "Ushlab turish vaqti tugadi. Joylarni qaytadan tanlang.",
+    "Время удержания истекло. Выберите места заново.",
+  ),
+  holdSeats: t("Hold these seats", "Joylarni ushlab turish", "Удержать места"),
+  yourSeats: t("Your seats", "Sizning joylaringiz", "Ваши места"),
+  pickSeats: t(
+    "Tap the seats you want.",
+    "Kerakli joylarni bosing.",
+    "Нажмите на нужные места.",
+  ),
+  seatTaken: t("Taken already", "Allaqachon band", "Уже занято"),
+  boardingCode: t("Boarding code", "Chipta raqami", "Код посадки"),
+  showAtPickup: t(
+    "Show this to the driver at the pickup point.",
+    "Buni uchrashuv joyida haydovchiga koʻrsating.",
+    "Покажите это водителю в месте встречи.",
+  ),
+  onBoard: t("On board", "Mashinada", "В машине"),
+  checkedInAt: t("Checked in at {time}", "{time} da qayd etildi", "Отмечен в {time}"),
+  leavesWhenFull: t("Leaves when full", "Toʻlganda joʻnaydi", "Отправляется по заполнении"),
+  notLaterThan: t("Not later than {time}", "{time} dan kechikmay", "Не позже {time}"),
+  mayLeaveLater: t(
+    "This car waits for its last seat, so it may leave later than the time shown.",
+    "Bu mashina oxirgi joy toʻlishini kutadi, shuning uchun koʻrsatilgan vaqtdan kech joʻnashi mumkin.",
+    "Эта машина ждёт последнее место, поэтому может выехать позже указанного времени.",
+  ),
+  presentOf: t("{n} of {of} present", "{of} dan {n} tasi keldi", "{n} из {of} на месте"),
+  stillToBoard: t(
+    "{n} still to board.",
+    "Yana {n} kishi kutilmoqda.",
+    "Ещё {n} не на месте.",
+  ),
+  cannotLeaveYet: t(
+    "You cannot start until everyone is on board or marked as not showing up.",
+    "Hamma mashinada boʻlmaguncha yoki kelmagani belgilanmaguncha joʻnata olmaysiz.",
+    "Нельзя выехать, пока все не в машине или не отмечены как неявившиеся.",
+  ),
+  checkIn: t("Check in", "Qayd etish", "Отметить"),
+  checkInWithoutCode: t(
+    "Check in without the code",
+    "Raqamsiz qayd etish",
+    "Отметить без кода",
+  ),
 };
 
 export type TxKey = keyof typeof TX;

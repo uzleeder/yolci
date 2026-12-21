@@ -60,6 +60,13 @@ export interface Vehicle {
   plate: string | null;
 }
 
+export interface Seat {
+  /** A1 beside the driver, then rows B, C and D behind it. */
+  label: string;
+  for_women: boolean;
+  taken: boolean;
+}
+
 export interface PublicDriver {
   name: string;
   rating: number | null;
@@ -74,6 +81,10 @@ export interface Trip {
   destination_id: string;
   destination_name: string;
   departs_at: string;
+  /** True: departs_at is the earliest this car leaves, not a promise. */
+  fills_when_full: boolean;
+  /** A waiting car's cutoff: it leaves or is cancelled by this hour. */
+  latest_at: string | null;
   seats_total: number;
   seats_free: number;
   /** Seats kept for women. Part of seats_total, not extra. */
@@ -89,6 +100,8 @@ export interface Trip {
 }
 
 export type BookingStatus =
+  /** The seats are this passenger's for a few minutes. Nothing is booked yet. */
+  | "held"
   | "pending"
   | "awaiting_payment"
   | "confirmed"
@@ -114,7 +127,13 @@ export interface Booking {
   payment_status: "unpaid" | "pending" | "paid" | "refunded" | "failed";
   status: BookingStatus;
   status_reason: string | null;
+  /** While held: when the seats go back on sale. While awaiting payment: the deadline. */
   respond_by: string | null;
+  /** The seats this booking holds, e.g. ["B1", "B2"]. */
+  seat_labels: string[];
+  /** Shown at the pickup point. Only once the booking exists. */
+  boarding_code: string | null;
+  boarded_at: string | null;
   created_at: string;
   other: { name: string | null; phone: string | null; rating: number | null; ratings_count: number };
   can_rate: boolean;
@@ -272,8 +291,16 @@ export const taxi = {
   regionGuide: (id: string, lang: string) => api<RegionGuide>(`/api/v1/regions/${id}/guide?lang=${lang}`),
   ask: (text: string, uiLanguage: string) => api<TaiReply>("/api/v1/assistant", { method: "POST", body: { text, ui_language: uiLanguage } }),
   trip: (id: string) => api<Trip>(`${T}/trips/${id}`),
-  book: (tripId: string, seats: number, paymentMethod: string | null, forWomen = false) =>
-    api<Booking>(`${T}/trips/${tripId}/bookings`, { method: "POST", body: { seats, payment_method: paymentMethod, for_women: forWomen } }),
+  /** The car's seat map: which seats exist, which are for women, which are still free. */
+  tripSeats: (tripId: string) => api<Seat[]>(`${T}/trips/${tripId}/seats`),
+  /** Hold the chosen seats. Nothing is booked until confirmHold. */
+  book: (tripId: string, seats: number, paymentMethod: string | null, forWomen = false, labels?: string[]) =>
+    api<Booking>(`${T}/trips/${tripId}/bookings`, { method: "POST", body: { seats, payment_method: paymentMethod, for_women: forWomen, labels: labels ?? null } }),
+  /** The passenger confirms their held seats. Confirming twice returns the same booking. */
+  confirmHold: (bookingId: string) => api<Booking>(`${T}/bookings/${bookingId}/confirm`, { method: "POST" }),
+  /** The driver marks a passenger present, having read their boarding code. */
+  checkIn: (bookingId: string, code?: string) =>
+    api<Booking>(`${T}/bookings/${bookingId}/check-in`, { method: "POST", body: { code: code ?? null } }),
   myBookings: () => api<Booking[]>(`${T}/bookings/mine`),
   bookingAction: (id: string, action: "confirm" | "reject" | "cancel" | "no-show", reason?: string) =>
     api<Booking>(`${T}/bookings/${id}/${action}`, { method: "POST", body: { reason: reason || null } }),
