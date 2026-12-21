@@ -199,6 +199,11 @@ export function StayBanner({
 }) {
   return (
     <LinearGradient colors={[stay.bannerFrom, stay.bannerTo]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={s.banner}>
+      {/* The design puts the valley behind the banner and lets the flat #301611 carry the rest,
+          which is what keeps the white title readable wherever the photograph is bright. */}
+      <Image alt="" source={scenes.fall} resizeMode="cover" style={s.bannerPhoto} />
+      <LinearGradient pointerEvents="none" colors={["#301611E6", "#301611A6", "#1C0D09F2"]}
+        style={StyleSheet.absoluteFill} />
       {children}
       <View style={s.heroTitle}>
         {left}
@@ -417,6 +422,7 @@ const s = themedStyles(() => ({
   // over the edge. The bottom padding is what the search bar covers; without it the bar eats
   // the caption instead.
   banner: { minHeight: 196, justifyContent: "flex-end", paddingTop: 28, paddingHorizontal: 20, paddingBottom: 46, overflow: "hidden" },
+  bannerPhoto: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 11, marginTop: 22 },
   heroName: { fontFamily: INTER.bold, fontSize: 32, fontWeight: "700", color: "#FFFFFF", letterSpacing: -1.5, lineHeight: 37 },
   heroCaption: { fontFamily: INTER.bold, fontSize: 18, fontWeight: "700", color: "rgba(255,255,255,0.86)", letterSpacing: -0.45, lineHeight: 24 },

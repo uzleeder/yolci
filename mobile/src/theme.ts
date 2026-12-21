@@ -60,6 +60,10 @@ const day = {
   headerFrom: "#FFF9ED",
   headerMid: "#FFDFBA",
   headerTo: "#FFA551",
+  // The veil over the home scene, so the wordmark and the greeting keep their contrast wherever
+  // the picture happens to be light -- or, after dark, wherever it happens to be bright.
+  heroVeil: "#FFF9EDE6",
+  heroVeilSoft: "#FFF4E3A6",
   // The design's inner page, which every screen with a title sits on directly:
   //   radial(at 110% 38%, #ffc07880, transparent 56%), radial(at 5% 84%, #ffae815c, transparent 57%),
   //   linear-gradient(154deg, #fff9f1, #ffeddb 45%, #fff8ef 97%)
@@ -120,9 +124,13 @@ const night: typeof day = {
   success: "#83E8BD", warning: "#FFD07A", error: "#FFADB3", line: "#3A373A",
   glass: "rgba(41,39,41,0.86)", glassBorder: "#413D41", deep: "#0E0D0F", onDeep: "#FAF4EE",
   overlay: "rgba(10,9,11,0.66)", headerFrom: "#201E20", headerMid: "#2A2325", headerTo: "#503021",
+  heroVeil: "#201E20F2", heroVeilSoft: "#201E20B8",
   pageFrom: "#201E20", pageMid: "#1A181A", pageTo: "#141316",
   cardFrom: "rgba(41,39,41,0.96)", cardTo: "rgba(32,30,32,0.98)",
   btnFrom: "#FF9B4B", btnTo: "#FF702A",
+  // Deleting an account has to look like deleting an account. The day pair goes muddy on
+  // charcoal, so night keeps your error colours instead: #FFADB3 on #49272E.
+  dangerFrom: "#8E2733", dangerTo: "#49272E",
   successSoft: "#173E34", warnSoft: "#483718",
   glassFill: "rgba(41,39,41,0.94)", glassDeep: "#333034", glassEdge: "#413D41",
   glassSheen: "#3A373A",
@@ -173,10 +181,14 @@ export interface StaySurface {
 const stayDay: StaySurface = {
   pageFrom: "#FFF9EF", pageMid: "#FFDECB", pageTo: "#FFF6E9",
   ink: "#29211D", sub: "#5F4E48", link: "#BB3D0B",
-  bannerFrom: "#130F0D", bannerTo: "#833314",
-  card: "rgba(255,253,251,0.93)", cardEdge: "#FFFFFF",
-  cardShadow: "0 7px 18px rgba(143,64,13,0.09), inset 0 2px 2px #FFFFFF",
-  resultFrom: "rgba(255,255,255,0.98)", resultMid: "rgba(255,255,255,0.62)", resultTo: "rgba(255,240,226,0.79)",
+  // Measured: the banner is a flat #301611 with the Sangardak photograph over it, and the card
+  // and the result share one glass -- linear-gradient(142deg,#ffffffed,#ffffffa8) at r22 with
+  // the lift's three layers.
+  bannerFrom: "#301611", bannerTo: "#1C0D09",
+  card: "rgba(255,255,255,0.93)", cardEdge: "#FFFFFF",
+  cardShadow:
+    "0 7px 18px rgba(143,64,13,0.09), inset 0 2px 2px #FFFFFF, inset 1px -2px 4px rgba(255,222,195,0.24)",
+  resultFrom: "rgba(255,255,255,0.93)", resultMid: "rgba(255,255,255,0.79)", resultTo: "rgba(255,255,255,0.66)",
   bodyFrom: "#FFFFFF", bodyMid: "#FFE4CE", bodyTo: "#FFF6E9",
   circle: "rgba(255,255,255,0.157)", circleEdge: "rgba(255,255,255,0.467)",
   likeFrom: "#FFFFFF", likeTo: "rgba(255,228,203,0.93)", likeInk: "#B63805",
@@ -256,7 +268,11 @@ export interface DriveSurface {
 //   .tag   #ffeadb on #b43605 r24 13/700/-0.2   .good #c7fae9 on #00654d
 //   .line  min-height 64, gap 11, padding 11px 0   .rule 1px rgba(66,52,46,.125)
 const driveDay: DriveSurface = {
-  pageFrom: "#FFBF84", pageMid: "#FFBD88", pageVivid: "#FFA551", pageTo: "#FFE4CE", pageGlow: "#FF6700",
+  // The four stops are the design's own, at its own positions: #ffbf84 12%, #ffbd88 27%,
+  // #fff2e3 64%, #ffe4ce. The third one is nearly white, which is what keeps the page from
+  // reading as a slab of orange behind everything.
+  pageFrom: "#FFBF84", pageMid: "#FFBD88", pageVivid: "#FFF2E3", pageTo: "#FFE4CE",
+  pageGlow: "rgba(255,103,0,0.30)",
   sheetFrom: "#FFF9EF", sheetMid: "#FFDECB", sheetTo: "#FFF6E9",
   ink: "#231711", sub: "#6A544A", link: "#B63805", divider: "rgba(66,52,46,0.125)",
   cardFrom: "#FFFFFF", cardTo: "rgba(255,251,242,0.65)", cardEdge: "#FFFFFF",
@@ -278,7 +294,8 @@ const driveDay: DriveSurface = {
 // is not a darker version of the driver's day -- both sides share one night, because at 5am the
 // difference between the two sides is what the screen says, not what colour it is.
 const driveNight: DriveSurface = {
-  pageFrom: "#201E20", pageMid: "#1A181A", pageVivid: "#503021", pageTo: "#141316", pageGlow: "#FF9356",
+  pageFrom: "#201E20", pageMid: "#1A181A", pageVivid: "#171517", pageTo: "#141316",
+  pageGlow: "rgba(255,147,86,0.16)",
   sheetFrom: "#201E20", sheetMid: "#1A181A", sheetTo: "#141316",
   ink: "#FAF4EE", sub: "#C1B7AF", link: "#FFA16B", divider: "#3A373A",
   cardFrom: "#292729", cardTo: "rgba(41,39,41,0.88)", cardEdge: "#3A373A",

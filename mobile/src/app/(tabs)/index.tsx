@@ -10,7 +10,7 @@ import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDate, tashkentDay, tashkentTime, taxi } from "@/lib/taxi";
-import { color, font, radius, space } from "@/theme";
+import { color, currentTheme, font, radius, space } from "@/theme";
 import { StayLaunch } from "@/components/stays";
 import { INTER } from "@/lib/typeface";
 
@@ -55,6 +55,7 @@ export default function Home() {
   const categories = ["all", ...(config?.vehicle_categories ?? ["economy", "comfort", "minivan"])];
   const routes = popular.data ?? [];
   const features = config?.features ?? [];
+  const night = currentTheme() === "night";
 
   return (
     <View style={{ flex: 1, backgroundColor: color.background }}>
@@ -65,11 +66,13 @@ export default function Home() {
             palette changed; on this header white would be invisible. */}
         <LinearGradient colors={[color.headerFrom, color.headerMid, color.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }}
           style={{ paddingHorizontal: 21, paddingTop: insets.top + 14, height: 280 + insets.top, overflow: "hidden" }}>
+          {/* The scene is painted in daylight; after dark it is dimmed rather than swapped, so
+              the header still has a horizon in it without lighting up the top of the screen. */}
           <Image alt="" source={require("../../../assets/sangardak/road.webp")} resizeMode="cover"
-            style={{ position: "absolute", bottom: 18, width: "100%", left: 0, height: 163 }} />
+            style={{ position: "absolute", bottom: 18, width: "100%", left: 0, height: 163, opacity: night ? 0.38 : 1 }} />
           {/* A soft wash of the header's own top colour, so the wordmark and the greeting keep
               their contrast wherever the scene happens to be light. */}
-          <LinearGradient pointerEvents="none" colors={["#FFF9EDE6", "#FFF4E3A6", "transparent"]}
+          <LinearGradient pointerEvents="none" colors={[color.heroVeil, color.heroVeilSoft, "transparent"]}
             style={{ position: "absolute", top: 0, left: 0, right: 0, height: 150 + insets.top }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <Wordmark size={31} />
@@ -79,7 +82,7 @@ export default function Home() {
           </View>
           <View style={{ marginTop: 16, alignItems: "flex-start", gap: 3 }}>
             {me?.display_name && <Text style={[font.body, { color: color.muted }]} numberOfLines={1}>{t("hello", { name: me.display_name.split(" ")[0] })}</Text>}
-            <Text style={[font.title, { color: "#2B160E", fontSize: 30, lineHeight: 34, letterSpacing: -1.25 }]} accessibilityRole="header">{t("whereTo")}</Text>
+            <Text style={[font.title, { color: color.topInk, fontSize: 30, lineHeight: 34, letterSpacing: -1.25 }]} accessibilityRole="header">{t("whereTo")}</Text>
           </View>
         </LinearGradient>
 

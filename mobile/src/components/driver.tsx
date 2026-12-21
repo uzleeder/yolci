@@ -22,13 +22,13 @@ export function DrivePage() {
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
         colors={[drive.pageFrom, drive.pageMid, drive.pageVivid, drive.pageTo]}
-        locations={[0, 0.32, 0.5, 1]}
+        locations={[0.12, 0.27, 0.64, 1]}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      {/* radial-gradient(ellipse at 93% 22%, …, transparent 38%): one lit corner, which is what
-          keeps the page from reading as a flat blue card behind everything. */}
+      {/* The design's one lit corner, kept translucent: at full strength the brand orange stops
+          being a highlight on the page and becomes a second page on top of it. */}
       <LinearGradient
         colors={[drive.pageGlow, "transparent"]}
         start={{ x: 1, y: 0 }}

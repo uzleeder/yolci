@@ -10,7 +10,7 @@ import { color, font } from "@/theme";
 import { PageBackground } from "./Glass";
 
 const art: Record<string, number> = {
-  economy: require("../../assets/sangardak/car.webp"),
+  economy: require("../../assets/vehicles/economy.webp"),
   comfort: require("../../assets/vehicles/business.webp"),
   business: require("../../assets/vehicles/business.webp"),
   premium: require("../../assets/vehicles/premium.webp"),
