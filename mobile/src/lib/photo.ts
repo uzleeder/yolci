@@ -6,11 +6,10 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
 /**
- * The same photo, but with the file URI kept so a screen can show it before anything is sent.
+ * The photo, with the file URI kept so the screen can show it before anything is sent.
  *
  * The design has the driver check the picture before it goes anywhere, which only works if
- * picking and uploading are two steps. `pickDocumentPhoto` below is the one-step version the
- * older screen uses, and it is written in terms of this one so there is a single pipeline.
+ * picking and uploading are two steps.
  */
 export async function pickDocumentPhotoPreview(source: "camera" | "library"): Promise<{ blob: Blob; uri: string } | null> {
   const permission =
