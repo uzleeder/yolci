@@ -1,5 +1,5 @@
 /**
- * Where the sign-up ends: what TBOR has, what it still wants, and where the application stands.
+ * Where the sign-up ends: what Yölçi has, what it still wants, and where the application stands.
  *
  * The design calls this screen "Approved". It is not called that here, and it never says that
  * word unless the server does. A driver who has just sent three photographs is in the one moment
@@ -123,7 +123,7 @@ export default function DriverStatus() {
 
           {profile.status === "submitted" ? <Note icon="time-outline">{t("reviewUsuallyTakes")}</Note> : null}
           {/* Neither of these goes to an approved driver. A driver who is already carrying
-              passengers must not be told they cannot, and TBOR has plainly reviewed an
+              passengers must not be told they cannot, and Yölçi has plainly reviewed an
               application it approved -- even where a document is still outstanding, which the
               list above says on its own line and is the admin's business, not a block. */}
           {approved ? null : (

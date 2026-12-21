@@ -19,13 +19,13 @@
  */
 import { Platform } from "react-native";
 
-const MARK = "tbor.as-driver";
+const MARK = "yolci.as-driver";
 
 export const framedAsDriver =
   Platform.OS === "web" &&
   (() => {
     try {
-      if (globalThis.self !== globalThis.top) return globalThis.frameElement?.getAttribute("name") !== "tbor-passenger";
+      if (globalThis.self !== globalThis.top) return globalThis.frameElement?.getAttribute("name") !== "yolci-passenger";
     } catch {
       return true;
     }

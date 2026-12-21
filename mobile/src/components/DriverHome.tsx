@@ -37,7 +37,7 @@ export function DriverHome({ name, plate, category, next, count, net, onPassenge
           style={{ paddingHorizontal: 21, height: 247 + top, paddingTop: top + 15, overflow: "hidden" }}>
           <LinearGradient colors={["transparent", color.electric]} style={{ position: "absolute", height: 227, width: "100%", right: -80, bottom: -12, opacity: 0.74, borderTopLeftRadius: 240 }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-            <Wordmark size={31} tint="white" />
+            <Wordmark size={31} onDark />
             <Text style={{ ...font.small, color: "white", flex: 1 }}>{t("tabDriver")}</Text>
             <Hub icon="notifications-outline" accessibilityLabel={t("notifications")} onDark dot={unread > 0} onPress={onAlerts} />
           </View>

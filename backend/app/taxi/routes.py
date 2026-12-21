@@ -209,7 +209,7 @@ def telegram_widget(body: TelegramWidgetIn, tx: TaxiDep, response: Response):
     """Sign in with Telegram's own login button, for an account already tied to that Telegram.
 
     It never creates an account: the button proves who somebody is on Telegram but gives no phone
-    number, and a TBOR account without a verified phone cannot be used (404 ``telegram_not_linked``).
+    number, and a Yölçi account without a verified phone cannot be used (404 ``telegram_not_linked``).
     """
     auth = tx.request.app.state.auth
     data = {k: v for k, v in body.model_dump().items() if k != "mobile"}
@@ -229,13 +229,13 @@ def telegram_widget(body: TelegramWidgetIn, tx: TaxiDep, response: Response):
 
 @router.post("/auth/sms/send", response_model=s.SmsSendOut, status_code=202)
 async def sms_send(body: s.SmsSendIn, tx: TaxiDep) -> s.SmsSendOut:
-    """Send a one-time sign-in code to the phone (TBOR app)."""
+    """Send a one-time sign-in code to the phone (Yölçi app)."""
     provider = tx.request.app.state.taxi_sms
     if provider is None:
         raise sms.SmsUnavailable("Sign-in by SMS is not set up yet.")
     phone = sms.check_phone(body.phone, tx.svc.s)
     code, expires = sms.issue_code(tx.db, tx.svc.s, phone, tx.svc.now)
-    text = uz_out(f"TBOR kirish kodi: {code}. Uni hech kimga aytmang.")
+    text = uz_out(f"Yölçi kirish kodi: {code}. Uni hech kimga aytmang.")
     if not await provider.send(phone, text, code):
         raise sms.SmsUnavailable("The SMS could not be sent. Try again in a minute.")
     await run_in_threadpool(tx.db.commit)

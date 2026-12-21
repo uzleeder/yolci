@@ -4,7 +4,7 @@
  * The total at the bottom is what the ride would bring in if every seat sold. The design labels
  * it "If fully booked"; the note under it says in words that it counts seats nobody has booked,
  * because a number that size on a driver's screen is read as earnings unless it is told not to
- * be. Nothing here is a projection of demand -- TBOR has none.
+ * be. Nothing here is a projection of demand -- Yölçi has none.
  */
 import { router } from "expo-router";
 import { View } from "react-native";

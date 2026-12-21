@@ -1,4 +1,4 @@
-"""TBOR's own parts: account routes, the T-AI trip assistant, health and settings safety."""
+"""Yölçi's own parts: account routes, the T-AI trip assistant, health and settings safety."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def test_health_reports_the_database(client):
 def test_production_refuses_development_settings():
     # _env_file=None so a developer's own backend/.env cannot change what is being checked.
     with pytest.raises(ValueError, match="development password"):
-        Settings(_env_file=None, environment="production", cors_origins=["https://admin.tbor.uz"])
+        Settings(_env_file=None, environment="production", cors_origins=["https://admin.yolci.uz"])
 
 
 @pytest.mark.parametrize(
@@ -121,11 +121,11 @@ def test_bot_username_is_taken_out_of_a_pasted_link(written: str) -> None:
 
 
 def test_production_refuses_the_gateway_without_a_token() -> None:
-    with pytest.raises(ValueError, match="TBOR_TELEGRAM_GATEWAY_TOKEN"):
+    with pytest.raises(ValueError, match="YOLCI_TELEGRAM_GATEWAY_TOKEN"):
         Settings(
             _env_file=None,
             environment="production",
-            cors_origins=["https://admin.tbor.uz"],
+            cors_origins=["https://admin.yolci.uz"],
             session_secret="x" * 64,
             sms_provider="telegram_gateway",
         )
@@ -133,11 +133,11 @@ def test_production_refuses_the_gateway_without_a_token() -> None:
 
 def test_production_refuses_a_fixed_sign_in_code() -> None:
     # It would let anybody sign in as anybody; it must not be reachable outside development.
-    with pytest.raises(ValueError, match="TBOR_OTP_DEV_CODE"):
+    with pytest.raises(ValueError, match="YOLCI_OTP_DEV_CODE"):
         Settings(
             _env_file=None,
             environment="production",
-            cors_origins=["https://admin.tbor.uz"],
+            cors_origins=["https://admin.yolci.uz"],
             session_secret="x" * 64,
             otp_dev_code="424242",
         )

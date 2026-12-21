@@ -8,7 +8,7 @@ import type { Lang } from "@/lib/strings";
  * needing no account. On a phone build there is nothing: the app carries no speech package, and
  * every service that would transcribe Uzbek (Google's, Yandex's) is paid and not set up. So
  * `canListen` is false on a phone, and the screens never offer a microphone that cannot hear —
- * see docs/tbor.md for what adding one would take.
+ * see docs/yolci.md for what adding one would take.
  */
 const BCP47: Record<Lang, string> = { uz: "uz-UZ", ru: "ru-RU", en: "en-US" };
 

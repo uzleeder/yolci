@@ -5,7 +5,7 @@ a room type has a count, and a night is free if fewer than that many bookings al
 No allocation model, no overbooking allowance, no yield management. A guesthouse above the
 Sangardak river has four rooms; four is the number.
 
-Nothing in this file confirms a booking. A guest asks and the host answers, because TBOR has no
+Nothing in this file confirms a booking. A guest asks and the host answers, because Yölçi has no
 agreement with these houses that would let it promise a bed, and an app that says "booked" when
 nobody has told the house is worse than one that says "asked".
 """
@@ -62,7 +62,7 @@ class StayService:
         """Active houses in the regions the pilot serves, each with its cheapest free room.
 
         Region comes from configuration, never from the caller: a guest cannot ask for houses in
-        a district TBOR does not serve by passing its name (specification, section 18).
+        a district Yölçi does not serve by passing its name (specification, section 18).
 
         Given dates, a house with nothing free for those nights is left out, and the price shown
         is the cheapest room that is actually free -- not the cheapest room the house owns, which

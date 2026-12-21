@@ -67,7 +67,7 @@ export function Circle({ name, label, onPress, active = false }: {
 
 export function useSavedHotels() {
   const { me } = useApp();
-  const key = "tbor.hotels." + (me?.id ?? "guest");
+  const key = "yolci.hotels." + (me?.id ?? "guest");
   const [ids, setIds] = useState<string[]>([]);
   useFocusEffect(useCallback(() => {
     let alive = true;
@@ -117,7 +117,7 @@ export function PropertyImage({ house, height = 141, wide = false }: { house: Pr
   </View>;
 }
 
-const TINT: Record<ThemeName, "light" | "dark"> = { blue: "light", orange: "light", dark: "dark" };
+const TINT: Record<ThemeName, "light" | "dark"> = { day: "light", night: "dark" };
 
 /** `.stCard`: the frosted panel every stays screen is built from. */
 export function StayCard({

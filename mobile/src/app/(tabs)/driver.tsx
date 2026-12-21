@@ -12,7 +12,7 @@ import { tashkentDate, tashkentDay, tashkentIso, tashkentTime, taxi, type Driver
 import { color, font, radius, shadow, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
-/** Driver mode: registration and documents until TBOR approves, then the driver dashboard. */
+/** Driver mode: registration and documents until Yölçi approves, then the driver dashboard. */
 export default function Driver() {
   const { t, refreshDriver } = useApp();
   const { data: profile, error, reload: load } = useLoad(taxi.driverProfile, 0);

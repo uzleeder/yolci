@@ -1,7 +1,7 @@
 [project]
-name = "tbor-backend"
+name = "yolci-backend"
 version = "0.1.0"
-description = "TBOR API: intercity taxi seats in Uzbekistan (passenger app, driver app, admin)"
+description = "Yölçi API: intercity taxi seats in Uzbekistan (passenger app, driver app, admin)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1.0",

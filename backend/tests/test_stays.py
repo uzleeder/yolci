@@ -1,4 +1,4 @@
-"""Places to stay: what is free, who may answer, and what TBOR refuses to promise.
+"""Places to stay: what is free, who may answer, and what Yölçi refuses to promise.
 
 The arithmetic worth guarding is availability -- two guests must never be told yes for the same
 bed, and a guest arriving the morning another leaves must not be turned away. The rest guards the

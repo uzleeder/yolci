@@ -1,5 +1,5 @@
 /**
- * TBOR interface text: Uzbek (default; written in the current official Latin and shown in the
+ * Yölçi interface text: Uzbek (default; written in the current official Latin and shown in the
  * configured alphabet), Russian and English. Shared wording with the website's taxi pages
  * (frontend/src/lib/taxi-i18n.ts) plus the app's own screens.
  */
@@ -12,7 +12,7 @@ const t = (en: string, uz: string, ru: string): Tr => ({ en, uz, ru });
 export const TX = {
   // navigation and headings
   nav: t("Taxi", "Taksi", "Такси"),
-  title: t("TBOR", "TBOR", "TBOR"),
+  title: t("Yölçi", "Yölçi", "Yölçi"),
   // Two of them, and which one is shown comes from the server's `home_routes_only`. The rule is
   // a setting, so the sentence that states it has to be read from that setting rather than
   // written once and left behind the next time the setting changes.
@@ -140,7 +140,7 @@ export const TX = {
   departureRule: t("Departure rule", "Joʻnash qoidasi", "Правило отправления"),
   fixedTime: t("Fixed time", "Belgilangan vaqt", "Точное время"),
   fixedTimeWhat: t("You leave at {time} whether or not every seat is taken.", "Joylar toʻlmasa ham {time} da joʻnaysiz.", "Вы выезжаете в {time}, даже если есть свободные места."),
-  whenFullNotYet: t("“Leave when full” is not built yet, so TBOR does not offer it. Every ride here leaves at the time you set, and that is what the passenger is shown.", "“Toʻlganda joʻnash” hali qilinmagan, shuning uchun TBOR uni taklif qilmaydi. Bu yerdagi har bir safar siz belgilagan vaqtda joʻnaydi va yoʻlovchiga ham shu koʻrsatiladi.", "«Выезд по заполнении» ещё не сделан, поэтому TBOR его не предлагает. Каждая поездка выезжает в заданное время, и это же видит пассажир."),
+  whenFullNotYet: t("“Leave when full” is not built yet, so Yölçi does not offer it. Every ride here leaves at the time you set, and that is what the passenger is shown.", "“Toʻlganda joʻnash” hali qilinmagan, shuning uchun Yölçi uni taklif qilmaydi. Bu yerdagi har bir safar siz belgilagan vaqtda joʻnaydi va yoʻlovchiga ham shu koʻrsatiladi.", "«Выезд по заполнении» ещё не сделан, поэтому Yölçi его не предлагает. Каждая поездка выезжает в заданное время, и это же видит пассажир."),
   seatsAndPrice: t("Seats and price", "Joylar va narx", "Места и цена"),
   passengerSeats: t("{n} passenger seats", "{n} ta yoʻlovchi joyi", "{n} пассажирских мест"),
   pricePerSeat: t("Price per seat", "Bir joy narxi", "Цена за место"),
@@ -153,11 +153,11 @@ export const TX = {
   seatsBooked: t("Seats booked", "Bron qilingan joylar", "Забронировано мест"),
   bookingPing: t("A notification reaches you for every booking.", "Har bir bron uchun sizga xabar keladi.", "О каждой брони придёт уведомление."),
   viewMyRides: t("My rides", "Safarlarim", "Мои поездки"),
-  noArrivalTime: t("No arrival time is shown: TBOR does not estimate one, and a guess on a mountain road is worse than nothing.", "Kelish vaqti koʻrsatilmaydi: TBOR uni hisoblamaydi, togʻ yoʻlida taxmin esa yoʻqdan yomonroq.", "Время прибытия не показывается: TBOR его не рассчитывает, а догадка на горной дороге хуже, чем ничего."),
+  noArrivalTime: t("No arrival time is shown: Yölçi does not estimate one, and a guess on a mountain road is worse than nothing.", "Kelish vaqti koʻrsatilmaydi: Yölçi uni hisoblamaydi, togʻ yoʻlida taxmin esa yoʻqdan yomonroq.", "Время прибытия не показывается: Yölçi его не рассчитывает, а догадка на горной дороге хуже, чем ничего."),
   dropOff: t("Drop-off", "Tushish joyi", "Высадка"),
   addVehicleDoc: t("Add a document", "Hujjat qoʻshish", "Добавить документ"),
   perSeat: t("per seat", "bir joy", "за место"),
-  fee: t("TBOR fee", "TBOR xizmat haqi", "Сбор TBOR"),
+  fee: t("Yölçi fee", "Yölçi xizmat haqi", "Сбор Yölçi"),
   total: t("Total", "Jami", "Итого"),
   pickup: t("Pickup", "Olib ketish joyi", "Место посадки"),
   book: t("Book", "Band qilish", "Забронировать"),
@@ -227,21 +227,21 @@ export const TX = {
   "status.full": t("Full", "Joy qolmagan", "Мест нет"),
   "status.in_progress": t("On the way", "Yoʻlda", "В пути"),
   "status.draft": t("Not sent yet", "Hali yuborilmagan", "Ещё не отправлено"),
-  "status.submitted": t("Being checked by TBOR", "TBOR tekshirmoqda", "Проверяется TBOR"),
+  "status.submitted": t("Being checked by Yölçi", "Yölçi tekshirmoqda", "Проверяется Yölçi"),
   "status.approved": t("Approved", "Tasdiqlangan", "Одобрено"),
   "status.suspended": t("Suspended", "Toʻxtatilgan", "Приостановлено"),
 
   // The sign-up chain's last screen. These say what each state means for the driver's week,
   // not what it is called -- "Being checked" is the label, "you cannot publish yet" is the fact.
   "driverStatus.draft": t(
-    "Nothing has been sent to TBOR yet.",
-    "TBORga hali hech narsa yuborilmagan.",
-    "В TBOR пока ничего не отправлено.",
+    "Nothing has been sent to Yölçi yet.",
+    "Yölçiga hali hech narsa yuborilmagan.",
+    "В Yölçi пока ничего не отправлено.",
   ),
   "driverStatus.submitted": t(
-    "TBOR is checking your application. You cannot publish trips until it is approved.",
-    "TBOR arizangizni tekshirmoqda. Tasdiqlanmaguncha safar eʼlon qila olmaysiz.",
-    "TBOR проверяет вашу заявку. До одобрения публиковать поездки нельзя.",
+    "Yölçi is checking your application. You cannot publish trips until it is approved.",
+    "Yölçi arizangizni tekshirmoqda. Tasdiqlanmaguncha safar eʼlon qila olmaysiz.",
+    "Yölçi проверяет вашу заявку. До одобрения публиковать поездки нельзя.",
   ),
   "driverStatus.approved": t(
     "You can publish trips.",
@@ -254,15 +254,15 @@ export const TX = {
     "Заявка не принята. Исправьте указанное ниже и отправьте снова.",
   ),
   "driverStatus.suspended": t(
-    "Your driver account is suspended. Contact TBOR.",
-    "Haydovchi hisobingiz toʻxtatilgan. TBOR bilan bogʻlaning.",
-    "Ваш аккаунт водителя приостановлен. Свяжитесь с TBOR.",
+    "Your driver account is suspended. Contact Yölçi.",
+    "Haydovchi hisobingiz toʻxtatilgan. Yölçi bilan bogʻlaning.",
+    "Ваш аккаунт водителя приостановлен. Свяжитесь с Yölçi.",
   ),
   yourCar: t("Your car", "Mashinangiz", "Ваша машина"),
   categoryIsChecked: t(
-    "TBOR checks the class against the registration document.",
-    "TBOR toifani texpasport boʻyicha tekshiradi.",
-    "TBOR сверяет класс с техпаспортом.",
+    "Yölçi checks the class against the registration document.",
+    "Yölçi toifani texpasport boʻyicha tekshiradi.",
+    "Yölçi сверяет класс с техпаспортом.",
   ),
   plateMustMatch: t(
     "The plate must match the one on the registration document — passengers are shown it to find your car.",
@@ -279,27 +279,27 @@ export const TX = {
     "Вы ещё не начали заявку водителя.",
   ),
   stillMissing: t(
-    "TBOR cannot review the application until everything above has a tick.",
-    "Yuqoridagilarning hammasi belgilanmaguncha TBOR arizani koʻrib chiqa olmaydi.",
-    "Пока не отмечено всё перечисленное выше, TBOR не может рассмотреть заявку.",
+    "Yölçi cannot review the application until everything above has a tick.",
+    "Yuqoridagilarning hammasi belgilanmaguncha Yölçi arizani koʻrib chiqa olmaydi.",
+    "Пока не отмечено всё перечисленное выше, Yölçi не может рассмотреть заявку.",
   ),
-  // A usual, not a promise: TBOR checks these by hand and nobody has pledged a turnaround.
+  // A usual, not a promise: Yölçi checks these by hand and nobody has pledged a turnaround.
   reviewUsuallyTakes: t(
     "Checks are done by hand, usually within a working day. You will get a notice either way.",
     "Tekshiruv qoʻlda qilinadi, odatda bir ish kuni ichida. Har holda sizga xabar keladi.",
     "Проверка ведётся вручную, обычно в течение рабочего дня. В любом случае вы получите уведомление.",
   ),
   noDrivingUntilApproved: t(
-    "Until TBOR approves the application you cannot publish a trip or carry a passenger.",
-    "TBOR arizani tasdiqlamaguncha safar eʼlon qila olmaysiz va yoʻlovchi ola olmaysiz.",
-    "Пока TBOR не одобрит заявку, публиковать поездки и возить пассажиров нельзя.",
+    "Until Yölçi approves the application you cannot publish a trip or carry a passenger.",
+    "Yölçi arizani tasdiqlamaguncha safar eʼlon qila olmaysiz va yoʻlovchi ola olmaysiz.",
+    "Пока Yölçi не одобрит заявку, публиковать поездки и возить пассажиров нельзя.",
   ),
 
   // driver
   driverIntro: t(
-    "To take passengers, fill in your details and upload the documents. TBOR checks them before you can publish trips.",
-    "Yoʻlovchi olish uchun maʼlumotlaringizni toʻldiring va hujjatlarni yuklang. TBOR ularni tekshirgach, safar eʼlon qila olasiz.",
-    "Чтобы брать пассажиров, заполните данные и загрузите документы. TBOR проверит их, после чего вы сможете публиковать поездки.",
+    "To take passengers, fill in your details and upload the documents. Yölçi checks them before you can publish trips.",
+    "Yoʻlovchi olish uchun maʼlumotlaringizni toʻldiring va hujjatlarni yuklang. Yölçi ularni tekshirgach, safar eʼlon qila olasiz.",
+    "Чтобы брать пассажиров, заполните данные и загрузите документы. Yölçi проверит их, после чего вы сможете публиковать поездки.",
   ),
   fullName: t("Full name", "Familiya, ism, sharif", "Ф. И. О."),
   car: t("Car (make and model)", "Mashina (rusumi)", "Машина (марка и модель)"),
@@ -308,9 +308,9 @@ export const TX = {
   save: t("Save", "Saqlash", "Сохранить"),
   documents: t("Documents", "Hujjatlar", "Документы"),
   docHelp: t(
-    "Clear photos only. They are seen by TBOR admins only.",
-    "Faqat aniq rasmlar. Ularni faqat TBOR adminlari koʻradi.",
-    "Только чёткие фото. Их видят только администраторы TBOR.",
+    "Clear photos only. They are seen by Yölçi admins only.",
+    "Faqat aniq rasmlar. Ularni faqat Yölçi adminlari koʻradi.",
+    "Только чёткие фото. Их видят только администраторы Yölçi.",
   ),
   "doc.driving_licence": t("Driving licence", "Haydovchilik guvohnomasi", "Водительское удостоверение"),
   "doc.vehicle_registration": t("Vehicle registration (tech passport)", "Texnik pasport", "Техпаспорт"),
@@ -355,7 +355,7 @@ export const TX = {
   testPayFail: t("Fail (test)", "Muvaffaqiyatsiz (test)", "Ошибка (тест)"),
   // admin
   admin: t("Admin", "Admin", "Админ"),
-  adminTitle: t("TBOR admin", "TBOR admin paneli", "Админ-панель TBOR"),
+  adminTitle: t("Yölçi admin", "Yölçi admin paneli", "Админ-панель Yölçi"),
   adminOnly: t("Admins only.", "Faqat adminlar uchun.", "Только для администраторов."),
   "a.drivers": t("Drivers", "Haydovchilar", "Водители"),
   "a.bookings": t("Bookings", "Buyurtmalar", "Брони"),
@@ -382,7 +382,7 @@ export const TX = {
   seatMax: t("Seat max", "Bir joy, koʻpi bilan", "Место, макс."),
   carMin: t("Whole car min", "Butun mashina, kamida", "Машина, мин."),
   carMax: t("Whole car max", "Butun mashina, koʻpi bilan", "Машина, макс."),
-  commission: t("TBOR fee, %", "TBOR haqi, %", "Сбор TBOR, %"),
+  commission: t("Yölçi fee, %", "Yölçi haqi, %", "Сбор Yölçi, %"),
   remove: t("Remove", "Oʻchirish", "Удалить"),
   add: t("Add", "Qoʻshish", "Добавить"),
   placeName: t("Name (e.g. central taxi stand)", "Nomi (masalan, markaziy pyatak)", "Название (например, центральная стоянка)"),
@@ -411,7 +411,7 @@ export const TX = {
   "status.created": t("Created", "Yaratilgan", "Создан"),
 
   // --- app only -------------------------------------------------------------------------------------
-  appName: t("TBOR", "TBOR", "TBOR"),
+  appName: t("Yölçi", "Yölçi", "Yölçi"),
   theme: t("Theme", "Mavzu", "Тема"),
   navBar: t("Bottom bar", "Pastki panel", "Нижняя панель"),
   // The browser preview panel beside the phone frame (never shown on a phone).
@@ -423,9 +423,8 @@ export const TX = {
   demoTelegramOff: t("No Telegram bot", "Telegram boti yoq", "Бот Telegram не настроен"),
   demoSmsReal: t("Codes go by SMS", "Kodlar SMS orqali keladi", "Коды приходят по SMS"),
   themeSystem: t("Phone", "Telefon", "Как в телефоне"),
-  themeBlue: t("Blue", "Koʻk", "Синяя"),
-  themeOrange: t("Orange", "Toʻq sariq", "Оранжевая"),
-  themeDark: t("Dark", "Qorongʻi", "Тёмная"),
+  themeDay: t("Day", "Kunduzgi", "Дневная"),
+  themeNight: t("Night", "Tungi", "Ночная"),
   tagline: t("Your ride. Your route. Your choice.", "Sizning safaringiz. Sizning yoʻlingiz. Sizning tanlovingiz.", "Ваша поездка. Ваш маршрут. Ваш выбор."),
   onb1Title: t("Find a taxi easily", "Taksini oson toping", "Легко найти такси"),
   onb1: t(
@@ -435,7 +434,7 @@ export const TX = {
   ),
   onb2Title: t("See the price before you book", "Narxni oldindan koʻring", "Цена видна заранее"),
   onb2: t(
-    "The fare and TBOR's fee are shown before you confirm. Nothing is added later.",
+    "The fare and Yölçi's fee are shown before you confirm. Nothing is added later.",
     "Yoʻl haqi va xizmat haqi tasdiqlashdan oldin koʻrsatiladi. Keyin hech narsa qoʻshilmaydi.",
     "Стоимость и сбор видны до подтверждения. Потом ничего не добавляется.",
   ),
@@ -496,9 +495,9 @@ export const TX = {
   no: t("No", "Yoʻq", "Нет"),
   help: t("Help and support", "Yordam", "Помощь"),
   helpText: t(
-    "Write to the TBOR bot in Telegram, or report a problem from the trip itself.",
-    "Telegram'dagi TBOR botiga yozing yoki muammoni safarning oʻzidan yuboring.",
-    "Напишите боту TBOR в Telegram или сообщите о проблеме из самой поездки.",
+    "Write to the Yölçi bot in Telegram, or report a problem from the trip itself.",
+    "Telegram'dagi Yölçi botiga yozing yoki muammoni safarning oʻzidan yuboring.",
+    "Напишите боту Yölçi в Telegram или сообщите о проблеме из самой поездки.",
   ),
   privacy: t(
     "Your phone number is shown to the other side only after a booking is confirmed.",
@@ -515,9 +514,9 @@ export const TX = {
   earnings: t("Completed trips (cash to you)", "Yakunlangan safarlar (sizga naqd)", "Завершённые поездки (наличные вам)"),
   newBookings: t("New booking requests", "Yangi band qilish soʻrovlari", "Новые запросы на бронь"),
   earningsNote: t(
-    "Records of fares from completed bookings; TBOR does not hold your money.",
-    "Yakunlangan band qilishlar narxlari qaydi; TBOR pulingizni ushlab turmaydi.",
-    "Учёт стоимости завершённых броней; TBOR не держит ваши деньги.",
+    "Records of fares from completed bookings; Yölçi does not hold your money.",
+    "Yakunlangan band qilishlar narxlari qaydi; Yölçi pulingizni ushlab turmaydi.",
+    "Учёт стоимости завершённых броней; Yölçi не держит ваши деньги.",
   ),
   // --- redesign: SMS sign-in, home, explore, T-AI, support ----------------------------------------
   phoneTitle: t("Your phone number", "Telefon raqamingiz", "Ваш номер телефона"),
@@ -530,9 +529,9 @@ export const TX = {
   resendIn: t("Send again in {s} s", "{s} soniyadan keyin qayta yuborish", "Повторно через {s} с"),
   changePhone: t("Change number", "Raqamni oʻzgartirish", "Изменить номер"),
   smsOff: t(
-    "Sign-in by SMS is not switched on yet. TBOR is being prepared for its pilot.",
-    "SMS orqali kirish hali yoqilmagan. TBOR pilotga tayyorlanmoqda.",
-    "Вход по SMS ещё не включён. TBOR готовится к пилоту.",
+    "Sign-in by SMS is not switched on yet. Yölçi is being prepared for its pilot.",
+    "SMS orqali kirish hali yoqilmagan. Yölçi pilotga tayyorlanmoqda.",
+    "Вход по SMS ещё не включён. Yölçi готовится к пилоту.",
   ),
   yourName: t("What should we call you?", "Sizga qanday murojaat qilaylik?", "Как к вам обращаться?"),
   myAccount: t("My account", "Hisobim", "Мой аккаунт"),
@@ -654,30 +653,30 @@ export const TX = {
   "pay.failed": t("Payment failed", "Toʻlov oʻtmadi", "Оплата не прошла"),
   share: t("Share trip", "Safarni ulashish", "Поделиться поездкой"),
   shareText: t(
-    "My TBOR trip: {route}, {when}. Driver: {driver}, car: {car}. Booking #{ref}.",
-    "Mening TBOR safarim: {route}, {when}. Haydovchi: {driver}, mashina: {car}. Band qilish #{ref}.",
-    "Моя поездка TBOR: {route}, {when}. Водитель: {driver}, машина: {car}. Бронь #{ref}.",
+    "My Yölçi trip: {route}, {when}. Driver: {driver}, car: {car}. Booking #{ref}.",
+    "Mening Yölçi safarim: {route}, {when}. Haydovchi: {driver}, mashina: {car}. Band qilish #{ref}.",
+    "Моя поездка Yölçi: {route}, {when}. Водитель: {driver}, машина: {car}. Бронь #{ref}.",
   ),
   safety: t("Safety", "Xavfsizlik", "Безопасность"),
   emergency: t(
-    "In an emergency call the public services. TBOR is not an emergency service.",
-    "Favqulodda holatda davlat xizmatlariga qoʻngʻiroq qiling. TBOR favqulodda xizmat emas.",
-    "В экстренной ситуации звоните в государственные службы. TBOR не является экстренной службой.",
+    "In an emergency call the public services. Yölçi is not an emergency service.",
+    "Favqulodda holatda davlat xizmatlariga qoʻngʻiroq qiling. Yölçi favqulodda xizmat emas.",
+    "В экстренной ситуации звоните в государственные службы. Yölçi не является экстренной службой.",
   ),
   "em.police": t("Police", "Militsiya", "Полиция"),
   "em.ambulance": t("Ambulance", "Tez yordam", "Скорая помощь"),
   "em.fire": t("Fire", "Yongʻin xizmati", "Пожарная служба"),
   cancelRules: t(
-    "You can cancel until the trip starts. If you paid online, TBOR reviews the refund.",
-    "Safar boshlanguncha bekor qilishingiz mumkin. Onlayn toʻlagan boʻlsangiz, pulni qaytarishni TBOR koʻrib chiqadi.",
-    "Отменить можно до начала поездки. Если вы платили онлайн, возврат рассматривает TBOR.",
+    "You can cancel until the trip starts. If you paid online, Yölçi reviews the refund.",
+    "Safar boshlanguncha bekor qilishingiz mumkin. Onlayn toʻlagan boʻlsangiz, pulni qaytarishni Yölçi koʻrib chiqadi.",
+    "Отменить можно до начала поездки. Если вы платили онлайн, возврат рассматривает Yölçi.",
   ),
   confirmedTitle: t("Booking sent!", "Band qilish yuborildi!", "Бронь отправлена!"),
   waitingDriver: t("Waiting for the driver to confirm", "Haydovchi tasdigʻi kutilmoqda", "Ждём подтверждения водителя"),
-  becomeTitle: t("Become a TBOR driver", "TBOR haydovchisi boʻling", "Станьте водителем TBOR"),
+  becomeTitle: t("Become a Yölçi driver", "Yölçi haydovchisi boʻling", "Станьте водителем Yölçi"),
   becomeSub: t("Find passengers without waiting at the stand.", "Pyatakda kutmasdan yoʻlovchi toping.", "Находите пассажиров без ожидания на стоянке."),
   become1: t("Simple registration", "Oson roʻyxatdan oʻtish", "Простая регистрация"),
-  become2: t("Checked by TBOR, then you publish trips", "TBOR tekshiradi, keyin safar eʼlon qilasiz", "Проверка TBOR, затем публикуете поездки"),
+  become2: t("Checked by Yölçi, then you publish trips", "Yölçi tekshiradi, keyin safar eʼlon qilasiz", "Проверка Yölçi, затем публикуете поездки"),
   become3: t("Your own schedule and prices", "Oʻz jadvalingiz va narxingiz", "Свой график и цены"),
   applyNow: t("Apply now", "Ariza topshirish", "Подать заявку"),
   serviceArea: t("Service area", "Xizmat hududi", "Район работы"),
@@ -687,9 +686,9 @@ export const TX = {
   trips: t("Trips", "Safarlar", "Поездки"),
   supportTitle: t("We're here to help", "Yordam beramiz", "Мы готовы помочь"),
   supportSub: t(
-    "For a problem with a trip, open the trip and press “Report a problem”: it reaches TBOR's team with all the details.",
-    "Safar bilan bogʻliq muammo boʻlsa, safarni oching va “Muammo haqida xabar berish”ni bosing: u barcha tafsilotlar bilan TBOR jamoasiga boradi.",
-    "Если проблема с поездкой, откройте её и нажмите «Сообщить о проблеме»: обращение со всеми деталями попадёт в команду TBOR.",
+    "For a problem with a trip, open the trip and press “Report a problem”: it reaches Yölçi's team with all the details.",
+    "Safar bilan bogʻliq muammo boʻlsa, safarni oching va “Muammo haqida xabar berish”ni bosing: u barcha tafsilotlar bilan Yölçi jamoasiga boradi.",
+    "Если проблема с поездкой, откройте её и нажмите «Сообщить о проблеме»: обращение со всеми деталями попадёт в команду Yölçi.",
   ),
   callSupport: t("Call support", "Yordam xizmatiga qoʻngʻiroq", "Позвонить в поддержку"),
   emailSupport: t("Email support", "Yordam xizmatiga yozish", "Написать в поддержку"),
@@ -708,15 +707,15 @@ export const TX = {
   ),
   faq3q: t("Who are the drivers?", "Haydovchilar kim?", "Кто водители?"),
   faq3a: t(
-    "Only drivers whose documents TBOR has checked can publish trips.",
-    "Faqat hujjatlari TBOR tomonidan tekshirilgan haydovchilar safar eʼlon qila oladi.",
-    "Публиковать поездки могут только водители, чьи документы проверил TBOR.",
+    "Only drivers whose documents Yölçi has checked can publish trips.",
+    "Faqat hujjatlari Yölçi tomonidan tekshirilgan haydovchilar safar eʼlon qila oladi.",
+    "Публиковать поездки могут только водители, чьи документы проверил Yölçi.",
   ),
-  about: t("About TBOR", "TBOR haqida", "О TBOR"),
+  about: t("About Yölçi", "Yölçi haqida", "О Yölçi"),
   aboutText: t(
-    "TBOR is a taxi app of the UzLeeder ecosystem, in a controlled pilot.",
-    "TBOR — UzLeeder ekotizimining taksi ilovasi, nazorat ostidagi pilot bosqichida.",
-    "TBOR — приложение такси экосистемы UzLeeder, в контролируемом пилоте.",
+    "Yölçi is a taxi app of the UzLeeder ecosystem, in a controlled pilot.",
+    "Yölçi — UzLeeder ekotizimining taksi ilovasi, nazorat ostidagi pilot bosqichida.",
+    "Yölçi — приложение такси экосистемы UzLeeder, в контролируемом пилоте.",
   ),
   // --- mockup 2: onboarding, login/register, OTP, home, seats -----------------------------------------
   skip: t("Skip", "Oʻtkazib yuborish", "Пропустить"),
@@ -736,9 +735,9 @@ export const TX = {
   register: t("Register", "Roʻyxatdan oʻtish", "Регистрация"),
   sendOtp: t("Send code", "Kod yuborish", "Отправить код"),
   terms: t(
-    "By continuing you agree to TBOR's terms of service and privacy policy.",
-    "Davom etish orqali TBOR xizmat shartlari va maxfiylik siyosatiga rozilik bildirasiz.",
-    "Продолжая, вы соглашаетесь с условиями и политикой конфиденциальности TBOR.",
+    "By continuing you agree to Yölçi's terms of service and privacy policy.",
+    "Davom etish orqali Yölçi xizmat shartlari va maxfiylik siyosatiga rozilik bildirasiz.",
+    "Продолжая, вы соглашаетесь с условиями и политикой конфиденциальности Yölçi.",
   ),
   verification: t("Verification", "Tasdiqlash", "Подтверждение"),
   enterCodeSent: t("Enter the code sent to {phone}", "{phone} raqamiga yuborilgan kodni kiriting", "Введите код, отправленный на {phone}"),
@@ -890,9 +889,9 @@ export const TX = {
   stayFreeCancel: t("Free cancellation until {d}", "{d} gacha bepul bekor qilinadi", "Бесплатная отмена до {d}"),
   stayNoCancelPolicy: t("The house has not stated a cancellation policy. Ask them.", "Uy bekor qilish shartini aytmagan. Uydan soʻrang.", "Дом не указал условия отмены. Уточните у них."),
   stayNotBooked: t(
-    "This is a request, not a booking. The house answers, and nothing is paid through TBOR — you pay them on arrival.",
-    "Bu — soʻrov, bron emas. Javobni uyning oʻzi beradi va TBOR orqali pul toʻlanmaydi — yetib borganingizda uyga toʻlaysiz.",
-    "Это запрос, а не бронь. Отвечает сам дом, и через TBOR оплата не проходит — платите на месте.",
+    "This is a request, not a booking. The house answers, and nothing is paid through Yölçi — you pay them on arrival.",
+    "Bu — soʻrov, bron emas. Javobni uyning oʻzi beradi va Yölçi orqali pul toʻlanmaydi — yetib borganingizda uyga toʻlaysiz.",
+    "Это запрос, а не бронь. Отвечает сам дом, и через Yölçi оплата не проходит — платите на месте.",
   ),
   stayAsked: t("Request sent", "Soʻrov yuborildi", "Запрос отправлен"),
   stayWaiting: t("Waiting for the house", "Uyning javobi kutilmoqda", "Ожидается ответ дома"),
@@ -905,7 +904,7 @@ export const TX = {
   stayGuestsN: t("{n} guests", "{n} mehmon", "{n} гостя"),
   stayNoneYet: t("No request yet", "Hali soʻrov yoʻq", "Пока нет запросов"),
   stayRoomOf: t("{room} · {n} per room", "{room} · xonaga {n} kishi", "{room} · {n} в номере"),
-  stayNoRating: t("TBOR shows no star rating: nobody has stayed and rated these houses yet, and a number nobody earned is worse than none.", "TBOR yulduzli baho koʻrsatmaydi: bu uylarda hali hech kim qoʻnib baho qoʻymagan, hech kim qozonmagan raqam esa yoʻqdan yomonroq.", "TBOR не показывает рейтинг: в этих домах ещё никто не останавливался и не оценивал, а незаработанная оценка хуже её отсутствия."),
+  stayNoRating: t("Yölçi shows no star rating: nobody has stayed and rated these houses yet, and a number nobody earned is worse than none.", "Yölçi yulduzli baho koʻrsatmaydi: bu uylarda hali hech kim qoʻnib baho qoʻymagan, hech kim qozonmagan raqam esa yoʻqdan yomonroq.", "Yölçi не показывает рейтинг: в этих домах ещё никто не останавливался и не оценивал, а незаработанная оценка хуже её отсутствия."),
   stayPayOnArrival: t("Pay the house on arrival", "Yetib borganda uyga toʻlanadi", "Оплата на месте"),
   stayDemo: t("Demo house — sample data", "Demo uy — namuna maʼlumot", "Демо-дом — примерные данные"),
   "stay.requested": t("Asked", "Soʻralgan", "Запрошено"),

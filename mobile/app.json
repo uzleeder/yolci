@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "TBOR",
-    "slug": "tbor",
+    "name": "Yölçi",
+    "slug": "yolci",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "uz.uzleeder.tbor"
+      "bundleIdentifier": "uz.uzleeder.yolci"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "uz.uzleeder.tbor"
+      "package": "uz.uzleeder.yolci"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,14 +29,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "TBOR uses your photos only for the driver documents you choose to upload.",
-          "cameraPermission": "TBOR uses the camera only to photograph driver documents you choose to upload."
+          "photosPermission": "Yölçi uses your photos only for the driver documents you choose to upload.",
+          "cameraPermission": "Yölçi uses the camera only to photograph driver documents you choose to upload."
         }
       ],
       "expo-font"
     ],
-    "scheme": "tbor",
-    "description": "TBOR — taxi app for Uzbekistan (UzLeeder).",
+    "scheme": "yolci",
+    "description": "Yölçi — taxi app for Uzbekistan (UzLeeder).",
     "experiments": {
       "typedRoutes": false
     }

@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 # Apply migrations before serving. With several replicas, migrate once per release instead
-# (TBOR_SKIP_MIGRATIONS=1).
-if [ "${TBOR_SKIP_MIGRATIONS:-0}" != "1" ]; then
+# (YOLCI_SKIP_MIGRATIONS=1).
+if [ "${YOLCI_SKIP_MIGRATIONS:-0}" != "1" ]; then
   alembic upgrade head
 fi
 exec uvicorn app.main:app --host 0.0.0.0 --port 8000 \

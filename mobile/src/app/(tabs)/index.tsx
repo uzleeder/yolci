@@ -67,7 +67,7 @@ export default function Home() {
           <LinearGradient pointerEvents="none" colors={[color.headerFrom, "#031542CC", "transparent"]}
             style={{ position: "absolute", top: 0, left: 0, right: 0, height: 162 + insets.top }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-            <Wordmark size={31} tint="#FFFFFF" />
+            <Wordmark size={31} onDark />
             <View style={{ flex: 1 }} />
             <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onDark onPress={() => router.push("/settings")} />
             {features.includes("tai") && <Hub icon="sparkles-outline" label="T-AI" accessibilityLabel={t("taiTitle")} onDark onPress={() => router.push("/tai")} />}

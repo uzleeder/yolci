@@ -32,7 +32,7 @@ def clock() -> FixedClock:
 @pytest.fixture
 def settings() -> Settings:
     # _env_file=None: a developer's own backend/.env (setup.md asks for one) must not reach the
-    # tests, or its TBOR_SMS_PROVIDER and admin phones would change what they are testing.
+    # tests, or its YOLCI_SMS_PROVIDER and admin phones would change what they are testing.
     return Settings(
         _env_file=None,
         environment="test",
@@ -44,8 +44,8 @@ def settings() -> Settings:
 
 @pytest.fixture
 def db_factory():
-    """In-memory SQLite by default; set TBOR_TEST_DATABASE_URL to run against PostgreSQL."""
-    url = os.environ.get("TBOR_TEST_DATABASE_URL", "sqlite://")
+    """In-memory SQLite by default; set YOLCI_TEST_DATABASE_URL to run against PostgreSQL."""
+    url = os.environ.get("YOLCI_TEST_DATABASE_URL", "sqlite://")
     engine = make_engine(url)
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
@@ -71,7 +71,7 @@ def client(app_factory):
 
 
 def csrf_headers(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies.get("tbor_csrf", "")}
+    return {"X-CSRF-Token": client.cookies.get("yolci_csrf", "")}
 
 
 class Recorder:

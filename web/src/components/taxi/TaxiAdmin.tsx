@@ -82,7 +82,7 @@ const SECTION_PERMISSION: Record<Section, string> = {
   staff: "staff.manage",
 };
 
-/** TBOR admin panel (docs/taxi-pilot-spec.md, section 12). */
+/** Yölçi admin panel (docs/taxi-pilot-spec.md, section 12). */
 export function TaxiAdmin() {
   return (
     <div className="space-y-4">
@@ -265,7 +265,7 @@ function LineChart({ points, lang }: { points: { date: string; count: number }[]
     <figure>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img" aria-label={`${total}`}>
         <defs>
-          <linearGradient id="tbor-area" x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id="yolci-area" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="#1769E8" stopOpacity="0.28" />
             <stop offset="100%" stopColor="#1769E8" stopOpacity="0" />
           </linearGradient>
@@ -278,7 +278,7 @@ function LineChart({ points, lang }: { points: { date: string; count: number }[]
             </text>
           </g>
         ))}
-        <polygon points={area} fill="url(#tbor-area)" />
+        <polygon points={area} fill="url(#yolci-area)" />
         <polyline points={line} fill="none" stroke="#1769E8" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         {points.map((p, i) => (
           <circle key={p.date} cx={x(i)} cy={y(p.count)} r="3.5" fill="#fff" stroke="#1769E8" strokeWidth="2">

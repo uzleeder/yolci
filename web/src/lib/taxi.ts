@@ -1,5 +1,5 @@
 /**
- * TBOR (docs/taxi-pilot-spec.md): API types, calls and time helpers for the admin website.
+ * Yölçi (docs/taxi-pilot-spec.md): API types, calls and time helpers for the admin website.
  * All times are shown and entered in Tashkent time (UTC+5, no daylight saving).
  */
 
@@ -29,7 +29,7 @@ export interface TaxiConfig {
   sms_dev_code?: string | null;
   payment_methods: string[];
   home_regions: string[];
-  /** Where place pickers start (a setting: TBOR_TAXI_DEFAULT_ORIGIN_ID). */
+  /** Where place pickers start (a setting: YOLCI_TAXI_DEFAULT_ORIGIN_ID). */
   default_origin_id: string | null;
   max_days_ahead: number;
   driver_reply_minutes: number;
@@ -330,7 +330,7 @@ export interface FareRule {
   car_min: number;
   car_max: number;
   commission_percent: number;
-  /** Off: with route restriction on (TBOR_TAXI_ROUTES_RESTRICTED), this route takes no trips. */
+  /** Off: with route restriction on (YOLCI_TAXI_ROUTES_RESTRICTED), this route takes no trips. */
   enabled: boolean;
 }
 

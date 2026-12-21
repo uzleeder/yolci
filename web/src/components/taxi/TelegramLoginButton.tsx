@@ -15,7 +15,7 @@ const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
  * with BotFather (`/setdomain`). Anywhere else — localhost included — the slot stays empty and the
  * phone form underneath is still the way in, which is why this renders no button of its own.
  *
- * It signs in a person whose Telegram is already tied to a TBOR account. Telegram's button proves
+ * It signs in a person whose Telegram is already tied to a Yölçi account. Telegram's button proves
  * who somebody is but never gives their phone number, so it cannot create one: the API answers
  * `telegram_not_linked` and the message tells them to use their phone once.
  */

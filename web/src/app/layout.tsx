@@ -6,15 +6,15 @@ import "./globals.css";
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"] });
 
 export const metadata: Metadata = {
-  title: { default: "TBOR admin", template: "%s · TBOR admin" },
-  description: "TBOR operations: drivers, cars, journeys, bookings, payments and complaints.",
+  title: { default: "Yölçi admin", template: "%s · Yölçi admin" },
+  description: "Yölçi operations: drivers, cars, journeys, bookings, payments and complaints.",
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = { themeColor: "#1769E8" };
 
 /** Runs before first paint: the interface language (saved, else the browser's: en / uz / ru). */
-const BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var l=localStorage.getItem("tbor.lang");if(!l){var n=(navigator.languages||[navigator.language||""]).join(",").toLowerCase();l=/(^|,)uz/.test(n)?"uz":/(^|,)ru/.test(n)?"ru":"en"}if(l==="en"||l==="uz"||l==="ru")d.lang=l}catch(e){}})()`;
+const BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var l=localStorage.getItem("yolci.lang");if(!l){var n=(navigator.languages||[navigator.language||""]).join(",").toLowerCase();l=/(^|,)uz/.test(n)?"uz":/(^|,)ru/.test(n)?"ru":"en"}if(l==="en"||l==="uz"||l==="ru")d.lang=l}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

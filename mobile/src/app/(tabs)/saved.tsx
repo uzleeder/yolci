@@ -13,7 +13,7 @@ const empty: Favorites = { home: "", work: "", other: [] };
 
 export default function Saved() {
   const { me } = useApp();
-  const storageKey = "tbor.places." + (me?.id ?? "guest");
+  const storageKey = "yolci.places." + (me?.id ?? "guest");
   return <SavedPlaces key={storageKey} storageKey={storageKey} />;
 }
 

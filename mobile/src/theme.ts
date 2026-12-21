@@ -1,6 +1,6 @@
 /**
- * TBOR design tokens: frosted cards used sparingly, strong contrast for fares, buttons and safety
- * information. Three themes from the design mockups: blue (default), orange (warm) and dark. The
+ * Yölçi design tokens: frosted cards used sparingly, strong contrast for fares, buttons and safety
+ * information. Two surfaces, which is all the design draws: day (default) and night. The
  * logo is the same in every theme. Chosen in Profile, and on the browser demo page beside the
  * phone frame. `color` always holds the active palette; AppProvider (lib/state.tsx) switches it
  * and redraws the app.
@@ -11,161 +11,116 @@
 import { Platform, StyleSheet } from "react-native";
 import { INTER } from "@/lib/typeface";
 
-export type ThemeName = "blue" | "orange" | "dark";
+/** The design draws two surfaces and no more: the day and the night. */
+export type ThemeName = "day" | "night";
 
 /** How the blur behind glass is tinted, per theme. */
 export const BLUR_TINT: Record<ThemeName, "light" | "dark"> = {
-  blue: "light",
-  orange: "light",
-  dark: "dark",
+  day: "light",
+  night: "dark",
 };
 /** Blur strength. Kept moderate on purpose: blur is the most expensive thing a cheap Android
  *  GPU can be asked to do every frame, and past about 30 it costs more than it shows. */
 export const BLUR = 28;
 
-const blue = {
-  // The design file's own variables, copied rather than matched by eye:
-  //
-  //   --n #02071e   --ink #101b35   --sub #52627a   --b #0952e2
-  //   --a #5ee6ff   --g #007455     --line #dfe6f0  --bg #f4f7fc
-  //
-  // and the values its blocks carry: a card is white with a #e2e9f3 hairline, an icon chip is
-  // #eaf2ff, a pill is #e8f0ff on #104ac3, a quiet note is #e7f0ff on #19499a, and the sheet the
-  // content sits on is a 128deg wash from #f9fcff to #c8e1ff.
-  primary: "#0847D6",
-  navy: "#02071E",
-  electric: "#71E6FF",
-  ice: "#E5F1FF",
+// Yölçi's own variables, copied from the design file rather than matched by eye:
+//
+//   --ink #29211d   --sub #5f4e48   --b #bb3d0b   --n #110e0c
+//   --a #fdc28b     --g #007455     --line #7d63592c
+//   --lift   0 10px 26px #84300f20, 0 2px 5px #7d280712,
+//            inset 1.5px 2px 3px #ffffffee, inset -2px -3px 6px #fee1c652
+//   --glass  linear-gradient(128deg,#ffffffef,#fffdfbbd 42%,#fff7f0a8 84%,#fff9)
+//   --button linear-gradient(172deg,#fe6d1d -8%,#fc5d0e 38%,#c94009 89%,#b83d0c)
+//
+// and what its blocks measure: the page is a four-stop warm wash, a card is that glass at r26
+// with a white hairline, an icon chip is a 140deg white-to-#ffe4cb circle inked #b63805, a pill
+// is #ffeadb on #b43605, and a good pill keeps the mint it had, because green means yes whatever
+// the brand is.
+const day = {
+  primary: "#BB3D0B",
+  navy: "#110E0C",
+  electric: "#FF9A50",
+  ice: "#FFEADB",
   white: "#FFFFFF",
   surface: "#FFFFFF",
-  background: "#E7F2FF",
-  text: "#091C44",
-  muted: "#3D5478",
-  success: "#005744",
-  warning: "#773506",
+  background: "#FFF2E3",
+  text: "#29211D",
+  muted: "#5F4E48",
+  success: "#007455",
+  warning: "#8A4A06",
   error: "#B82C40",
-  line: "rgba(70,107,163,0.17)",
-  glass: "rgba(250,253,255,0.74)",
+  line: "rgba(125,99,89,0.17)",
+  glass: "rgba(255,253,251,0.74)",
   glassBorder: "rgba(255,255,255,0.94)",
-  deep: "#02071E",
-  onDeep: "#C1CDE2",
-  overlay: "rgba(2,7,30,0.38)",
-  // The home hero: near-black at the top, the brand blue showing through where the photograph
-  // behind it starts, transparent by 59% so the picture carries the rest.
-  headerFrom: "#02071E",
-  headerTo: "#092BAE",
-  pageFrom: "#F9FCFF",
-  pageTo: "#D4E8FF",
-  // Cards are flat white in the design, not a gradient. The pair is kept so that a palette which
-  // wants one can have it, but the blue palette says white twice on purpose.
-  cardFrom: "rgba(255,255,255,0.94)",
-  cardTo: "rgba(237,245,255,0.66)",
-  btnFrom: "#216BFF",
-  btnTo: "#0938D6",
+  deep: "#110E0C",
+  onDeep: "#FFE4D2",
+  overlay: "rgba(17,14,12,0.38)",
+  // The home hero, measured: a warm wash with the brand burning through at the lower right,
+  // where the illustration stands.
+  headerFrom: "#FFF9ED",
+  headerTo: "#FFA551",
+  pageFrom: "#FFF9EF",
+  pageTo: "#FFDECB",
+  cardFrom: "rgba(255,255,255,0.93)",
+  cardTo: "rgba(255,255,255,0.66)",
+  btnFrom: "#FF8319",
+  btnTo: "#CE3500",
   dangerFrom: "#D23051",
   dangerTo: "#A0082B",
   star: "#F5A623",
-  successSoft: "#CEFFED",
-  warnSoft: "#FFF4DF",
-  glassFill: "rgba(250,253,255,0.74)",
+  successSoft: "#C7FAE9",
+  warnSoft: "#FFEEDA",
+  glassFill: "rgba(255,253,251,0.74)",
   glassDeep: "#FFFFFF",
   glassEdge: "rgba(255,255,255,0.94)",
   glassSheen: "rgba(255,255,255,0.95)",
-  // `top*` is the sheet the content sits on, which is where the design puts its one piece of
-  // glass: a 40px rounded top with a white hairline and an inset white glow.
-  topFrom: "#F9FCFF",
-  topTo: "#C8E1FF",
-  topInk: "#091C44",
-  topRule: "rgba(12,45,96,0.09)",
+  // `top*` is the sheet the content sits on: the design's `.content`, a 158deg wash with a warm
+  // radial in its upper right and the faintest lift where it meets the header.
+  topFrom: "#FFF9EF",
+  topTo: "#FFF6E9",
+  topInk: "#29211D",
+  topRule: "rgba(66,52,46,0.125)",
   topWash: "rgba(255,255,255,0.55)",
   hubFill: "rgba(255,255,255,0.86)",
   hubEdge: "rgba(255,255,255,0.93)",
-  hubInk: "#0B39CC",
-  liveFrom: "#011449",
-  liveTo: "#0B39CC",
-  liveEdge: "rgba(94,230,255,0.40)",
-  liveInk: "#E8F0FF",
-  liveAccent: "#71E6FF",
-  liveMint: "#71E6FF",
-  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
-  // the rider reading a caption to tell them apart.
+  hubInk: "#B63805",
+  liveFrom: "#130F0D",
+  liveTo: "#833314",
+  liveEdge: "rgba(253,194,139,0.40)",
+  liveInk: "#FFE4D2",
+  liveAccent: "#FF9A50",
+  liveMint: "#FF9A50",
+  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on the
+  // rider reading a caption to tell them apart. It stays pink rather than going warm with the
+  // rest -- against an orange brand, a warm women's seat would stop being a distinct colour.
   women: "#C23E8F",
   womenSoft: "#FBE4F2",
 };
 
-
-const orange: typeof blue = {
-  primary: "#F26B1D",
-  navy: "#3A2414",
-  electric: "#FF9F43",
-  ice: "#FFEBD9",
-  white: "#FFFFFF",
-  surface: "#FFFDFB",
-  background: "#FFF6EE",
-  text: "#2A1A10",
-  muted: "#8A715E",
-  success: "#16A36A",
-  warning: "#E08A12",
-  error: "#D94B4B",
-  line: "#F3DFCC",
-  glass: "rgba(255,250,245,0.8)",
-  glassBorder: "rgba(255,255,255,0.9)",
-  deep: "#2E2A2B",
-  onDeep: "#FFE9D6",
-  overlay: "rgba(58,36,20,0.35)",
-  headerFrom: "#2A1405",
-  headerTo: "#E8702A",
-  pageFrom: "#FFF8F2",
-  pageTo: "#FBE6D4",
-  cardFrom: "#FFFFFF",
-  cardTo: "#FFF2E6",
-  btnFrom: "#FF8A3D",
-  btnTo: "#E05E12",
-  dangerFrom: "#D62E46",
-  dangerTo: "#9E1430",
-  star: "#E8920C",
-  successSoft: "#DCF5E6",
-  warnSoft: "#FBE4C4",
-  glassFill: "rgba(255,252,248,0.58)",
-  glassDeep: "rgba(255,252,248,0.74)",
-  glassEdge: "rgba(255,255,255,0.8)",
-  glassSheen: "rgba(255,255,255,0.75)",
-  topFrom: "#FFFBF6",
-  topTo: "#FFE0C2",
-  topInk: "#3A1B05",
-  topRule: "rgba(174,99,25,0.12)",
-  topWash: "rgba(255,255,255,0.28)",
-  hubFill: "rgba(255,255,255,0.92)",
-  hubEdge: "#FFFFFF",
-  hubInk: "#6A3407",
-  liveFrom: "#7A3B10",
-  liveTo: "#F2891F",
-  liveEdge: "rgba(255,206,154,0.45)",
-  liveInk: "#FFF0E0",
-  liveAccent: "#FFD9A3",
-  liveMint: "#44F9D0",
-  // Seats a driver keeps for women: a colour of its own, so the seat map does not rely on
-  // the rider reading a caption to tell them apart.
-  women: "#B33C85",
-  womenSoft: "#FBE0F0",
+// The design's `.night`: page radial(ellipse at top right,#833314,#130f0d 50%), sheet
+// linear-gradient(145deg,#352a25f5,#171210fa 80%), nav #2b211df0 on #715649 with #ad3c03 for the
+// tab in hand. Warm all the way down -- it is the same product after dark, not a different one.
+const night: typeof day = {
+  ...day,
+  primary: "#FF9A50", navy: "#FFFFFF", electric: "#FFB877", ice: "#3D302B",
+  surface: "#241C19", background: "#130F0D", text: "#FFF5EB", muted: "#C7B0A4",
+  success: "#7FE3C2", warning: "#FFCC88", error: "#FF9BAD", line: "#50403A",
+  glass: "rgba(36,28,25,0.86)", glassBorder: "#6B544A", deep: "#0B0908", onDeep: "#FFE4D2",
+  overlay: "rgba(11,9,8,0.66)", headerFrom: "#130F0D", headerTo: "#833314",
+  pageFrom: "#201916", pageTo: "#130F0D",
+  cardFrom: "rgba(53,42,37,0.96)", cardTo: "rgba(23,18,16,0.98)",
+  btnFrom: "#FF8319", btnTo: "#AD3C03",
+  successSoft: "#0B3D37", warnSoft: "#392815",
+  glassFill: "rgba(43,33,29,0.94)", glassDeep: "#241C19", glassEdge: "#715649",
+  glassSheen: "#3D302B",
+  topFrom: "#352A25", topTo: "#171210", topInk: "#FFF5EB", topRule: "rgba(255,228,210,0.14)",
+  topWash: "rgba(255,255,255,0.06)",
+  hubFill: "rgba(255,255,255,0.14)", hubEdge: "rgba(255,255,255,0.28)", hubInk: "#FFFFFF",
+  liveFrom: "#130F0D", liveTo: "#833314", women: "#FF8AC9", womenSoft: "#49204B",
 };
 
-const dark: typeof blue = {
-  ...blue,
-  primary: "#94C4FF", navy: "#FFFFFF", electric: "#40CBFF", ice: "#183363",
-  surface: "#102348", background: "#040D26", text: "#F5FAFF", muted: "#B5C9EC",
-  success: "#77E3BE", warning: "#FFCC88", error: "#FF9BAD", line: "#314870",
-  glass: "#102448DC", glassBorder: "#355683", deep: "#031334", onDeep: "#DEF1FF",
-  overlay: "#02081DA8", headerFrom: "#010721", headerTo: "#103786",
-  pageFrom: "#0B1B3D", pageTo: "#061129", cardFrom: "#1A335F", cardTo: "#0F2349",
-  successSoft: "#0B3D37", warnSoft: "#392815", glassFill: "#172E55EE",
-  glassDeep: "#102344", glassEdge: "#294978", glassSheen: "#234170",
-  topFrom: "#081432", topTo: "#102B58", topInk: "#FFFFFF", topRule: "#284067",
-  topWash: "#FFFFFF09", hubFill: "#FFFFFF22", hubEdge: "#FFFFFF44", hubInk: "#FFFFFF",
-  liveFrom: "#072051", liveTo: "#1440A6", women: "#FF8AC9", womenSoft: "#49204B",
-};
 
-export const PALETTES: Record<ThemeName, typeof blue> = { blue, orange, dark };
+export const PALETTES: Record<ThemeName, typeof day> = { day, night };
 
 /**
  * The Sangardak stays screens, which the design file gives a system of their own.
@@ -202,54 +157,42 @@ export interface StaySurface {
   divider: string;
 }
 
-const stayBlue: StaySurface = {
-  pageFrom: "#F4FCFF", pageMid: "#CEE2FF", pageTo: "#EFF9FF",
-  ink: "#071B45", sub: "#405879", link: "#0641C9",
-  bannerFrom: "#01113E", bannerTo: "#004BD2",
-  card: "rgba(247,251,255,0.93)", cardEdge: "#FFFFFF",
-  cardShadow: "0 7px 15px rgba(19,73,153,0.12), inset 0 2px 4px #FFFFFF",
-  resultFrom: "rgba(255,255,255,0.98)", resultMid: "rgba(255,255,255,0.59)", resultTo: "rgba(231,246,255,0.79)",
-  bodyFrom: "#FFFFFF", bodyMid: "#D4E8FF", bodyTo: "#EEF8FF",
+// The Sangardak screens in the Yölçi system. The banner goes to the design's night pair, which
+// is the one place the warm palette goes properly dark, and the mint of "free cancellation"
+// stays mint: it has to read as "yes" next to an orange brand, not as more of the brand.
+const stayDay: StaySurface = {
+  pageFrom: "#FFF9EF", pageMid: "#FFDECB", pageTo: "#FFF6E9",
+  ink: "#29211D", sub: "#5F4E48", link: "#BB3D0B",
+  bannerFrom: "#130F0D", bannerTo: "#833314",
+  card: "rgba(255,253,251,0.93)", cardEdge: "#FFFFFF",
+  cardShadow: "0 7px 18px rgba(143,64,13,0.09), inset 0 2px 2px #FFFFFF",
+  resultFrom: "rgba(255,255,255,0.98)", resultMid: "rgba(255,255,255,0.62)", resultTo: "rgba(255,240,226,0.79)",
+  bodyFrom: "#FFFFFF", bodyMid: "#FFE4CE", bodyTo: "#FFF6E9",
   circle: "rgba(255,255,255,0.157)", circleEdge: "rgba(255,255,255,0.467)",
-  likeFrom: "#FFFFFF", likeTo: "rgba(214,238,255,0.93)", likeInk: "#0E45CE",
-  amenityFrom: "#FFFFFF", amenityTo: "#EDF6FF",
-  picked: "#115CFF", tick: "#0F50EF",
-  greenFill: "#C4F7E7", greenInk: "#006347",
-  divider: "#C1D6EB",
-};
-
-
-const stayOrange: StaySurface = {
-  ...stayBlue,
-  pageFrom: "#FFFBF4", pageMid: "#FFE2C2", pageTo: "#FFF6EB",
-  ink: "#3A1C05", sub: "#7A5634", link: "#9A4A08",
-  bannerFrom: "#2A1203", bannerTo: "#C25A09",
-  card: "rgba(255,251,246,0.93)",
-  cardShadow: "0 7px 15px rgba(153,88,19,0.12), inset 0 2px 4px #FFFFFF",
-  resultTo: "rgba(255,240,222,0.79)",
-  bodyMid: "#FFE6CC", bodyTo: "#FFF5EA",
-  likeTo: "rgba(255,226,196,0.93)", likeInk: "#9A4A08",
-  amenityTo: "#FFF2E4",
-  picked: "#E07A17", tick: "#B45A09",
-  divider: "#E8D2BA",
+  likeFrom: "#FFFFFF", likeTo: "rgba(255,228,203,0.93)", likeInk: "#B63805",
+  amenityFrom: "#FFFFFF", amenityTo: "#FFF2E7",
+  picked: "#EC4B00", tick: "#CE3500",
+  greenFill: "#C7FAE9", greenInk: "#006347",
+  divider: "rgba(66,52,46,0.125)",
 };
 
 // Night. The sheet stops being a bright panel and becomes a lifted dark one, so the page behind
 // it has to go darker still or the two merge into one slab.
-const stayDark: StaySurface = {
-  ...stayBlue, pageFrom: dark.pageFrom, pageMid: dark.surface, pageTo: dark.pageTo,
-  ink: dark.text, sub: dark.muted, link: dark.primary, card: dark.surface,
-  cardEdge: dark.line, cardShadow: "0 7px 15px #00000030",
-  resultFrom: dark.cardFrom, resultMid: dark.surface, resultTo: dark.cardTo,
-  bodyFrom: dark.pageFrom, bodyMid: dark.surface, bodyTo: dark.pageTo,
-  amenityFrom: dark.cardFrom, amenityTo: dark.cardTo, picked: dark.primary,
-  greenFill: dark.successSoft, greenInk: dark.success, divider: dark.line,
+const stayNight: StaySurface = {
+  ...stayDay, pageFrom: night.pageFrom, pageMid: night.surface, pageTo: night.pageTo,
+  ink: night.text, sub: night.muted, link: night.primary, card: night.surface,
+  cardEdge: night.line, cardShadow: "0 7px 15px #00000030",
+  resultFrom: night.cardFrom, resultMid: night.surface, resultTo: night.cardTo,
+  bodyFrom: night.pageFrom, bodyMid: night.surface, bodyTo: night.pageTo,
+  amenityFrom: night.cardFrom, amenityTo: night.cardTo, picked: night.primary,
+  greenFill: night.successSoft, greenInk: night.success, divider: night.line,
 };
 
-const STAYS: Record<ThemeName, StaySurface> = { blue: stayBlue, orange: stayOrange, dark: stayDark };
+
+const STAYS: Record<ThemeName, StaySurface> = { day: stayDay, night: stayNight };
 
 /** The stays palette, mutated in place alongside `color` so imports stay live. */
-export const stay: StaySurface = { ...stayBlue };
+export const stay: StaySurface = { ...stayDay };
 
 /**
  * The driver side, which the design file gives a system of its own -- the second of its three.
@@ -289,68 +232,67 @@ export interface DriveSurface {
   darkFrom: string; darkTo: string; darkGlow: string; darkEdge: string;
 }
 
-const driveBlue: DriveSurface = {
-  pageFrom: "#010925", pageMid: "#092BAE", pageVivid: "#124BFF", pageTo: "#A3CEFF", pageGlow: "#16C6FF",
-  sheetFrom: "#E6F2FF", sheetMid: "#F7FBFF", sheetTo: "#D2E6FF",
-  ink: "#07173C", sub: "#425A7C", link: "#0847DB", divider: "rgba(23,58,100,0.125)",
-  cardFrom: "rgba(255,255,255,0.933)", cardTo: "rgba(255,255,255,0.514)", cardEdge: "#FFFFFF",
-  cardShadow: "0 6px 20px rgba(39,77,151,0.07), inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(137,192,255,0.16)",
-  icFill: "#E2EFFF", icInk: "#0847DB",
-  btnFrom: "#398AFF", btnMid: "#154FFB", btnTo: "#082DC0", btnEdge: "#4999FF",
-  btnShadow: "inset 0 2px 4px #91EAFF, inset 0 -3px 4px rgba(7,30,180,0.53), 0 6px 13px rgba(12,67,201,0.22)",
-  note: "rgba(248,252,255,0.506)",
-  goodFill: "#C7FAE9", goodInk: "#00654D", warnFill: "#FFE9C6", warnInk: "#794109",
-  barTrack: "#E2EFFF", barFrom: "#184BFD", barTo: "#00D2FA",
-  darkFrom: "#031342", darkTo: "#114FFF", darkGlow: "#00A3ED", darkEdge: "rgba(98,155,255,0.67)",
-};
-
-
-const driveOrange: DriveSurface = {
-  ...driveBlue,
-  pageFrom: "#2A1203", pageMid: "#8A3D06", pageVivid: "#E07A17", pageTo: "#FFD9AC", pageGlow: "#FFB347",
-  sheetFrom: "#FFF1E2", sheetMid: "#FFFBF6", sheetTo: "#FFE4C8",
-  ink: "#3A1C05", sub: "#7A5634", link: "#9A4A08", divider: "rgba(110,66,20,0.125)",
-  cardShadow: "0 6px 20px rgba(151,88,39,0.07), inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(255,200,137,0.16)",
-  icFill: "#FFEBD6", icInk: "#9A4A08",
-  btnFrom: "#FFA02E", btnMid: "#E07A17", btnTo: "#A14D05", btnEdge: "#FFBE6B",
-  btnShadow: "inset 0 2px 4px #FFE2B8, inset 0 -3px 4px rgba(120,55,5,0.53), 0 6px 13px rgba(160,80,10,0.22)",
+// In Yölçi the driver is not a second colour system. The old design gave the driver a deep
+// cobalt page against the passenger's white; this one puts both on the same warm wash and
+// separates them by density instead -- the driver's card is tighter (r24, 15 padding, -0.4
+// tracking against the passenger's r26, 19, -0.35) and its chips are squared rather than round.
+// A driver glancing at a phone on a dashboard needs rows close together, not a different hue.
+//
+// Measured:
+//   page   linear-gradient(#ffbf84 12%,#ffbd88 27%,#fff2e3 64%,#ffe4ce)   ink #231711
+//   sheet  radial(at 109% 35%,#ffc78566,transparent 68%),
+//          linear-gradient(158deg,#fff9ef 6%,#ffdecb 70%,#fff6e9)   padding 15px 18px 0
+//   .ic    38x38 r14 linear-gradient(140deg,#fff,#ffe4cb) ink #b63805
+//   .tag   #ffeadb on #b43605 r24 13/700/-0.2   .good #c7fae9 on #00654d
+//   .line  min-height 64, gap 11, padding 11px 0   .rule 1px rgba(66,52,46,.125)
+const driveDay: DriveSurface = {
+  pageFrom: "#FFBF84", pageMid: "#FFBD88", pageVivid: "#FFA551", pageTo: "#FFE4CE", pageGlow: "#FF6700",
+  sheetFrom: "#FFF9EF", sheetMid: "#FFDECB", sheetTo: "#FFF6E9",
+  ink: "#231711", sub: "#6A544A", link: "#B63805", divider: "rgba(66,52,46,0.125)",
+  cardFrom: "#FFFFFF", cardTo: "rgba(255,251,242,0.65)", cardEdge: "#FFFFFF",
+  cardShadow:
+    "0 7px 18px rgba(143,64,13,0.09), inset 0 2px 2px #FFFFFF, inset 1px -2px 4px rgba(255,222,195,0.24)",
+  icFill: "#FFE4CB", icInk: "#B63805",
+  btnFrom: "#FF8319", btnMid: "#EC4B00", btnTo: "#CE3500", btnEdge: "#FA681E",
+  btnShadow:
+    "inset 0 2px 3px rgba(255,215,155,0.61), inset 0 -2px 3px rgba(154,49,5,0.18), " +
+    "0 6px 14px rgba(230,81,0,0.17)",
   note: "rgba(255,251,246,0.506)",
-  barTrack: "#FFEBD6", barFrom: "#E07A17", barTo: "#FFC773",
-  darkFrom: "#2A1203", darkTo: "#A14D05", darkGlow: "#FFA02E", darkEdge: "rgba(255,190,107,0.67)",
+  goodFill: "#C7FAE9", goodInk: "#00654D", warnFill: "#FFE9C6", warnInk: "#794109",
+  barTrack: "#FFE4CB", barFrom: "#EC4B00", barTo: "#FFA551",
+  darkFrom: "#130F0D", darkTo: "#833314", darkGlow: "#FF6700", darkEdge: "rgba(253,194,139,0.5)",
 };
 
-// Night. The sheet is the part that changes character: by day it is a bright panel lifted off a
-// dark page, by night a dark panel lifted off a darker one, so the page has to drop further than
-// the sheet or the two read as a single slab.
-// Taken from the design's own `.night` block rather than derived by darkening the day values:
-//   page   radial-gradient(ellipse at top right, #15488f, #010822 50%)
-//   --base linear-gradient(145deg, #0f2453f5, #020c29fa 80%)
-//   --ink #fff   --blue #86dcff   --sub #c4d7f6
-// The sheet has to drop further than the page or the two read as one slab, which is why the
-// sheet's stops sit below the page's and not above them.
-const driveDark: DriveSurface = {
-  pageFrom: "#010822", pageMid: "#061436", pageVivid: "#15488F", pageTo: "#0A1D44", pageGlow: "#2E7ACB",
-  sheetFrom: "#0F2453", sheetMid: "#132B60", sheetTo: "#020C29",
-  ink: "#FFFFFF", sub: "#C4D7F6", link: "#86DCFF", divider: "rgba(134,220,255,0.18)",
-  cardFrom: "rgba(26,51,95,0.86)", cardTo: "rgba(15,35,73,0.70)", cardEdge: "rgba(134,220,255,0.22)",
-  cardShadow: "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(134,220,255,0.10), inset 0 -2px 4px rgba(0,0,0,0.30)",
-  icFill: "rgba(134,220,255,0.14)", icInk: "#86DCFF",
-  btnFrom: "#398AFF", btnMid: "#154FFB", btnTo: "#082DC0", btnEdge: "#4999FF",
-  btnShadow: "inset 0 2px 4px rgba(145,234,255,0.5), inset 0 -3px 4px rgba(7,30,180,0.6), 0 6px 13px rgba(0,0,0,0.4)",
-  note: "rgba(16,36,72,0.6)",
-  goodFill: "#0B3D37", goodInk: "#77E3BE", warnFill: "#392815", warnInk: "#FFCC88",
-  barTrack: "rgba(134,220,255,0.16)", barFrom: "#184BFD", barTo: "#86DCFF",
-  darkFrom: "#010822", darkTo: "#15488F", darkGlow: "#2E7ACB", darkEdge: "rgba(98,155,255,0.5)",
+// Night, from the design's own block: page radial(ellipse at top right,#833314,#130f0d 50%),
+// sheet linear-gradient(145deg,#352a25f5,#171210fa 80%). The sheet drops below the page so the
+// two do not read as one slab.
+const driveNight: DriveSurface = {
+  pageFrom: "#130F0D", pageMid: "#1E1512", pageVivid: "#833314", pageTo: "#241C19", pageGlow: "#C25413",
+  sheetFrom: "#352A25", sheetMid: "#2A211D", sheetTo: "#171210",
+  ink: "#FFF5EB", sub: "#C7B0A4", link: "#FF9A50", divider: "rgba(255,228,210,0.16)",
+  cardFrom: "rgba(61,48,43,0.88)", cardTo: "rgba(32,25,22,0.72)", cardEdge: "rgba(255,228,210,0.18)",
+  cardShadow:
+    "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,228,210,0.10), " +
+    "inset 0 -2px 4px rgba(0,0,0,0.30)",
+  icFill: "rgba(255,154,80,0.16)", icInk: "#FF9A50",
+  btnFrom: "#FF8319", btnMid: "#EC4B00", btnTo: "#AD3C03", btnEdge: "#FA681E",
+  btnShadow:
+    "inset 0 2px 4px rgba(255,215,155,0.5), inset 0 -3px 4px rgba(90,28,2,0.6), 0 6px 13px rgba(0,0,0,0.4)",
+  note: "rgba(43,33,29,0.6)",
+  goodFill: "#0B3D37", goodInk: "#7FE3C2", warnFill: "#392815", warnInk: "#FFCC88",
+  barTrack: "rgba(255,154,80,0.18)", barFrom: "#EC4B00", barTo: "#FF9A50",
+  darkFrom: "#0B0908", darkTo: "#833314", darkGlow: "#C25413", darkEdge: "rgba(253,194,139,0.5)",
 };
 
-const DRIVES: Record<ThemeName, DriveSurface> = { blue: driveBlue, orange: driveOrange, dark: driveDark };
+
+const DRIVES: Record<ThemeName, DriveSurface> = { day: driveDay, night: driveNight };
 
 /** The driver palette, mutated in place alongside `color` so imports stay live. */
-export const drive: DriveSurface = { ...driveBlue };
+export const drive: DriveSurface = { ...driveDay };
 
 
 /** The active palette (mutated in place by applyTheme, so existing imports see the change). */
-export const color: typeof blue = { ...blue };
+export const color: typeof day = { ...day };
 
 // `xl` is the big card corner the boards use; `lg` is the one inside it.
 // The design's corners: 14 on the little icon tiles inside a row, 17 on notes, 24 on cards,
@@ -387,7 +329,7 @@ const makeFont = () => ({
 
 export const font = makeFont();
 
-let current: ThemeName = "blue";
+let current: ThemeName = "day";
 let version = 0;
 
 export function currentTheme(): ThemeName {
@@ -436,13 +378,17 @@ export function themedStyles<T extends Styles>(make: () => T & Styles): Readonly
 // the bottom-right make a flat rectangle read as a curved piece of glass. Native iOS and Android
 // shadows cannot do insets, so there they keep the outer pair and the edge is drawn by the
 // border instead.
+// The design's --lift, copied: 0 10px 26px #84300f20, 0 2px 5px #7d280712,
+// inset 1.5px 2px 3px #ffffffee, inset -2px -3px 6px #fee1c652
 export const LIFT =
-  "0 10px 26px rgba(16,61,144,0.125), 0 2px 5px rgba(7,50,136,0.07), " +
-  "inset 1.5px 2px 3px rgba(255,255,255,0.93), inset -2px -3px 6px rgba(185,214,255,0.32)";
+  "0 10px 26px rgba(132,48,15,0.125), 0 2px 5px rgba(125,40,7,0.07), " +
+  "inset 1.5px 2px 3px rgba(255,255,255,0.93), inset -2px -3px 6px rgba(254,225,198,0.32)";
 
+// The design's --buttonshadow: inset 0 1.6px 3px #fee3c9ba, inset 0 -2px 2px #7e240150,
+// 0 6px 13px #f5550b3b, 0 1px 3px #b33f111c
 export const BUTTON_SHADOW =
-  "inset 0 1.6px 3px rgba(189,239,255,0.73), inset 0 -2px 2px rgba(0,30,138,0.31), " +
-  "0 6px 13px rgba(21,83,245,0.23), 0 1px 3px rgba(18,57,195,0.11)";
+  "inset 0 1.6px 3px rgba(254,227,201,0.73), inset 0 -2px 2px rgba(126,36,1,0.31), " +
+  "0 6px 13px rgba(245,85,11,0.23), 0 1px 3px rgba(179,63,17,0.11)";
 
 export const shadow = Platform.select({
   ios: { shadowColor: "#103D90", shadowOpacity: 0.13, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },

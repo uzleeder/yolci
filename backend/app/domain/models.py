@@ -1,4 +1,4 @@
-"""Places TBOR serves."""
+"""Places Yölçi serves."""
 
 from dataclasses import dataclass
 

@@ -7,7 +7,7 @@ import { useApp } from "@/lib/state";
 import { color, font, radius, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
-/** Support: Need help? Contact support (when TBOR has set a number or email), FAQs, call us. */
+/** Support: Need help? Contact support (when Yölçi has set a number or email), FAQs, call us. */
 export default function Support() {
   const { t, config } = useApp();
   return (

@@ -3,7 +3,7 @@ import { Image, Text, View } from "react-native";
 import { color, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
-/** TBOR's own portrait, shown for anyone who has not uploaded one of their own. */
+/** Yölçi's own portrait, shown for anyone who has not uploaded one of their own. */
 const DEFAULT_FACE = require("../../assets/avatar.webp");
 
 /**

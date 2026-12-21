@@ -22,7 +22,7 @@ class JsonFormatter(logging.Formatter):
 def configure_logging(level: str, fmt: str) -> None:
     root = logging.getLogger()
     root.setLevel(level)
-    if getattr(root, "_tbor_configured", False):
+    if getattr(root, "_yolci_configured", False):
         return
     handler = logging.StreamHandler()
     handler.setFormatter(
@@ -31,4 +31,4 @@ def configure_logging(level: str, fmt: str) -> None:
         else logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
     )
     root.handlers = [handler]
-    root._tbor_configured = True  # type: ignore[attr-defined]
+    root._yolci_configured = True  # type: ignore[attr-defined]

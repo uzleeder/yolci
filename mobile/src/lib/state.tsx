@@ -10,9 +10,9 @@ import { TX, type Lang, type TxKey } from "./strings";
 import { taxi, type Me, type Place, type TaxiConfig } from "./taxi";
 import { uzOut } from "./uz";
 
-const LANG_KEY = "tbor.lang";
+const LANG_KEY = "yolci.lang";
 
-const THEME_KEY = "tbor.theme";
+const THEME_KEY = "yolci.theme";
 
 /** "system" follows the phone: blue when it is light, dark when it is dark. */
 export type ThemePref = "system" | ThemeName;
@@ -50,9 +50,9 @@ export function translate(lang: Lang, k: TxKey, vars?: Record<string, string | n
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("uz");
-  const [themePref, setThemePrefState] = useState<ThemePref>("blue");
+  const [themePref, setThemePrefState] = useState<ThemePref>("day");
   const system = useColorScheme();
-  const theme: ThemeName = themePref === "system" ? (system === "dark" ? "dark" : "blue") : themePref;
+  const theme: ThemeName = themePref === "system" ? (system === "dark" ? "night" : "day") : themePref;
   applyTheme(theme); // before the children render, so they read the right palette
   const [me, setMe] = useState<Me["user"] | null | undefined>(undefined);
   const [config, setConfig] = useState<TaxiConfig | null>(null);
@@ -86,9 +86,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (l === "uz" || l === "ru" || l === "en") setLangState(l);
     });
     getItem(THEME_KEY).then((v) => {
-      // A theme that no longer exists is not restored: anybody whose phone still holds the old
-      // green from when it was on offer falls back to the default rather than to a blank palette.
-      if (v === "system" || v === "blue" || v === "orange" || v === "dark") setThemePrefState(v);
+      // A theme that no longer exists is not restored: anybody whose phone still holds one of
+      // the old names falls back to the default rather than to a blank palette.
+      if (v === "system" || v === "day" || v === "night") setThemePrefState(v);
     });
     refreshMe();
     taxi.config().then(setConfig).catch(() => setConfig(null));

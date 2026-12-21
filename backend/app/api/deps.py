@@ -83,5 +83,5 @@ def optional_principal(request: Request) -> Principal | None:
             db.commit()
             return Principal(session.user, session)
     except Exception:
-        logging.getLogger("tbor.auth").warning("session lookup failed", exc_info=False)
+        logging.getLogger("yolci.auth").warning("session lookup failed", exc_info=False)
         return None

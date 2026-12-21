@@ -75,7 +75,7 @@ export default function Stay() {
             </View>
             <StayBody style={{ paddingBottom: 18, gap: 13 }}>
               {/* .stName: 29/-1.2, with the area line under it. The design's star sits where the
-                  area does; TBOR has no ratings, so the area has the slot to itself. */}
+                  area does; Yölçi has no ratings, so the area has the slot to itself. */}
               <Text style={{ fontFamily: INTER.bold, fontSize: 29, fontWeight: "700", color: stay.ink, letterSpacing: -1.2, lineHeight: 39 }}>
                 {house.name}
               </Text>
@@ -223,7 +223,7 @@ function AskForm({
       />
 
       {/* .stPay: how it gets paid. Cash on arrival is first because it is what most guests do,
-          and because nothing is charged through TBOR either way. */}
+          and because nothing is charged through Yölçi either way. */}
       <StayCard tone="wash" style={{ paddingHorizontal: 17, paddingTop: 12, paddingBottom: 8 }}>
         <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", color: stay.ink, marginBottom: 2 }}>{t("howPay")}</Text>
         <PayLine
@@ -269,7 +269,7 @@ function AskForm({
       <Button label={t("staySend")} icon="paper-plane-outline" busy={action.busy} onPress={send} />
       <Button kind="secondary" label={t("telegramCancel")} onPress={onBack} />
 
-      {/* Where the design says "Test mode, no real booking or payment", TBOR says what actually
+      {/* Where the design says "Test mode, no real booking or payment", Yölçi says what actually
           happens: the request reaches the house, the house answers, and nothing is charged. */}
       <StayNote>{t("stayNotBooked")}</StayNote>
     </View>

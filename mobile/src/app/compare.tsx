@@ -21,7 +21,7 @@ export default function Compare() {
   return (
     <LinearGradient colors={["#030A22", "#102E70", "#041131"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }}
       style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 17 }}>
-      <Wordmark size={30} tint="white" />
+      <Wordmark size={30} onDark />
       <View style={{ flexDirection: "row", gap }}>
         {phones.map(({ role, url }) => (
           <View key={role} style={{ alignItems: "center", gap: 10 }}>
@@ -30,7 +30,7 @@ export default function Compare() {
               <View style={{ width: 409, height: 868, transformOrigin: "top left", transform: [{ scale }],
                 padding: 8, borderRadius: 48, backgroundColor: "#030719", boxShadow: "0 0 0 2px #90A6CE88, 0 14px 40px #0006" }}>
                 {createElement("iframe", {
-                  src: url, title: t(role), name: role === "passenger" ? "tbor-passenger" : "tbor-driver",
+                  src: url, title: t(role), name: role === "passenger" ? "yolci-passenger" : "yolci-driver",
                   style: { display: "block", width: 393, height: 852, border: 0, borderRadius: 40, background: "#E7F1FF" },
                 })}
                 <View pointerEvents="none" style={{ position: "absolute", bottom: 16, height: 5, width: 116, borderRadius: 4, alignSelf: "center", backgroundColor: "#14295099" }} />

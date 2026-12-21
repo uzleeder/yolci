@@ -17,7 +17,7 @@ const SLIDES: [TxKey, TxKey, number][] = [
   ["onb3Title", "onb3", require("../../assets/sangardak/confirm.webp")],
 ];
 
-/** Onboarding: what TBOR does, in five short steps; Skip goes straight to sign-in. */
+/** Onboarding: what Yölçi does, in five short steps; Skip goes straight to sign-in. */
 export default function Welcome() {
   const { t, lang, setLang } = useApp();
   const [i, setI] = useState(0);
@@ -29,7 +29,7 @@ export default function Welcome() {
       <LinearGradient colors={[color.headerFrom, color.headerTo, color.btnFrom, color.electric]}
         start={{x:0,y:0}} end={{x:1,y:1}} style={{ flexGrow: 1 }}>
       <View style={styles.top}>
-        <Wordmark size={30} tint="white" />
+        <Wordmark size={30} onDark />
         <View style={{ flex: 1 }} />
         {(["uz", "ru", "en"] as Lang[]).map((l) => (
           <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: lang === l }} onPress={() => setLang(l)} style={[styles.lang, lang === l && styles.langOn]}>

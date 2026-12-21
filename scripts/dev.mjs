@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runs TBOR locally from one command: the API (port 8000), the admin website (port 3100) and the
+ * Runs Yölçi locally from one command: the API (port 8000), the admin website (port 3100) and the
  * phone app in the browser (Expo web, port 8001). Output is prefixed [api] / [web] / [app];
  * Ctrl+C stops all three, and if one exits the others are stopped too.
  *
@@ -8,9 +8,9 @@
  *   node scripts/dev.mjs --no-app  # API + admin website only
  *
  * Development defaults (used only for variables you have not set yourself): a local SQLite
- * database in backend/.local and TBOR_SMS_PROVIDER=console, so sign-in codes are written to the
- * [api] log instead of being sent. Admin phone numbers: set TBOR_TAXI_ADMIN_PHONES, e.g.
- * TBOR_TAXI_ADMIN_PHONES='["+998901234567"]'.
+ * database in backend/.local and YOLCI_SMS_PROVIDER=console, so sign-in codes are written to the
+ * [api] log instead of being sent. Admin phone numbers: set YOLCI_TAXI_ADMIN_PHONES, e.g.
+ * YOLCI_TAXI_ADMIN_PHONES='["+998901234567"]'.
  *
  * Requires backend/.venv (README, "Run locally"), `npm install` in web/ and in mobile/.
  */
@@ -40,11 +40,11 @@ for (const [path, dir] of [[next, "web"], ...(withApp ? [[expo, "mobile"]] : [])
 const localDir = join(root, "backend", ".local");
 mkdirSync(localDir, { recursive: true });
 const devDefaults = {
-  TBOR_DATABASE_URL: `sqlite:///${join(localDir, "tbor-dev.db").replaceAll("\\", "/")}`,
-  TBOR_ENVIRONMENT: "development",
-  TBOR_SMS_PROVIDER: "console",
-  TBOR_RATE_LIMIT_PER_MINUTE: "1000",
-  TBOR_AUTH_RATE_LIMIT_PER_MINUTE: "100",
+  YOLCI_DATABASE_URL: `sqlite:///${join(localDir, "yolci-dev.db").replaceAll("\\", "/")}`,
+  YOLCI_ENVIRONMENT: "development",
+  YOLCI_SMS_PROVIDER: "console",
+  YOLCI_RATE_LIMIT_PER_MINUTE: "1000",
+  YOLCI_AUTH_RATE_LIMIT_PER_MINUTE: "100",
 };
 const env = { ...devDefaults, ...process.env };
 
@@ -92,4 +92,4 @@ function shutdown(code) {
 }
 for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => shutdown(0));
 
-console.log(`TBOR (development): API http://localhost:8000 · admin http://localhost:3100${withApp ? " · app http://localhost:8001" : ""}`);
+console.log(`Yölçi (development): API http://localhost:8000 · admin http://localhost:3100${withApp ? " · app http://localhost:8001" : ""}`);

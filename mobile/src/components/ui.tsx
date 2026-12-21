@@ -1,5 +1,5 @@
 /**
- * TBOR interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
+ * Yölçi interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
  * Text always comes from the translation table (lib/strings.ts) via useApp().t.
  */
 import { type ReactNode, type RefObject, createContext, useContext, useDeferredValue, useId, useMemo, useState } from "react";
@@ -29,7 +29,7 @@ import { GlassLayers, PageBackground, Sheet } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
-import { BUTTON_SHADOW, color, drive, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+import { BUTTON_SHADOW, color, currentTheme, drive, font, radius, shadow, space, touch, themedStyles } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 export function Screen({
@@ -160,7 +160,7 @@ export function Small({ children, style }: { children: ReactNode; style?: object
 }
 
 /**
- * Every button in TBOR is a piece of glass: a frosted pane with a lit top edge and a gloss curving
+ * Every button in Yölçi is a piece of glass: a frosted pane with a lit top edge and a gloss curving
  * down its face, so a button reads as a raised surface rather than as a painted rectangle.
  *
  * The three kinds differ in what is behind the glass, not in whether they are glass:
@@ -806,10 +806,9 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
 export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const { t, themePref, setThemePref } = useApp();
   const options: { value: ThemePref; label: string; swatch: [string, string] }[] = [
-    { value: "system", label: t("themeSystem"), swatch: ["#216BFF", "#061129"] },
-    { value: "blue", label: t("themeBlue"), swatch: ["#216BFF", "#0938D6"] },
-    { value: "orange", label: t("themeOrange"), swatch: ["#FF9F43", "#F26B1D"] },
-    { value: "dark", label: t("themeDark"), swatch: ["#131C2E", "#0B1220"] },
+    { value: "system", label: t("themeSystem"), swatch: ["#FF8319", "#130F0D"] },
+    { value: "day", label: t("themeDay"), swatch: ["#FF8319", "#CE3500"] },
+    { value: "night", label: t("themeNight"), swatch: ["#352A25", "#130F0D"] },
   ];
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t("theme")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -842,7 +841,7 @@ export function BrandMark({ size }: { size: number }) {
       accessible={false}
       alt=""
       source={require("../../assets/brand-mark.png")}
-      style={{ width: size * (391 / 316), height: size }}
+      style={{ width: size * (372 / 324), height: size }}
       resizeMode="contain"
     />
   );
@@ -884,17 +883,23 @@ export function DistrictMark({ width = 78 }: { width?: number }) {
 export const WORDMARK_FONT = "Exo2_800ExtraBold_Italic";
 
 /**
- * The TBOR wordmark: the T logo is the "T", followed by "BOR" in the display font. `size` is the
- * logo's height; `tint` colours the "BOR" (default: the theme's heading colour).
+ * The Yölçi wordmark, drawn once as artwork rather than assembled from a mark and live text: the
+ * "Y" is two peaks with a road winding between them, which only reads as a Y at the proportions
+ * it was drawn at. Two files, because the lettering is near-black by day and near-white at
+ * night and a tint cannot turn one into the other. `size` is the artwork's height.
  */
-export function Wordmark({ size = 48, tint }: { size?: number; tint?: string }) {
+export function Wordmark({ size = 48, onDark }: { size?: number; onDark?: boolean }) {
+  const dark = onDark ?? currentTheme() === "night";
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel="TBOR" style={{ flexDirection: "row", alignItems: "flex-end" }}>
-      <BrandMark size={size} />
-      <Text style={{ fontFamily: WORDMARK_FONT, fontSize: size * 0.82, lineHeight: size * 0.9, color: tint ?? color.navy, marginLeft: -size * 0.14, marginBottom: -size * 0.04, letterSpacing: size * 0.01 }}>
-        BOR
-      </Text>
-    </View>
+    <Image
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="Yölçi"
+      alt="Yölçi"
+      source={dark ? require("../../assets/wordmark-dark.png") : require("../../assets/wordmark.png")}
+      style={{ width: size * (946 / 324), height: size }}
+      resizeMode="contain"
+    />
   );
 }
 

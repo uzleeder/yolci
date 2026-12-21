@@ -6,8 +6,8 @@ with no properties simply has no stays section.
 
 What is not here is as deliberate as what is. There is no rating column, because a rating must
 come from people who actually stayed and nobody has yet; there is no "instant booking", because
-TBOR has no contract with these houses and cannot promise a bed on their behalf; and there is no
-price that TBOR invents, because the host sets it. A guest asks, the host answers. That is what
+Yölçi has no contract with these houses and cannot promise a bed on their behalf; and there is no
+price that Yölçi invents, because the host sets it. A guest asks, the host answers. That is what
 these tables record.
 """
 
@@ -53,7 +53,7 @@ AMENITIES = (
 )
 
 #: A guest asks; the host answers; either may call it off. Nothing moves to ``confirmed`` without
-#: the host, and nothing in TBOR confirms on their behalf.
+#: the host, and nothing in Yölçi confirms on their behalf.
 STAY_STATUSES = ("requested", "confirmed", "declined", "cancelled", "completed", "expired")
 
 #: A request holds a room while the host decides. Without a hold two guests can be told yes for
@@ -100,7 +100,7 @@ class Property(TimestampMixin, Base):
 class PropertyPhoto(Base):
     """A photograph of the house, uploaded by whoever runs it.
 
-    Stored the same way a driver's documents are. TBOR ships no stock photography of places it has
+    Stored the same way a driver's documents are. Yölçi ships no stock photography of places it has
     not seen: a house with no photograph shows no photograph.
     """
 

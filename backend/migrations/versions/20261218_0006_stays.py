@@ -2,7 +2,7 @@
 
 A separate product from the rides and a separate set of tables. There is no rating column: a
 rating has to come from people who stayed, and nobody has yet. There is no confirmed-on-creation
-booking either -- a guest asks and the host answers -- because TBOR has no contract with these
+booking either -- a guest asks and the host answers -- because Yölçi has no contract with these
 houses and must not promise a bed on their behalf.
 
 Revision ID: 0006

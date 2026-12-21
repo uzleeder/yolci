@@ -5,7 +5,7 @@
  * taken. Only the first is built: a trip has a `departs_at` and nothing that says "go when
  * full", and the passenger side shows that time as exact. Drawing the second card would be a
  * button that changes nothing, and showing a passenger an approximate time we never compute
- * would be worse. So the screen states the rule TBOR actually keeps, and says plainly that the
+ * would be worse. So the screen states the rule Yölçi actually keeps, and says plainly that the
  * other one is not there yet rather than leaving a driver to wonder where it went.
  */
 import { router } from "expo-router";

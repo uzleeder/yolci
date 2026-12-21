@@ -11,7 +11,7 @@
  *    with no coordinates is left off rather than pinned somewhere plausible.
  *  - The line, the minutes and the kilometres come from OSRM's routing for the pair you chose.
  *    Nothing is estimated in the app; when routing fails, no figures are shown at all.
- *  - There is no car moving along the line and no "you are here". TBOR holds no driver position and
+ *  - There is no car moving along the line and no "you are here". Yölçi holds no driver position and
  *    the app asks for no location permission, so neither can be shown honestly.
  *
  * Every tile source below carries the attribution its licence requires; Leaflet prints it in the

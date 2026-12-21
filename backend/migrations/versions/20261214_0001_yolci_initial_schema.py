@@ -1,4 +1,4 @@
-"""tbor initial schema
+"""yolci initial schema
 
 Revision ID: 0001
 Revises: 

@@ -2,7 +2,7 @@
  * Reading a card without keeping it.
  *
  * Everything here runs on the phone and nothing it is given leaves the phone. From the digits
- * someone types it works out the brand and the last four, which is all TBOR stores and all it is
+ * someone types it works out the brand and the last four, which is all Yölçi stores and all it is
  * allowed to store (docs/taxi-pilot-spec.md, section 15: never store raw card information). There
  * is no function here that returns the number, and none that sends anything anywhere.
  *

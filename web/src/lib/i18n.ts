@@ -9,7 +9,7 @@ export const LANGS = ["en", "uz", "ru"] as const;
 export type Lang = (typeof LANGS)[number];
 export const LANG_LABEL: Record<Lang, string> = { en: "English", uz: "Oʻzbek", ru: "Русский" };
 export const LANG_SHORT: Record<Lang, string> = { en: "EN", uz: "UZ", ru: "RU" };
-export const LANG_KEY = "tbor.lang";
+export const LANG_KEY = "yolci.lang";
 
 export type Tr = Record<Lang, string>;
 

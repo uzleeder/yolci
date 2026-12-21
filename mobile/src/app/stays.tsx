@@ -2,7 +2,7 @@
  * Houses to stay in, on the Sangardak design's own screen: a block of colour, a search bar
  * climbing into it, and the houses below.
  *
- * Two things the design shows that TBOR will not invent.
+ * Two things the design shows that Yölçi will not invent.
  *
  * No star rating. The design puts "★ 4.9" beside each house. A rating has to come from people
  * who stayed, and nobody has. A number nobody earned, printed beside a real family's
@@ -67,7 +67,7 @@ export default function Stays() {
             left={<StayCircle icon="chevron-back" label={t("back")} onPress={goBack} />}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-              <Wordmark size={24} tint="#FFFFFF" />
+              <Wordmark size={24} onDark />
               <DistrictMark width={62} />
             </View>
           </StayBanner>

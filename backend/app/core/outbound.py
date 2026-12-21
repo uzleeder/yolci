@@ -1,6 +1,6 @@
 """Guard for outbound HTTP requests (SMS, Telegram, payment gateways).
 
-TBOR never fetches user-supplied URLs. Integrations may only call hosts listed in their
+Yölçi never fetches user-supplied URLs. Integrations may only call hosts listed in their
 contract, over HTTPS, and never internal addresses (SSRF protection). Use ``guarded_client`` to
 build the HTTP client for any REST/GTFS-RT adapter.
 """
@@ -70,5 +70,5 @@ def guarded_client(
         timeout=timeout,
         follow_redirects=False,
         event_hooks={"request": [check]},
-        headers={"User-Agent": "TBOR-ingestion/1.0"},
+        headers={"User-Agent": "Yölçi-ingestion/1.0"},
     )

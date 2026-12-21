@@ -52,7 +52,7 @@ class TaxiConfigOut(BaseModel):
     payment_minutes: int
     required_documents: list[str]
     vehicle_categories: list[str]
-    emergency_numbers: dict[str, str] = Field(description="Public emergency services (TBOR is not one).")
+    emergency_numbers: dict[str, str] = Field(description="Public emergency services (Yölçi is not one).")
     sms_login: bool = Field(description="Sign-in with an SMS code is available.")
     sms_development: bool = Field(
         default=False, description="Codes are written to the API log, not sent (development only)."
@@ -241,7 +241,7 @@ class TripOut(BaseModel):
     women_seats: int = Field(default=0, description="Seats kept for women; part of seats_total.")
     women_free: int = Field(default=0, description="How many of those are still open.")
     seat_price: int
-    seat_commission: int = Field(description="TBOR's fee per seat, added to the seat price.")
+    seat_commission: int = Field(description="Yölçi's fee per seat, added to the seat price.")
     pickup_point: PickupPointOut | None
     pickup_note: str | None
     note: str | None
@@ -715,7 +715,7 @@ class HistoryOut(BaseModel):
 
 class EarningsOut(BaseModel):
     completed_bookings: int
-    gross: int = Field(description="What passengers paid for completed bookings (fare + TBOR fee).")
+    gross: int = Field(description="What passengers paid for completed bookings (fare + Yölçi fee).")
     platform_fees: int
     net: int = Field(description="The drivers' fares.")
     paid_bookings: int = Field(description="Completed bookings with a recorded payment.")

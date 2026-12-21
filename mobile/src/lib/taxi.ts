@@ -1,5 +1,5 @@
 /**
- * TBOR API calls. Types match backend/app/taxi/schemas.py, backend/app/api/*.py and the admin
+ * Yölçi API calls. Types match backend/app/taxi/schemas.py, backend/app/api/*.py and the admin
  * website's web/src/lib/taxi.ts.
  */
 import { api, API_URL } from "./api";
@@ -12,7 +12,7 @@ export interface TaxiConfig {
   home_regions: string[];
   /** True: both ends of a trip must be in a home region. False: one end is enough. */
   home_routes_only: boolean;
-  /** Where place pickers start (a setting: TBOR_TAXI_DEFAULT_ORIGIN_ID). */
+  /** Where place pickers start (a setting: YOLCI_TAXI_DEFAULT_ORIGIN_ID). */
   default_origin_id: string | null;
   max_days_ahead: number;
   driver_reply_minutes: number;
@@ -175,7 +175,7 @@ export type CardBrand = "humo" | "uzcard" | "visa" | "mastercard" | "mir" | "oth
  * A card someone has said they mean to pay with.
  *
  * There is no number here and none is ever sent: the app reads the brand and the last four from
- * what is typed and keeps the rest on the phone. Nothing in TBOR can charge this card -- the
+ * what is typed and keeps the rest on the phone. Nothing in Yölçi can charge this card -- the
  * pilot takes cash in the car -- and the screens say so.
  */
 export interface PaymentCard {
@@ -461,5 +461,5 @@ export function regionKey(region: string | undefined): string | null {
   return pairs.find(([name]) => r.startsWith(name))?.[1] ?? null;
 }
 
-/** Guide pictures are served by the TBOR API (/media/guide/...). */
+/** Guide pictures are served by the Yölçi API (/media/guide/...). */
 export const mediaUrl = (path: string) => `${API_URL}${path}`;

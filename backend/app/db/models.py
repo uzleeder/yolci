@@ -1,4 +1,4 @@
-"""TBOR database models: accounts and sessions (the taxi tables are in app/db/taxi_models.py).
+"""Yölçi database models: accounts and sessions (the taxi tables are in app/db/taxi_models.py).
 
 Conventions:
 * All timestamps are stored as UTC (``UTCDateTime`` guarantees aware datetimes).

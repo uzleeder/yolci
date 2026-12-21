@@ -15,9 +15,9 @@ import { INTER } from "@/lib/typeface";
  * name first; both end in the same verification. Recovery is the same: a code to the number.
  *
  * Telegram leads, above the phone form, but only when the server says the bot is configured
- * (`config.telegram_login`): it opens the TBOR bot, which confirms the number, while this screen
+ * (`config.telegram_login`): it opens the Yölçi bot, which confirms the number, while this screen
  * asks the API until the sign-in completes. The phone form stays below the divider, because
- * Telegram reaches only people who have it. There is no Google button: TBOR has no Google sign-in,
+ * Telegram reaches only people who have it. There is no Google button: Yölçi has no Google sign-in,
  * and a button that cannot sign anybody in does not belong on this screen.
  */
 /** Where signing in lands. The preview's driver phone opens on the driver's own screen, since
@@ -134,7 +134,7 @@ export default function Login() {
         </>
       ) : (
         <LinearGradient colors={[color.headerFrom, color.btnFrom]} start={{x:0,y:0}} end={{x:1,y:1}} style={{ width: "100%", borderRadius: radius.xl, paddingLeft: 20, overflow: "hidden", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Wordmark tint="white" size={42} />
+          <Wordmark onDark size={42} />
           <Image alt="" source={require("../../assets/sangardak/booking.webp")} resizeMode="contain" style={{ width: "49%", height: 152, marginTop: 6 }} />
         </LinearGradient>
       )}

@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "reac
 import { BLUR, BLUR_TINT, color, currentTheme, radius, shadow } from "@/theme";
 
 /**
- * The frosted surface every card, bar and sheet in TBOR is made of.
+ * The frosted surface every card, bar and sheet in Yölçi is made of.
  *
  * Four layers, bottom to top: a real blur of whatever is behind; a milky fill that makes it read
  * as frosted instead of merely see-through, and keeps text legible over a photo or a map; a lit

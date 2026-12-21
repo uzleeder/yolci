@@ -30,7 +30,7 @@ export function AccountMenu({ driving }: { driving: boolean }) {
             <Icon name="camera" size={18} />
           </View>
         </Pressable>
-        <Text style={[font.title, { color: "white" }]}>{me?.display_name ?? "TBOR"}</Text>
+        <Text style={[font.title, { color: "white" }]}>{me?.display_name ?? "Yölçi"}</Text>
         <Small style={{ color: "#E3EEFF" }}>{me?.phone ?? ""}</Small>
       </LinearGradient>
       <Card style={{ gap: 0 }}>
@@ -51,7 +51,7 @@ export function AccountMenu({ driving }: { driving: boolean }) {
         <MenuRow icon="information-circle-outline" label={t("about")} onPress={() => router.push("/support")} />
         <MenuRow icon="log-out-outline" label={t("signOut")} danger onPress={leave} />
       </Card>
-      <Text style={{ fontFamily: INTER.regular, textAlign: "center", color: color.muted, fontSize: 12 }}>TBOR · UzLeeder</Text>
+      <Text style={{ fontFamily: INTER.regular, textAlign: "center", color: color.muted, fontSize: 12 }}>Yölçi · UzLeeder</Text>
     </Screen>
   );
 }

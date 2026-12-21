@@ -1,4 +1,4 @@
-# TBOR pilot operations checklist
+# Yölçi pilot operations checklist
 
 Status: engineering verification in progress; not a launch approval or deployment record.
 
