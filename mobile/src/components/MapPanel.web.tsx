@@ -61,7 +61,7 @@ function pin(colour: string, big: boolean) {
     className: "",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${colour};border:${big ? 3 : 2}px solid #fff;box-shadow:0 1px 4px rgba(10,22,46,.45)"></div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${colour};border:${big ? 3 : 2}px solid #fff;box-shadow:0 1px 4px rgba(66,32,8,.45)"></div>`,
   });
 }
 
@@ -122,7 +122,7 @@ export function MapPanel({
     for (const p of places) {
       if (p.latitude == null || p.longitude == null) continue;
       const chosen = p.id === origin || p.id === destination;
-      const colour = p.id === destination ? "#E0314B" : p.id === origin ? "#1769D8" : "#7D8DA6";
+      const colour = p.id === destination ? "#EC4B00" : p.id === origin ? "#8D2C05" : "#A1908A";
       const m = L.marker([p.latitude, p.longitude], { icon: pin(colour, chosen), title: p.name }).addTo(map.current);
       if (onPick) m.on("click", () => onPick(p.id));
       marks.current.push(m);
@@ -153,7 +153,7 @@ export function MapPanel({
         }
         // GeoJSON is lon,lat; Leaflet wants lat,lon.
         const path = route.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
-        line.current = L.polyline(path, { color: "#1769D8", weight: 5, opacity: 0.95 }).addTo(map.current);
+        line.current = L.polyline(path, { color: "#EC4B00", weight: 5, opacity: 0.95 }).addTo(map.current);
         map.current.fitBounds(line.current.getBounds(), { padding: [28, 28] });
         onRoute?.({ minutes: Math.round(route.duration / 60), km: route.distance / 1000 });
       })
@@ -166,7 +166,7 @@ export function MapPanel({
   }, [ready, origin, destination, places, onRoute]);
 
   return (
-    <View style={{ height, borderRadius: 20, overflow: "hidden", backgroundColor: "#DCE4F0" }}>
+    <View style={{ height, borderRadius: 20, overflow: "hidden", backgroundColor: "#F0E3D6" }}>
       {/* react-native-web renders the View as a div; Leaflet needs a real element to attach to. */}
       <div ref={box} style={{ width: "100%", height: "100%" }} />
     </View>

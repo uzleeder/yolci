@@ -81,7 +81,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
               onPress={() => router.navigate(href)}
               style={({ pressed }) => ({ flexBasis: slim ? "100%" : "47%", flexGrow: 1, flexDirection: "row", alignItems: "center",
                 minHeight: 45, gap: 8, paddingHorizontal: 12, borderRadius: 15, borderWidth: 1, borderColor: "#FFFFFF33",
-                backgroundColor: path === href ? "#1255EE" : "#0A205BAB", opacity: pressed ? 0.7 : 1 })}>
+                backgroundColor: path === href ? "#EC4B00" : "#2B160EAB", opacity: pressed ? 0.7 : 1 })}>
               <Ionicons name={icon} size={18} color="white" />
               <Text style={{ color: "white", flexShrink: 1, fontSize: 13, fontFamily: INTER.bold }}>{label}</Text>
             </Pressable>
@@ -103,7 +103,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
             <Ionicons
               name={driverPhone ? "checkmark-circle" : "ellipse-outline"}
               size={18}
-              color={driverPhone ? "#1769D8" : "#8A94A6"}
+              color={driverPhone ? "#EC4B00" : "#A1908A"}
             />
             <Text style={styles.toggleText}>{t("secondPhoneOn")}</Text>
           </Pressable>
@@ -160,7 +160,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
         { flexDirection: side ? "row" : "column", gap: slim ? 16 : side ? 32 : 16 },
       ]}
     >
-      <LinearGradient pointerEvents="none" colors={["#020822", "#082563", "#041131"]}
+      <LinearGradient pointerEvents="none" colors={["#141316", "#503021", "#201E20"]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {!side && panel}
       <View style={[styles.phone, { height: frameHeight, flexShrink: side ? 0 : 1 }]}>
@@ -210,12 +210,12 @@ function Category({
         onPress={() => setExpanded((open) => !open)}
         style={({ pressed }) => [styles.header, pressed && { opacity: 0.6 }]}
       >
-        <Ionicons name={icon} size={18} color="#3A4253" />
+        <Ionicons name={icon} size={18} color="#4A403B" />
         <Text style={styles.panelTitle}>{title}</Text>
         <Ionicons
           name={expanded ? "chevron-up" : "chevron-down"}
           size={16}
-          color="#5A6475"
+          color="#6A5B54"
         />
       </Pressable>
       {expanded && <View style={styles.options}>{children}</View>}
@@ -235,7 +235,7 @@ function Fact({
       <Ionicons
         name={icon}
         size={14}
-        color="#5A6475"
+        color="#6A5B54"
         style={{ marginTop: 2 }}
       />
       <Text style={styles.factText}>{text}</Text>
@@ -246,7 +246,7 @@ function Fact({
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: "#041131",
+    backgroundColor: "#201E20",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     width: 409,
     borderRadius: 48,
     padding: 8,
-    backgroundColor: "#03071B",
+    backgroundColor: "#141316",
     boxShadow: "0 30px 80px rgba(0,0,0,0.25)",
   },
   screen: { flex: 1, borderRadius: 38, overflow: "hidden" },
@@ -263,9 +263,9 @@ const styles = StyleSheet.create({
     borderRadius: 12, borderWidth: 1.5, borderColor: "#DEE3EB", paddingHorizontal: 10,
     backgroundColor: "#F1F4F8",
   },
-  toggleOn: { borderColor: "#1769D8", backgroundColor: "#1769D80C" },
-  toggleText: { fontFamily: INTER.bold, fontSize: 13, fontWeight: "700", color: "#182238" },
-  note: { fontFamily: INTER.regular, fontSize: 11, color: "#5A6475", marginTop: 6, lineHeight: 15 },
+  toggleOn: { borderColor: "#EC4B00", backgroundColor: "#EC4B000C" },
+  toggleText: { fontFamily: INTER.bold, fontSize: 13, fontWeight: "700", color: "#29211D" },
+  note: { fontFamily: INTER.regular, fontSize: 11, color: "#6A5B54", marginTop: 6, lineHeight: 15 },
   homeBar: {
     position: "absolute",
     bottom: 18,
@@ -273,13 +273,13 @@ const styles = StyleSheet.create({
     width: 130,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "rgba(16,42,86,0.35)",
+    backgroundColor: "rgba(43,22,14,0.35)",
   },
   // The page behind the phone stays navy in every theme, so the panel keeps its own fixed colours.
   panel: {
     borderRadius: 24,
     overflow: "hidden",
-    backgroundColor: "rgba(210,232,255,0.15)",
+    backgroundColor: "rgba(255,228,203,0.15)",
     boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
   },
   panelInner: { flexDirection: "row", flexWrap: "wrap", gap: 10, padding: 12, width: "100%" },
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     lineHeight: 17,
-    color: "#3A4253",
+    color: "#4A403B",
     fontWeight: "600",
   },
   signOut: {

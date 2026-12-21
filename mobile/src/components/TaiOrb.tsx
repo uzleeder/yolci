@@ -20,7 +20,7 @@ const RINGS = 18;
 /** Roughly the gap between neighbouring dots, in points. */
 const SPACING = 5;
 /** cyan → blue → violet → magenta, top to bottom. */
-const STOPS = ["#67D4FF", "#3B82F6", "#8B5CF6", "#E056F5"];
+const STOPS = ["#FFD9A8", "#FF9356", "#F2572B", "#B4255E"];
 
 function mix(a: string, b: string, k: number) {
   const n = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16);
@@ -115,7 +115,7 @@ export function TaiOrb({ size = 280, state = "idle" }: { size?: number; state?: 
           width: size * 0.82,
           height: size * 0.82,
           borderRadius: size,
-          backgroundColor: "rgba(59,130,246,0.10)",
+          backgroundColor: "rgba(255,147,86,0.12)",
         }}
       />
       {rings.map((ring, r) => (

@@ -15,9 +15,9 @@ const TONE: Record<string, [string, string]> = {
   requested: ["#794109", "#FFE9C6"],
   confirmed: ["#00654D", "#C7FAE9"],
   declined: ["#B50E32", "#FFE1E7"],
-  cancelled: ["#425A7C", "#EEF1F6"],
-  completed: ["#425A7C", "#EEF1F6"],
-  expired: ["#425A7C", "#EEF1F6"],
+  cancelled: ["#6A544A", "#F4EDE6"],
+  completed: ["#6A544A", "#F4EDE6"],
+  expired: ["#6A544A", "#F4EDE6"],
 };
 
 /** What a guest has asked of which house, and what each house said back. */
@@ -66,7 +66,7 @@ const seg = {
   padding: 4,
   borderRadius: 40,
   backgroundColor: "rgba(255,255,255,0.55)",
-  boxShadow: "inset 1px 2px 7px rgba(18,57,136,0.10)",
+  boxShadow: "inset 1px 2px 7px rgba(143,64,13,0.10)",
 };
 
 function SegTab({ label, on, onPress }: { label: string; on?: boolean; onPress?: () => void }) {

@@ -109,7 +109,7 @@ export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true }:
  */
 export function Sheet({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ flex: 1, borderTopLeftRadius: 36, borderTopRightRadius: 36, overflow: "hidden", borderTopWidth: 1, borderTopColor: color.glassEdge, boxShadow: "inset 0 2px 4px rgba(255,255,255,0.27), 0 -8px 30px rgba(16,47,150,0.08)" }, style]}>
+    <View style={[{ flex: 1, borderTopLeftRadius: 36, borderTopRightRadius: 36, overflow: "hidden", borderTopWidth: 1, borderTopColor: color.glassEdge, boxShadow: "inset 0 2px 4px rgba(255,255,255,0.27), 0 -8px 30px rgba(143,64,13,0.08)" }, style]}>
       <LinearGradient
         // `--base: linear-gradient(149deg,#e6f2fff5,#f7fbfff5 33%,#d2e6fff5 75%,#f7fcff)` -- a
         // sheet that is almost white, tinted just enough to tell it from the cards on it.
@@ -130,7 +130,7 @@ export function PageBackground({ sheet = true }: { sheet?: boolean }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={sheet ? [color.pageFrom, color.pageTo, color.background] : [color.headerFrom, color.headerTo, color.btnFrom]}
+        colors={sheet ? [color.pageFrom, color.pageMid, color.pageTo] : [color.headerFrom, color.headerMid, color.headerTo]}
         start={{ x: 0, y: 0 }} end={{ x: 0.94, y: 1 }} style={StyleSheet.absoluteFill}
       />
       {!sheet && (

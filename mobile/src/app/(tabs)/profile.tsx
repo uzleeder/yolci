@@ -31,7 +31,7 @@ export function AccountMenu({ driving }: { driving: boolean }) {
           </View>
         </Pressable>
         <Text style={[font.title, { color: "white" }]}>{me?.display_name ?? "Yölçi"}</Text>
-        <Small style={{ color: "#E3EEFF" }}>{me?.phone ?? ""}</Small>
+        <Small style={{ color: "#FFE7D2" }}>{me?.phone ?? ""}</Small>
       </LinearGradient>
       <Card style={{ gap: 0 }}>
         {driving && <MenuRow icon="search-outline" label={t("rideAsPassenger")} onPress={() => router.navigate("/(tabs)")} />}

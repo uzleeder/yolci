@@ -59,7 +59,7 @@ function AddButton({ empty, onPress }: { empty: boolean; onPress: () => void }) 
         style={{
           width: 86, height: 86, borderRadius: 43, backgroundColor: color.surface,
           alignItems: "center", justifyContent: "center",
-          boxShadow: "0 10px 24px rgba(12,67,201,0.20)",
+          boxShadow: "0 10px 24px rgba(143,64,13,0.20)",
         }}
       >
         <Icon name="add" size={36} tint={color.primary} />

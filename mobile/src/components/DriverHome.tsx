@@ -43,7 +43,7 @@ export function DriverHome({ name, plate, category, next, count, net, onPassenge
           </View>
           {car && <Image alt="" source={car} resizeMode="contain" style={{ position: "absolute", width: "54%", height: 146, right: 1, bottom: 17 }} />}
           <View style={{ marginTop: 19, alignItems: "flex-start", maxWidth: car ? "52%" : "100%", gap: 7 }}>
-            <Text style={{ ...font.small, color: "#DFECFF" }}>{t(hour < 12 ? "greetMorning" : hour < 18 ? "greetDay" : "greetEvening")}</Text>
+            <Text style={{ ...font.small, color: "#FFE7D2" }}>{t(hour < 12 ? "greetMorning" : hour < 18 ? "greetDay" : "greetEvening")}</Text>
             <Text numberOfLines={1} style={{ ...font.title, color: "white", fontSize: 28 }}>{name}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFFFFF22", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, borderWidth: 1, borderColor: "#FFFFFF50" }}>
               <Icon name={sample ? "eye-outline" : "shield-checkmark"} tint="white" size={14} />

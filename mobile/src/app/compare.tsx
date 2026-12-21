@@ -19,7 +19,7 @@ export default function Compare() {
   const gap = width < 720 ? 14 : 30;
   const scale = Math.max(0.1, Math.min((width - 3 * gap) / 818, (height - 118) / 868, 1));
   return (
-    <LinearGradient colors={["#030A22", "#102E70", "#041131"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }}
+    <LinearGradient colors={["#141316", "#503021", "#201E20"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.6 }}
       style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 17 }}>
       <Wordmark size={30} onDark />
       <View style={{ flexDirection: "row", gap }}>
@@ -28,12 +28,12 @@ export default function Compare() {
             <Text accessibilityRole="header" style={{ fontFamily: INTER.bold, fontSize: 17, color: "white" }}>{t(role)}</Text>
             <View style={{ width: scale * 409, height: scale * 868 }}>
               <View style={{ width: 409, height: 868, transformOrigin: "top left", transform: [{ scale }],
-                padding: 8, borderRadius: 48, backgroundColor: "#030719", boxShadow: "0 0 0 2px #90A6CE88, 0 14px 40px #0006" }}>
+                padding: 8, borderRadius: 48, backgroundColor: "#141316", boxShadow: "0 0 0 2px #C1B7AF88, 0 14px 40px #0006" }}>
                 {createElement("iframe", {
                   src: url, title: t(role), name: role === "passenger" ? "yolci-passenger" : "yolci-driver",
-                  style: { display: "block", width: 393, height: 852, border: 0, borderRadius: 40, background: "#E7F1FF" },
+                  style: { display: "block", width: 393, height: 852, border: 0, borderRadius: 40, background: "#FFF0E2" },
                 })}
-                <View pointerEvents="none" style={{ position: "absolute", bottom: 16, height: 5, width: 116, borderRadius: 4, alignSelf: "center", backgroundColor: "#14295099" }} />
+                <View pointerEvents="none" style={{ position: "absolute", bottom: 16, height: 5, width: 116, borderRadius: 4, alignSelf: "center", backgroundColor: "#4A403B99" }} />
               </View>
             </View>
           </View>

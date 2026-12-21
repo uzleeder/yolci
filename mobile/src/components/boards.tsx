@@ -60,13 +60,13 @@ export function TripStatus({
         flexDirection: "row", alignItems: "center", gap: 11, minHeight: 100, padding: 15,
         marginHorizontal: 16, marginVertical: 6, borderRadius: 26,
         borderWidth: 1, borderColor: color.liveEdge,
-        boxShadow: "inset 0 2px 3px rgba(255,255,255,0.31), 0 4px 13px rgba(3,16,59,0.18)",
+        boxShadow: "inset 0 2px 3px rgba(255,255,255,0.31), 0 4px 13px rgba(66,32,8,0.18)",
       }}
     >
       <View
         style={{
           width: 45, height: 45, borderRadius: 23, alignItems: "center", justifyContent: "center",
-          borderWidth: 1, borderColor: "rgba(42,218,249,0.61)", backgroundColor: "rgba(6,39,94,0.54)",
+          borderWidth: 1, borderColor: "rgba(255,161,107,0.61)", backgroundColor: "rgba(43,22,14,0.54)",
         }}
       >
         <Ionicons name={icon} size={20} color={color.liveAccent} />
@@ -88,8 +88,8 @@ export function TripStatus({
         ) : null}
       </View>
       {onPress ? (
-        <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#D8F8FF" }}>
-          <Ionicons name="chevron-forward" size={19} color="#063080" />
+        <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#FFE4CB" }}>
+          <Ionicons name="chevron-forward" size={19} color="#B63805" />
         </View>
       ) : null}
     </LinearGradient>

@@ -57,6 +57,11 @@ export function Screen({
   onBack?: () => void;
 }) {
   const onDrive = surface === "drive";
+  // A titled screen is an inner page, and the design does not sheet those: the content sits
+  // straight on the page wash, header and all. Only the hero screens -- the ones that open with
+  // a picture and pass no title -- keep the rounded sheet, because there the sheet is what
+  // separates the content from the picture.
+  const inner = title !== undefined;
   const body = <View style={styles.screenBody}>{children}</View>;
   // The design's own structure: a coloured page, and the content inside a sheet whose two top
   // corners are rounded to 36. Glass also needs something behind it to blur -- on a flat
@@ -64,13 +69,10 @@ export function Screen({
   return (
     <Surface kind={surface}>
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      {onDrive ? <DrivePage /> : <PageBackground sheet={false} />}
+      {onDrive ? <DrivePage /> : <PageBackground sheet={inner} />}
 
       {title !== undefined && <PageHeader title={title} right={right} onBack={onBack} />}
-      <SheetFor
-        surface={surface}
-        style={{ marginTop: title === undefined ? space.sm : 0 }}
-      >
+      <Bare bare={inner && !onDrive} surface={surface} style={{ marginTop: inner ? 0 : space.sm }}>
       {scroll ? (
         <ScrollView
           ref={scrollRef}
@@ -87,10 +89,16 @@ export function Screen({
       ) : (
         body
       )}
-      </SheetFor>
+      </Bare>
     </SafeAreaView>
     </Surface>
   );
+}
+
+/** The sheet, or nothing at all where the design puts the content straight on the page. */
+function Bare({ bare, surface, style, children }: { bare: boolean; surface: SurfaceKind; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  if (bare) return <View style={[{ flex: 1 }, style]}>{children}</View>;
+  return <SheetFor surface={surface} style={style}>{children}</SheetFor>;
 }
 
 /** The sheet for whichever system the screen is in: the two are different shapes, not tints. */
@@ -287,7 +295,7 @@ export function Hub({
           backgroundColor: onDark ? "rgba(255,255,255,0.13)" : color.hubFill,
           borderWidth: 1,
           borderColor: onDark ? "rgba(255,255,255,0.22)" : color.hubEdge,
-          boxShadow: onDark ? "none" : "0 3px 12px rgba(61,87,144,0.10), inset 0 -2px 2px rgba(161,206,255,0.26)",
+          boxShadow: onDark ? "none" : "0 3px 12px rgba(143,64,13,0.10), inset 0 -2px 2px rgba(255,222,195,0.26)",
         },
         pressed && { opacity: 0.85 },
       ]}
@@ -624,7 +632,7 @@ const styles = themedStyles(() => ({
   screen: { flex: 1, backgroundColor: color.background },
 
   scroll: { paddingBottom: 42 },
-  screenBody: { padding: 18, gap: 14 },
+  screenBody: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18, gap: 14 },
   refresh: { alignSelf: "flex-end", paddingHorizontal: space.lg, paddingTop: space.sm, minHeight: 32 },
   refreshText: { fontFamily: INTER.regular, fontSize: 22, color: color.primary },
   card: {
@@ -644,7 +652,7 @@ const styles = themedStyles(() => ({
   btn: {
     minHeight: 56, borderRadius: radius.btn, paddingHorizontal: 14,
     alignItems: "center", justifyContent: "center", overflow: "hidden",
-    borderWidth: 1, borderColor: "rgba(89,143,255,0.55)",
+    borderWidth: 1, borderColor: "rgba(250,104,30,0.55)",
     boxShadow: BUTTON_SHADOW,
   },
   btnText: { fontFamily: INTER.bold, fontSize: 16, fontWeight: "700", letterSpacing: -0.4 },
@@ -679,13 +687,14 @@ const styles = themedStyles(() => ({
   pageHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 64, paddingHorizontal: 16, paddingBottom: 8 },
   pageHeaderTitle: {
     flex: 1, textAlign: "center", fontFamily: INTER.bold, fontSize: 20, fontWeight: "700",
-    color: "#FFFFFF", letterSpacing: -0.6, lineHeight: 22,
-    textShadowColor: "rgba(0,53,146,0.55)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8,
+    // Dark ink, not white: the design's header is a pale warm wash, and white on it is invisible.
+    // It was white when the header was near-black navy; the colour changed, so the ink does too.
+    color: color.topInk, letterSpacing: -0.6, lineHeight: 22,
   },
   headerCircle: {
     width: 43, height: 43, borderRadius: 22, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.32)",
-    boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5), 0 5px 12px rgba(1,9,65,0.13)",
+    backgroundColor: color.hubFill, borderWidth: 1, borderColor: color.hubEdge,
+    boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5), 0 5px 12px rgba(66,32,8,0.13)",
   },
   stepLabel: { fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: color.muted, letterSpacing: 0.6, textTransform: "uppercase" },
   bar: { height: 6, borderRadius: radius.pill, backgroundColor: color.ice, overflow: "hidden" },
@@ -950,7 +959,7 @@ export function PageHeader({ title, right, onBack }: { title: string; right?: Re
       <View style={{ width: 43 }}>
         {onBack && (
           <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={onBack} hitSlop={8} style={styles.headerCircle}>
-            <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={20} color={color.hubInk} />
           </Pressable>
         )}
       </View>
@@ -961,8 +970,8 @@ export function PageHeader({ title, right, onBack }: { title: string; right?: Re
         {right ?? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("language") + " · " + lang.toUpperCase()}
             onPress={() => setLang(lang === "uz" ? "ru" : lang === "ru" ? "en" : "uz")} style={styles.headerCircle}>
-            <Ionicons name="globe-outline" size={18} color="white" />
-            <Text style={{ color: "white", fontFamily: INTER.bold, fontSize: 10 }}>{lang.toUpperCase()}</Text>
+            <Ionicons name="globe-outline" size={18} color={color.hubInk} />
+            <Text style={{ color: color.hubInk, fontFamily: INTER.bold, fontSize: 10 }}>{lang.toUpperCase()}</Text>
           </Pressable>
         )}
       </View>

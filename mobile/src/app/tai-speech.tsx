@@ -7,7 +7,7 @@ import { TaiOrb, type OrbState } from "@/components/TaiOrb";
 import { useApp } from "@/lib/state";
 import { canListen, canSpeak, hush, listen, speak, type Listener } from "@/lib/speech";
 import { taxi, type TaiReply } from "@/lib/taxi";
-import { font, radius, space } from "@/theme";
+import { color, font, radius, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 /**
@@ -21,7 +21,7 @@ import { INTER } from "@/lib/typeface";
  * The colours here are fixed rather than themed: the orb is lit dots, and they need the dark
  * behind them in all three themes.
  */
-const INK = "#041131";
+const INK = "#201E20";
 const DIM = "rgba(255,255,255,0.62)";
 
 export default function TaiSpeech() {
@@ -121,7 +121,7 @@ export default function TaiSpeech() {
                   const s = reply.search!;
                   router.push({ pathname: "/results", params: { origin: s.origin_id, destination: s.destination_id, date: s.date, seats: String(s.seats) } });
                 }}
-                style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: "#3B82F6", borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: space.md }}
+                style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: color.primary, borderRadius: radius.pill, paddingHorizontal: space.xl, paddingVertical: space.md }}
               >
                 <Icon name="search" size={16} tint="#FFFFFF" />
                 <Text style={{ fontFamily: INTER.bold, color: "#FFFFFF", fontWeight: "700" }}>{t("taiSearch")}</Text>

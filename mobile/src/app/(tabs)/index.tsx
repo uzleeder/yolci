@@ -60,21 +60,26 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: color.background }}>
       <PageBackground />
       <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 42 }} keyboardShouldPersistTaps="handled">
-        <LinearGradient colors={[color.headerFrom, color.headerTo, color.btnFrom]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }}
+        {/* The design's home header: a pale warm wash with the brand burning through at the lower
+            right, the scene underneath it, and dark ink on top. It was white-on-navy before the
+            palette changed; on this header white would be invisible. */}
+        <LinearGradient colors={[color.headerFrom, color.headerMid, color.headerTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }}
           style={{ paddingHorizontal: 21, paddingTop: insets.top + 14, height: 280 + insets.top, overflow: "hidden" }}>
           <Image alt="" source={require("../../../assets/sangardak/road.webp")} resizeMode="cover"
             style={{ position: "absolute", bottom: 18, width: "100%", left: 0, height: 163 }} />
-          <LinearGradient pointerEvents="none" colors={[color.headerFrom, "#031542CC", "transparent"]}
-            style={{ position: "absolute", top: 0, left: 0, right: 0, height: 162 + insets.top }} />
+          {/* A soft wash of the header's own top colour, so the wordmark and the greeting keep
+              their contrast wherever the scene happens to be light. */}
+          <LinearGradient pointerEvents="none" colors={["#FFF9EDE6", "#FFF4E3A6", "transparent"]}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, height: 150 + insets.top }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-            <Wordmark size={31} onDark />
+            <Wordmark size={31} />
             <View style={{ flex: 1 }} />
-            <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onDark onPress={() => router.push("/settings")} />
-            {features.includes("tai") && <Hub icon="sparkles-outline" label="T-AI" accessibilityLabel={t("taiTitle")} onDark onPress={() => router.push("/tai")} />}
+            <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onPress={() => router.push("/settings")} />
+            {features.includes("tai") && <Hub icon="sparkles-outline" label="T-AI" accessibilityLabel={t("taiTitle")} onPress={() => router.push("/tai")} />}
           </View>
           <View style={{ marginTop: 16, alignItems: "flex-start", gap: 3 }}>
-            {me?.display_name && <Text style={[font.body, { color: "#DEEDFF" }]} numberOfLines={1}>{t("hello", { name: me.display_name.split(" ")[0] })}</Text>}
-            <Text style={[font.title, { color: "white", fontSize: 30, lineHeight: 34, letterSpacing: -1.25 }]} accessibilityRole="header">{t("whereTo")}</Text>
+            {me?.display_name && <Text style={[font.body, { color: color.muted }]} numberOfLines={1}>{t("hello", { name: me.display_name.split(" ")[0] })}</Text>}
+            <Text style={[font.title, { color: "#2B160E", fontSize: 30, lineHeight: 34, letterSpacing: -1.25 }]} accessibilityRole="header">{t("whereTo")}</Text>
           </View>
         </LinearGradient>
 

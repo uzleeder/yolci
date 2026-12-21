@@ -58,9 +58,14 @@ const day = {
   // The home hero, measured: a warm wash with the brand burning through at the lower right,
   // where the illustration stands.
   headerFrom: "#FFF9ED",
+  headerMid: "#FFDFBA",
   headerTo: "#FFA551",
-  pageFrom: "#FFF9EF",
-  pageTo: "#FFDECB",
+  // The design's inner page, which every screen with a title sits on directly:
+  //   radial(at 110% 38%, #ffc07880, transparent 56%), radial(at 5% 84%, #ffae815c, transparent 57%),
+  //   linear-gradient(154deg, #fff9f1, #ffeddb 45%, #fff8ef 97%)
+  pageFrom: "#FFF9F1",
+  pageMid: "#FFEDDB",
+  pageTo: "#FFF8EF",
   cardFrom: "rgba(255,255,255,0.93)",
   cardTo: "rgba(255,255,255,0.66)",
   btnFrom: "#FF8319",
@@ -97,27 +102,44 @@ const day = {
   womenSoft: "#FBE4F2",
 };
 
-// The design's `.night`: page radial(ellipse at top right,#833314,#130f0d 50%), sheet
-// linear-gradient(145deg,#352a25f5,#171210fa 80%), nav #2b211df0 on #715649 with #ad3c03 for the
-// tab in hand. Warm all the way down -- it is the same product after dark, not a different one.
+// Night, as the Yölçi site has it -- the values are the site's own, not darkened day values:
+//
+//   page #141316   header/bar #201E20   card #292729   field #333034   pressed #503021
+//   ink #FAF4EE    sub #C1B7AF          placeholder #B6ADA7
+//   brand #FF9356  accent #FFA16B       button #FF9B4B -> #FF702A
+//   good #83E8BD on #173E34   waiting #FFD07A on #483718
+//   bad  #FFADB3 on #49272E   news    #A4CEFF on #223954   live #FFB080 on #503021
+//
+// Warm charcoal rather than brown: the greys carry a trace of red so the orange sits in them
+// instead of on them, and the type is off-white (#FAF4EE), never pure white, which on a dark
+// screen glares.
 const night: typeof day = {
   ...day,
-  primary: "#FF9A50", navy: "#FFFFFF", electric: "#FFB877", ice: "#3D302B",
-  surface: "#241C19", background: "#130F0D", text: "#FFF5EB", muted: "#C7B0A4",
-  success: "#7FE3C2", warning: "#FFCC88", error: "#FF9BAD", line: "#50403A",
-  glass: "rgba(36,28,25,0.86)", glassBorder: "#6B544A", deep: "#0B0908", onDeep: "#FFE4D2",
-  overlay: "rgba(11,9,8,0.66)", headerFrom: "#130F0D", headerTo: "#833314",
-  pageFrom: "#201916", pageTo: "#130F0D",
-  cardFrom: "rgba(53,42,37,0.96)", cardTo: "rgba(23,18,16,0.98)",
-  btnFrom: "#FF8319", btnTo: "#AD3C03",
-  successSoft: "#0B3D37", warnSoft: "#392815",
-  glassFill: "rgba(43,33,29,0.94)", glassDeep: "#241C19", glassEdge: "#715649",
-  glassSheen: "#3D302B",
-  topFrom: "#352A25", topTo: "#171210", topInk: "#FFF5EB", topRule: "rgba(255,228,210,0.14)",
-  topWash: "rgba(255,255,255,0.06)",
-  hubFill: "rgba(255,255,255,0.14)", hubEdge: "rgba(255,255,255,0.28)", hubInk: "#FFFFFF",
-  liveFrom: "#130F0D", liveTo: "#833314", women: "#FF8AC9", womenSoft: "#49204B",
+  primary: "#FF9356", navy: "#FAF4EE", electric: "#FFA16B", ice: "#503021",
+  surface: "#292729", background: "#141316", text: "#FAF4EE", muted: "#C1B7AF",
+  success: "#83E8BD", warning: "#FFD07A", error: "#FFADB3", line: "#3A373A",
+  glass: "rgba(41,39,41,0.86)", glassBorder: "#413D41", deep: "#0E0D0F", onDeep: "#FAF4EE",
+  overlay: "rgba(10,9,11,0.66)", headerFrom: "#201E20", headerMid: "#2A2325", headerTo: "#503021",
+  pageFrom: "#201E20", pageMid: "#1A181A", pageTo: "#141316",
+  cardFrom: "rgba(41,39,41,0.96)", cardTo: "rgba(32,30,32,0.98)",
+  btnFrom: "#FF9B4B", btnTo: "#FF702A",
+  successSoft: "#173E34", warnSoft: "#483718",
+  glassFill: "rgba(41,39,41,0.94)", glassDeep: "#333034", glassEdge: "#413D41",
+  glassSheen: "#3A373A",
+  topFrom: "#201E20", topTo: "#141316", topInk: "#FAF4EE", topRule: "rgba(250,244,238,0.12)",
+  topWash: "rgba(255,255,255,0.05)",
+  hubFill: "#333034", hubEdge: "#413D41", hubInk: "#FFA16B",
+  liveFrom: "#141316", liveTo: "#503021", liveEdge: "rgba(255,176,128,0.40)",
+  liveInk: "#FAF4EE", liveAccent: "#FFB080", liveMint: "#FFB080",
+  women: "#FF8AC9", womenSoft: "#49202E",
 };
+
+/** The one grey that is neither card nor page: what you type into. */
+export const NIGHT_FIELD = "#333034";
+/** What a row looks like while your finger is on it. */
+export const NIGHT_PRESSED = "#503021";
+/** A piece of news, which the warm palette has no colour of its own for. */
+export const NIGHT_NEWS = { ink: "#A4CEFF", fill: "#223954" };
 
 
 export const PALETTES: Record<ThemeName, typeof day> = { day, night };
@@ -128,19 +150,7 @@ export const PALETTES: Record<ThemeName, typeof day> = { day, night };
  * It is not the taxi system in another colour. Its card is a flat frosted panel rather than the
  * taxi's four-stop wash, its corner is 22 rather than 25, its shadow is one soft drop rather
  * than `--lift`'s four layers, and the page under it runs pale the whole way instead of starting
- * near-black. Its type is set a shade tighter again (-0.45). Measured from the file, not matched
- * by eye:
- *
- *   main            linear-gradient(138deg,#f4fcff,#cee2ff 52%,#eff9ff)   ink #071b45
- *   .stBanner       linear-gradient(115deg,#01113e,#004bd2)   padding 52px 20px 10px
- *   .stCard         #f7fbffed  r22  border 1px #fff  0 7px 15px #13499...  inset 0 2px 4px #fff
- *   .stResult       linear-gradient(133deg,#fffffffa,#ffffff96 62%,#e7f6ffc9)  r22
- *   .stRoomBody     linear-gradient(143deg,#fff,#d4e8ff 53%,#eef8ff)  r34 top  0 -3px 18px
- *   .stCircle       #ffffff28  border #ffffff77  inset 0 1px 5px #ffffff4a  blur 14  39px
- *   .stLike         linear-gradient(130deg,#fff,#d6eeffed)  ink #0e45ce
- *   .stAmenities>div linear-gradient(142deg,#fff,#edf6ff)  r15  0 4px 9px #1047a61c
- *   .stOption       r19  border 2px  picked #115cff  tick #0f50ef 23px
- *   .stGreen        #c4f7e7 on #006347  r17
+ * near-black. Its type is set a shade tighter again (-0.45).
  */
 export interface StaySurface {
   pageFrom: string; pageMid: string; pageTo: string;
@@ -263,25 +273,27 @@ const driveDay: DriveSurface = {
   darkFrom: "#130F0D", darkTo: "#833314", darkGlow: "#FF6700", darkEdge: "rgba(253,194,139,0.5)",
 };
 
-// Night, from the design's own block: page radial(ellipse at top right,#833314,#130f0d 50%),
-// sheet linear-gradient(145deg,#352a25f5,#171210fa 80%). The sheet drops below the page so the
-// two do not read as one slab.
+// Night, on the same charcoal as everything else: page #141316, the bar and the header #201E20,
+// a card #292729, what you type into #333034, and #503021 under your finger. The driver's night
+// is not a darker version of the driver's day -- both sides share one night, because at 5am the
+// difference between the two sides is what the screen says, not what colour it is.
 const driveNight: DriveSurface = {
-  pageFrom: "#130F0D", pageMid: "#1E1512", pageVivid: "#833314", pageTo: "#241C19", pageGlow: "#C25413",
-  sheetFrom: "#352A25", sheetMid: "#2A211D", sheetTo: "#171210",
-  ink: "#FFF5EB", sub: "#C7B0A4", link: "#FF9A50", divider: "rgba(255,228,210,0.16)",
-  cardFrom: "rgba(61,48,43,0.88)", cardTo: "rgba(32,25,22,0.72)", cardEdge: "rgba(255,228,210,0.18)",
+  pageFrom: "#201E20", pageMid: "#1A181A", pageVivid: "#503021", pageTo: "#141316", pageGlow: "#FF9356",
+  sheetFrom: "#201E20", sheetMid: "#1A181A", sheetTo: "#141316",
+  ink: "#FAF4EE", sub: "#C1B7AF", link: "#FFA16B", divider: "#3A373A",
+  cardFrom: "#292729", cardTo: "rgba(41,39,41,0.88)", cardEdge: "#3A373A",
   cardShadow:
-    "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(255,228,210,0.10), " +
+    "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(250,244,238,0.06), " +
     "inset 0 -2px 4px rgba(0,0,0,0.30)",
-  icFill: "rgba(255,154,80,0.16)", icInk: "#FF9A50",
-  btnFrom: "#FF8319", btnMid: "#EC4B00", btnTo: "#AD3C03", btnEdge: "#FA681E",
+  icFill: "#333034", icInk: "#FFA16B",
+  btnFrom: "#FF9B4B", btnMid: "#FF8238", btnTo: "#FF702A", btnEdge: "#FFA16B",
   btnShadow:
-    "inset 0 2px 4px rgba(255,215,155,0.5), inset 0 -3px 4px rgba(90,28,2,0.6), 0 6px 13px rgba(0,0,0,0.4)",
-  note: "rgba(43,33,29,0.6)",
-  goodFill: "#0B3D37", goodInk: "#7FE3C2", warnFill: "#392815", warnInk: "#FFCC88",
-  barTrack: "rgba(255,154,80,0.18)", barFrom: "#EC4B00", barTo: "#FF9A50",
-  darkFrom: "#0B0908", darkTo: "#833314", darkGlow: "#C25413", darkEdge: "rgba(253,194,139,0.5)",
+    "inset 0 2px 4px rgba(255,209,172,0.45), inset 0 -3px 4px rgba(120,45,8,0.5), " +
+    "0 6px 13px rgba(0,0,0,0.4)",
+  note: "#333034",
+  goodFill: "#173E34", goodInk: "#83E8BD", warnFill: "#483718", warnInk: "#FFD07A",
+  barTrack: "#333034", barFrom: "#FF702A", barTo: "#FFA16B",
+  darkFrom: "#141316", darkTo: "#503021", darkGlow: "#FF9356", darkEdge: "rgba(255,176,128,0.5)",
 };
 
 
@@ -391,7 +403,7 @@ export const BUTTON_SHADOW =
   "0 6px 13px rgba(245,85,11,0.23), 0 1px 3px rgba(179,63,17,0.11)";
 
 export const shadow = Platform.select({
-  ios: { shadowColor: "#103D90", shadowOpacity: 0.13, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },
+  ios: { shadowColor: "#84300F", shadowOpacity: 0.13, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },
   android: { elevation: 4 },
   default: { boxShadow: LIFT },
 }) as object;

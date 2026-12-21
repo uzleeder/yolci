@@ -42,7 +42,7 @@ export function StayLaunch() {
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="bed-outline" size={18} tint="white" />
-            <Text style={{ fontFamily: INTER.regular, color: "#E7F3FF", fontSize: 13 }}>{t("stayFind")}</Text>
+            <Text style={{ fontFamily: INTER.regular, color: "#FFE7D2", fontSize: 13 }}>{t("stayFind")}</Text>
           </View>
           <Text style={{ fontFamily: INTER.bold, fontSize: 18, color: "white", letterSpacing: -0.6 }}>{t("sangardakHotels")}</Text>
         </View>
@@ -59,8 +59,8 @@ export function Circle({ name, label, onPress, active = false }: {
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => ({ width: 42, height: 42, alignItems: "center", justifyContent: "center",
         backgroundColor: active ? color.primary : "#F8FBFFF5", borderRadius: 22, opacity: pressed ? 0.7 : 1,
-        boxShadow: "0 3px 12px #001A501A" })}>
-      <Icon name={name} size={21} tint={active ? "white" : "#102856"} />
+        boxShadow: "0 3px 12px #4420081A" })}>
+      <Icon name={name} size={21} tint={active ? "white" : "#B63805"} />
     </Pressable>
   );
 }
@@ -424,8 +424,8 @@ const s = themedStyles(() => ({
   topTitle: { flex: 1, textAlign: "center", fontFamily: INTER.bold, fontSize: 19, fontWeight: "700", color: "#FFFFFF", letterSpacing: -0.45, lineHeight: 26 },
   circle: { width: 39, height: 39, borderRadius: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   circleGlass: { backgroundColor: stay.circle, borderWidth: 1, borderColor: stay.circleEdge, boxShadow: "inset 0 1px 5px rgba(255,255,255,0.29)" },
-  circleLift: { boxShadow: "0 3px 11px rgba(0,44,113,0.18), inset 0 1px 3px #FFFFFF" },
-  amenity: { flex: 1, minWidth: 0, borderRadius: 15, borderWidth: 1, borderColor: stay.cardEdge, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 9, overflow: "hidden", boxShadow: "0 4px 9px rgba(16,71,166,0.11)" },
+  circleLift: { boxShadow: "0 3px 11px rgba(143,64,13,0.18), inset 0 1px 3px #FFFFFF" },
+  amenity: { flex: 1, minWidth: 0, borderRadius: 15, borderWidth: 1, borderColor: stay.cardEdge, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 9, overflow: "hidden", boxShadow: "0 4px 9px rgba(143,64,13,0.11)" },
   amenityText: { fontFamily: INTER.regular, fontSize: 13, color: stay.ink, letterSpacing: -0.45, lineHeight: 18 },
   option: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 19, borderWidth: 2, padding: 7, overflow: "hidden", minHeight: 95, marginBottom: 10 },
   optionPhoto: { width: 81, height: 81, borderRadius: 14, overflow: "hidden", backgroundColor: color.ice },
@@ -446,7 +446,7 @@ const s = themedStyles(() => ({
   hotelName: { fontFamily: INTER.bold, fontSize: 20, fontWeight: "700", color: stay.ink, letterSpacing: -0.8, lineHeight: 27 },
   hotelCaption: { fontFamily: INTER.regular, fontSize: 14, color: stay.sub, letterSpacing: -0.45, lineHeight: 19 },
   hotelPrice: { flexShrink: 0, textAlign: "right", fontFamily: INTER.bold, fontSize: 17, fontWeight: "700", color: stay.ink, letterSpacing: -0.8, lineHeight: 23 },
-  body: { borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 19, paddingTop: 18, marginTop: -36, overflow: "hidden", boxShadow: "0 -3px 18px rgba(4,37,82,0.125)" },
+  body: { borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 19, paddingTop: 18, marginTop: -36, overflow: "hidden", boxShadow: "0 -3px 18px rgba(66,32,8,0.125)" },
   listEnd: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, minHeight: 41 },
   listEndText: { fontFamily: INTER.bold, fontSize: 14, fontWeight: "700", letterSpacing: -0.45, lineHeight: 19 },
 }));

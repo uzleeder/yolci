@@ -42,7 +42,7 @@ export default function Payments() {
             <Icon name="cash-outline" size={30} tint="white" />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontFamily: INTER.bold, fontSize: 16, fontWeight: "800", color: "white" }}>{t("payCashRow")}</Text>
-              <Small style={{ color: "#E1EEFF" }}>{t("payCashNote")}</Small>
+              <Small style={{ color: "#FFE7D2" }}>{t("payCashNote")}</Small>
             </View>
             <Icon name="checkmark-circle" tint="white" size={22} />
           </LinearGradient>

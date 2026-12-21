@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     height: 70, paddingHorizontal: 5, paddingVertical: 5, borderRadius: radius.bar,
     backgroundColor: "transparent",
     borderWidth: 1.4, borderColor: "#FFFFFF",
-    boxShadow: LIFT + ", 0 4px 22px rgba(37,85,171,0.16)",
+    boxShadow: LIFT + ", 0 4px 22px rgba(115,39,4,0.16)",
   },
   tab: { flexBasis: 0, flexGrow: 1, minWidth: 0, alignItems: "stretch", justifyContent: "center" },
   /** The middle one is the action: wider, and lifted clear of the bar. */
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     width: 61, height: 61, borderRadius: 31,
     alignItems: "center", justifyContent: "center", overflow: "hidden",
     borderWidth: 2, borderColor: "#EFF7FF",
-    boxShadow: "inset 1px 3px 5px #72D9FF, inset 0 -3px 8px #07249D, 0 5px 13px rgba(13,81,228,0.27), 0 0 0 4px #ECF6FF",
+    boxShadow: "inset 1px 3px 5px #FFD79B, inset 0 -3px 8px #9A3105, 0 5px 13px rgba(230,81,0,0.27), 0 0 0 4px #FFF0E2",
   },
   routeGloss: {
     position: "absolute", top: 3, left: 12, width: 32, height: 14, borderRadius: 7,
