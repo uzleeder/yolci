@@ -209,9 +209,30 @@ _TEXT = {
         "ru": "Слишком далёкая дата: поездки публикуются не более чем за {n} дней.",
         "en": "That date is too far ahead: journeys are published at most {n} days in advance.",
     },
+    # Why a route is refused. check_route raises these in English for the API; here they are said
+    # in the language the question was asked in, because T-AI is answering a person, not a client.
+    "outside_both": {
+        "uz": "Hozircha sinov faqat Surxondaryo ichidagi safarlarni qamraydi: har ikki joy ham shu viloyatda boʻlishi kerak.",
+        "ru": "Пока пилот охватывает только поездки внутри Сурхандарьи: оба пункта должны быть в этой области.",
+        "en": "The pilot covers only journeys inside Surxondaryo: both places have to be in the region.",
+    },
+    "outside_one": {
+        "uz": "Hozircha sinov safari Surxondaryodan boshlanishi yoki shu yerda tugashi kerak.",
+        "ru": "Пока поездка должна начинаться или заканчиваться в Сурхандарье.",
+        "en": "For now a journey has to start or end in Surxondaryo.",
+    },
 }
 
-_EXAMPLES = {
+# Two sets, because an example that the rule refuses is worse than no example: it teaches the
+# shape of a question and then rejects the answer. While the pilot runs inside Surxondaryo, every
+# route offered here is inside it. The sights question stands in both sets -- the guide covers the
+# whole country whatever the taxi rule is.
+_EXAMPLES_HOME = {
+    "uz": ["Sariosiyodan Termizga ertaga 2 kishi", "Denovdan Sariosiyoga bugun", "Surxondaryoda nima koʻrish mumkin?"],
+    "ru": ["Из Сариасии в Термез завтра, 2 человека", "Из Денау в Сариасию сегодня", "Что посмотреть в Сурхандарье?"],
+    "en": ["From Sariosiyo to Termez tomorrow, 2 people", "Denov to Sariosiyo today", "What to see in Surxondaryo?"],
+}
+_EXAMPLES_OPEN = {
     "uz": ["Sariosiyodan Toshkentga ertaga 2 kishi", "Termizdan Sariosiyoga bugun", "Samarqandda nima koʻrish mumkin?"],
     "ru": ["Из Сариасии в Ташкент завтра, 2 человека", "Из Термеза в Сариасию сегодня", "Что посмотреть в Самарканде?"],
     "en": ["From Sariosiyo to Tashkent tomorrow, 2 people", "Termez to Sariosiyo today", "What to see in Samarkand?"],
@@ -242,8 +263,9 @@ def _day(d: date, today: date, lang: str) -> str:
     return f"{month} {d.day}" if lang == "en" else f"{d.day} {month}"
 
 
-def _examples(lang: str) -> list[dict]:
-    return [{"label": e if lang != "uz" else uz_out(e), "text": e} for e in _EXAMPLES[lang]]
+def _examples(lang: str, home_only: bool) -> list[dict]:
+    table = _EXAMPLES_HOME if home_only else _EXAMPLES_OPEN
+    return [{"label": e if lang != "uz" else uz_out(e), "text": e} for e in table[lang]]
 
 
 def answer(
@@ -293,20 +315,24 @@ def answer(
         origin = rest[0]
 
     if destination is None:
-        return Reply(lang, _say("ask_route", lang), quick_replies=_examples(lang))
+        return Reply(lang, _say("ask_route", lang), quick_replies=_examples(lang, home_routes_only))
 
     notes = []
     origin_id = origin.place_id if origin else default_origin_id
     if origin_id is None:
-        return Reply(lang, _say("ask_route", lang), quick_replies=_examples(lang))
+        return Reply(lang, _say("ask_route", lang), quick_replies=_examples(lang, home_routes_only))
     if origin is None:
         notes.append(_say("assumed_origin", lang, o=PLACES[origin_id].name))
     if origin_id == destination.place_id:
-        return Reply(lang, _say("same", lang), quick_replies=_examples(lang))
+        return Reply(lang, _say("same", lang), quick_replies=_examples(lang, home_routes_only))
     try:
         o, d = check_route(origin_id, destination.place_id, home_regions, home_routes_only)
-    except ValidationFailed as exc:
-        return Reply(lang, exc.message, quick_replies=_examples(lang))
+    except ValidationFailed:
+        return Reply(
+            lang,
+            _say("outside_both" if home_routes_only else "outside_one", lang),
+            quick_replies=_examples(lang, home_routes_only),
+        )
 
     day = _date(t, today)
     if day > today + timedelta(days=max_days_ahead):

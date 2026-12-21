@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { Image, Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageBackground } from "@/components/Glass";
 import { BoardButton, BoardRow } from "@/components/boards";
@@ -38,6 +38,20 @@ export default function Home() {
     return [...seen].slice(0, 5);
   }, [bookings.data]);
   const params = { origin, destination, date, seats: String(seats), category: category === "all" ? "" : category, after: validTime(after) ? after : "" };
+  const blocked: TxKey | null = !origin
+    ? "pickOrigin"
+    : !destination
+      ? "pickDestination"
+      : origin === destination
+        ? "sameEnds"
+        : null;
+  // The panel opens below the fold, so on a short screen nothing appears to happen. Bring it up.
+  const scroller = useRef<ScrollViewInstance | null>(null);
+  const toggleMore = () => {
+    const next = !more;
+    setMore(next);
+    if (next) setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 60);
+  };
   const categories = ["all", ...(config?.vehicle_categories ?? ["economy", "comfort", "minivan"])];
   const routes = popular.data ?? [];
   const features = config?.features ?? [];
@@ -45,7 +59,7 @@ export default function Home() {
   return (
     <View style={{ flex: 1, backgroundColor: color.background }}>
       <PageBackground />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 42 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroller} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 42 }} keyboardShouldPersistTaps="handled">
         <LinearGradient colors={[color.headerFrom, color.headerTo, color.btnFrom]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.9 }}
           style={{ paddingHorizontal: 21, paddingTop: insets.top + 14, height: 280 + insets.top, overflow: "hidden" }}>
           <Image alt="" source={require("../../../assets/sangardak/road.webp")} resizeMode="cover"
@@ -91,15 +105,18 @@ export default function Home() {
           <Stepper label={t("passengers", { n: seats })} value={seats} onChange={setSeats} />
         </View>
         {datesOpen && <DateChips label={t("date")} value={date} onChange={(d) => { setDate(d); setDatesOpen(false); }} days={Math.min(config?.max_days_ahead ?? 14, 30)} />}
-        <BoardButton label={t("findRides")} icon="search" disabled={!origin || !destination || origin === destination} onPress={() => router.push({ pathname: "/results", params })} />
+        {/* A greyed-out button with no reason beside it reads as a broken app. Say which of the
+            three things is missing, and the fourth case -- ready -- says nothing at all. */}
+        {blocked ? <Small style={{ textAlign: "center" }}>{t(blocked)}</Small> : null}
+        <BoardButton label={t("findRides")} icon="search" disabled={Boolean(blocked)} onPress={() => router.push({ pathname: "/results", params })} />
       </Card>
       {features.includes("stays") && <StayLaunch />}
       <Card style={{ paddingVertical: 0 }}>
-        <BoardRow icon="options-outline" label={t("rideOptions")} last={!more} onPress={() => setMore(!more)} />
+        <BoardRow icon="options-outline" label={t("rideOptions")} last={!more} expanded={more} onPress={toggleMore} />
         {more && <View style={{ gap: 12, paddingBottom: 14 }}>
           <TimeField label={t("time")} value={after} onChange={setAfter} />
           <Chips value={category} onChange={setCategory} options={categories.map((c) => ({ value: c, label: t(`cat.${c}` as TxKey) }))} />
-          <BoardButton tone="ghost" label={t("tabRequest")} icon="hand-left-outline" disabled={!origin || !destination || origin === destination} onPress={() => !me ? router.push("/login") : router.push({ pathname: "/request", params })} />
+          <BoardButton tone="ghost" label={t("tabRequest")} icon="hand-left-outline" disabled={Boolean(blocked)} onPress={() => !me ? router.push("/login") : router.push({ pathname: "/request", params })} />
         </View>}
       </Card>
 
@@ -165,7 +182,7 @@ export default function Home() {
           {features.includes("tai") && <Feature icon="sparkles" title={t("taiTitle")} text={t("taiSub")} onPress={() => router.push("/tai")} />}
         </View>
       )}
-      <Small style={{ textAlign: "center" }}>{t("pilot")}</Small>
+      <Small style={{ textAlign: "center" }}>{t(config?.home_routes_only ? "pilotHome" : "pilot")}</Small>
       </View>
       </ScrollView>
     </View>

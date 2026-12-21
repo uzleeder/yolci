@@ -13,10 +13,32 @@ export const TX = {
   // navigation and headings
   nav: t("Taxi", "Taksi", "Такси"),
   title: t("TBOR", "TBOR", "TBOR"),
+  // Two of them, and which one is shown comes from the server's `home_routes_only`. The rule is
+  // a setting, so the sentence that states it has to be read from that setting rather than
+  // written once and left behind the next time the setting changes.
   pilot: t(
     "Pilot: trips that start or end in Surxondaryo.",
     "Pilot: Surxondaryoda boshlanadigan yoki tugaydigan safarlar.",
     "Пилот: поездки, которые начинаются или заканчиваются в Сурхандарье.",
+  ),
+  pilotHome: t(
+    "Pilot: trips inside Surxondaryo.",
+    "Pilot: Surxondaryo ichidagi safarlar.",
+    "Пилот: поездки внутри Сурхандарьи.",
+  ),
+  noPlaceFound: t("Nothing found for “{q}”", "“{q}” boʻyicha hech narsa topilmadi", "По запросу «{q}» ничего не найдено"),
+  noPlaceHint: t(
+    "The pilot lists the districts and cities of Surxondaryo. Check the spelling, or try a shorter word.",
+    "Pilotda Surxondaryo tumanlari va shaharlari bor. Imloni tekshiring yoki qisqaroq soʻz yozing.",
+    "В пилоте перечислены районы и города Сурхандарьи. Проверьте написание или введите слово покороче.",
+  ),
+  clearSearch: t("Clear the search", "Qidiruvni tozalash", "Очистить поиск"),
+  pickOrigin: t("Choose where you are leaving from.", "Qayerdan joʻnashingizni tanlang.", "Выберите, откуда вы едете."),
+  pickDestination: t("Choose where you are going.", "Qayerga borishingizni tanlang.", "Выберите, куда вы едете."),
+  sameEnds: t(
+    "The two places are the same — choose a different destination.",
+    "Ikkala joy bir xil — boshqa manzil tanlang.",
+    "Оба пункта совпадают — выберите другое место назначения.",
   ),
   tabFind: t("Find a trip", "Safar topish", "Найти поездку"),
   tabRequest: t("Ask drivers", "Haydovchilardan soʻrash", "Запросить водителей"),

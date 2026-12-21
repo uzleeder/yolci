@@ -237,6 +237,7 @@ export function BoardRow({
   value,
   onPress,
   last,
+  expanded,
 }: {
   icon: IconName;
   label: string;
@@ -244,6 +245,8 @@ export function BoardRow({
   value?: ReactNode;
   onPress?: () => void;
   last?: boolean;
+  /** Set when the row opens a panel below it: the arrow then points the way it will move. */
+  expanded?: boolean;
 }) {
   const body = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 64, paddingVertical: 11, borderBottomWidth: last ? 0 : 1, borderBottomColor: color.line }}>
@@ -255,11 +258,22 @@ export function BoardRow({
         {detail ? <Text style={{ fontFamily: INTER.regular, fontSize: 13, color: color.muted }}>{detail}</Text> : null}
       </View>
       {value}
-      {onPress && <Ionicons name="chevron-forward" size={18} color={color.muted} />}
+      {onPress && (
+        <Ionicons
+          name={expanded === undefined ? "chevron-forward" : expanded ? "chevron-up" : "chevron-down"}
+          size={18}
+          color={color.muted}
+        />
+      )}
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+    <Pressable
+      accessibilityRole={expanded === undefined ? "button" : "togglebutton"}
+      accessibilityLabel={label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+    >
       {body}
     </Pressable>
   ) : (

@@ -10,6 +10,8 @@ export interface TaxiConfig {
   telegram_login: boolean;
   payment_methods: string[];
   home_regions: string[];
+  /** True: both ends of a trip must be in a home region. False: one end is enough. */
+  home_routes_only: boolean;
   /** Where place pickers start (a setting: TBOR_TAXI_DEFAULT_ORIGIN_ID). */
   default_origin_id: string | null;
   max_days_ahead: number;

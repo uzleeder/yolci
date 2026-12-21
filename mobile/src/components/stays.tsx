@@ -347,12 +347,16 @@ export function StayResult({
       />
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${price}`} onPress={onPress}>
         <View style={s.resultPhoto}>{photo}</View>
+        {/* The design fits its names on one line because its names are short. Real ones are not:
+            "Sangardak mehmonxonasi" came out as "Sangardak mehm…", which is no use to someone
+            scanning a list. The name gets two lines and the row grows to hold them; the price
+            keeps its own width so it is never the thing that gets cut. */}
         <View style={s.hotelText}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.hotelName} numberOfLines={1}>{name}</Text>
+            <Text style={s.hotelName} numberOfLines={2}>{name}</Text>
             {caption ? <Text style={s.hotelCaption} numberOfLines={1}>{caption}</Text> : null}
           </View>
-          <Text style={s.hotelPrice} numberOfLines={1}>{price}</Text>
+          <Text style={s.hotelPrice} numberOfLines={2}>{price}</Text>
         </View>
       </Pressable>
       {right ? <View style={s.resultRight}>{right}</View> : null}
@@ -438,10 +442,10 @@ const s = themedStyles(() => ({
   result: { borderRadius: 22, borderWidth: 1, borderColor: stay.cardEdge, overflow: "hidden", boxShadow: stay.cardShadow },
   resultPhoto: { height: 143, backgroundColor: color.ice },
   resultRight: { position: "absolute", right: 12, top: 12 },
-  hotelText: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 15, height: 65 },
+  hotelText: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 15, minHeight: 65, paddingVertical: 8 },
   hotelName: { fontFamily: INTER.bold, fontSize: 20, fontWeight: "700", color: stay.ink, letterSpacing: -0.8, lineHeight: 27 },
   hotelCaption: { fontFamily: INTER.regular, fontSize: 14, color: stay.sub, letterSpacing: -0.45, lineHeight: 19 },
-  hotelPrice: { fontFamily: INTER.bold, fontSize: 17, fontWeight: "700", color: stay.ink, letterSpacing: -0.8, lineHeight: 23 },
+  hotelPrice: { flexShrink: 0, textAlign: "right", fontFamily: INTER.bold, fontSize: 17, fontWeight: "700", color: stay.ink, letterSpacing: -0.8, lineHeight: 23 },
   body: { borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 19, paddingTop: 18, marginTop: -36, overflow: "hidden", boxShadow: "0 -3px 18px rgba(4,37,82,0.125)" },
   listEnd: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, minHeight: 41 },
   listEndText: { fontFamily: INTER.bold, fontSize: 14, fontWeight: "700", letterSpacing: -0.45, lineHeight: 19 },

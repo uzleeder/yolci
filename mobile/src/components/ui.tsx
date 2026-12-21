@@ -2,13 +2,14 @@
  * TBOR interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
  * Text always comes from the translation table (lib/strings.ts) via useApp().t.
  */
-import { type ReactNode, createContext, useContext, useId, useMemo, useState } from "react";
+import { type ReactNode, type RefObject, createContext, useContext, useDeferredValue, useId, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   Image,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -40,11 +41,14 @@ export function Screen({
   right,
   onBack,
   surface = "ride",
+  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
   /** Which of the design's two systems to draw in. Driver screens pass "drive". */
   surface?: SurfaceKind;
+  /** For a screen that opens a panel: it can then bring what it opened into view. */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   onRefresh?: () => void;
   refreshing?: boolean;
   /** Pass this and the header is drawn the design's way: on the page, above the sheet, in white. */
@@ -69,6 +73,7 @@ export function Screen({
       >
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
@@ -469,12 +474,22 @@ export function PlacePicker({
   const [scope, setScope] = useState<"popular" | "all">("popular");
   const [pick, setPick] = useState(value);
   const chosen = places.find((p) => p.id === value);
+  // Typing and filtering are deliberately on different clocks. The box keeps `q` and repaints at
+  // once; the list reads a deferred copy and catches up when React has a moment. Without that,
+  // every keystroke re-sorted a few hundred places before the character appeared, and fast typing
+  // dropped letters -- "Sariosiyo" arriving as "aisyo", every other letter lost, because each
+  // keystroke was read against a value the previous one had not finished writing.
+  const typed = useDeferredValue(q);
+  // Sorting depends only on the places, so it happens once rather than on every keystroke.
+  const ordered = useMemo(
+    () => [...places].sort((a, b) => Number(b.home) - Number(a.home) || a.name.localeCompare(b.name)),
+    [places],
+  );
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const base = needle || scope === "all" ? places : places.filter((p) => p.home);
-    const sorted = [...base].sort((a, b) => Number(b.home) - Number(a.home) || a.name.localeCompare(b.name));
-    return needle ? sorted.filter((p) => `${p.name} ${p.region}`.toLowerCase().includes(needle)) : sorted;
-  }, [places, q, scope]);
+    const needle = typed.trim().toLowerCase();
+    if (needle) return ordered.filter((p) => `${p.name} ${p.region}`.toLowerCase().includes(needle));
+    return scope === "all" ? ordered : ordered.filter((p) => p.home);
+  }, [ordered, typed, scope]);
 
   // The chooser covers the app, not the browser window: a Modal would mount outside the frame.
   useOverlay(
@@ -505,6 +520,22 @@ export function PlacePicker({
             data={list}
             keyExtractor={(p) => p.id}
             keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              q.trim() ? (
+                <View style={{ alignItems: "center", gap: space.sm, paddingVertical: space.xxl }}>
+                  <Ionicons name="search-outline" size={34} color={color.muted} />
+                  <Text style={[font.body, { fontFamily: INTER.bold, fontWeight: "700", textAlign: "center" }]}>
+                    {t("noPlaceFound", { q: q.trim() })}
+                  </Text>
+                  {/* Half the misses are someone looking for a place the pilot does not serve, so
+                      say which places are on offer rather than only that this one is not. */}
+                  <Small style={{ textAlign: "center" }}>{t("noPlaceHint")}</Small>
+                  <Button kind="secondary" label={t("clearSearch")} onPress={() => setQ("")} />
+                </View>
+              ) : (
+                <View />
+              )
+            }
             renderItem={({ item }) => (
               <Pressable
                 accessibilityRole="radio"

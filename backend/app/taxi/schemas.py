@@ -43,6 +43,9 @@ class TaxiConfigOut(BaseModel):
     )
     payment_methods: list[str] = Field(description="Online methods offered; empty means cash to the driver.")
     home_regions: list[str]
+    home_routes_only: bool = Field(
+        description="True: both ends of a trip must be in home_regions. False: one end is enough."
+    )
     default_origin_id: str | None
     max_days_ahead: int
     driver_reply_minutes: int

@@ -30,7 +30,8 @@ import { DistrictMark, Empty, ErrorText, Icon, Loading, Wordmark, goBack } from 
 import { useLoad } from "@/hooks/useLoad";
 import { isoDay, nightsBetween, stays, type Property } from "@/lib/stays";
 import { useApp } from "@/lib/state";
-import { dayMonth, som } from "@/lib/taxi";
+import { stayDate } from "@/lib/staySearch";
+import { som } from "@/lib/taxi";
 import { INTER } from "@/lib/typeface";
 import { color, radius, space, stay } from "@/theme";
 
@@ -73,9 +74,13 @@ export default function Stays() {
 
           {/* The search bar climbs 35 into the banner; that overlap is what ties the two together. */}
           <StayCard style={searchBar}>
+            {/* Short months here, not "22-dekabr – 24-dekabr": two of those do not fit beside
+                the guest count and the range was being cut mid-word. The range is also given
+                the larger share of the bar, since it is the longer of the two. */}
             <Chip
               icon="calendar-outline"
-              label={`${dayMonth(from, lang)} – ${dayMonth(to, lang)}`}
+              grow={1.7}
+              label={`${stayDate(from, lang)} – ${stayDate(to, lang)}`}
               onPress={() => setOpen((v) => !v)}
             />
             <Chip icon="people-outline" label={t("stayGuestsN", { n: String(guests) })} onPress={() => setOpen((v) => !v)} />
@@ -177,12 +182,12 @@ function House({
   );
 }
 
-function Chip({ icon, label, onPress }: { icon: "calendar-outline" | "people-outline"; label: string; onPress: () => void }) {
+function Chip({ icon, label, onPress, grow = 1 }: { icon: "calendar-outline" | "people-outline"; label: string; onPress: () => void; grow?: number }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 43, paddingHorizontal: 4 }}
+      style={{ flex: grow, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 43, paddingHorizontal: 4 }}
     >
       <Icon name={icon} size={17} tint={stay.link} />
       <Text style={{ fontFamily: INTER.bold, fontSize: 14, fontWeight: "700", color: stay.ink, letterSpacing: -0.45 }} numberOfLines={1}>

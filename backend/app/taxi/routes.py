@@ -79,6 +79,7 @@ def config(tx: TaxiDep) -> s.TaxiConfigOut:
         telegram_bot=st.telegram_bot_username if st.telegram_bot_token else None,
         payment_methods=tx.svc.online_methods(),
         home_regions=st.taxi_home_regions,
+        home_routes_only=st.taxi_home_routes_only,
         default_origin_id=st.taxi_default_origin_id or None,
         max_days_ahead=st.taxi_max_days_ahead,
         driver_reply_minutes=st.taxi_driver_reply_minutes,

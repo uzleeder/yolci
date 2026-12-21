@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PageBackground } from "@/components/Glass";
 import { BoardButton, BoardHeader, BoardSegmented, Sheet } from "@/components/boards";
-import { Card, Chips, Empty, ErrorText, H2, Icon, Loading, Money, Small } from "@/components/ui";
+import { Card, Chips, Empty, ErrorText, H2, Icon, Loading, Money, Small, Tag } from "@/components/ui";
 import { useLoad } from "@/hooks/useLoad";
 import { useOverlay } from "@/components/Overlay";
 import { useApp } from "@/lib/state";
@@ -31,6 +31,14 @@ export default function Results() {
   const [category, setCategory] = useState(p.category || "all");
   const [sort, setSort] = useState<Sort>("time");
   const [filters, setFilters] = useState(false);
+  // What the sheet is holding while it is open. The sheet has an Apply button, so nothing it
+  // touches may take effect before that button is pressed -- otherwise Apply is decoration and
+  // closing the sheet silently keeps changes the reader may have been only trying out.
+  const [draftCategory, setDraftCategory] = useState(category);
+  const openFilters = () => {
+    setDraftCategory(category);
+    setFilters(true);
+  };
   const load = useCallback(
     () => taxi.searchTrips(p.origin, p.destination, p.date, seats, category === "all" ? undefined : category, p.after || undefined),
     [p.origin, p.destination, p.date, seats, category, p.after],
@@ -56,16 +64,24 @@ export default function Results() {
     <Pressable style={{ flex: 1, backgroundColor: color.overlay }} onPress={() => setFilters(false)} accessibilityLabel={t("close")} />
     <SafeAreaView edges={["bottom"]} style={{ backgroundColor: color.surface, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: space.xl, gap: space.lg }}>
       <H2>{t("filters")}</H2>
-      <BoardSegmented
-        value={sort}
-        onChange={setSort}
-        options={[
-          { value: "time", label: t("sortTime") },
-          { value: "price", label: t("sortPrice") },
-          { value: "seats", label: t("sortSeats") },
-        ]}
+      {/* Sorting is not here. It sits on the page as a segmented row, the way the design draws
+          it, and takes effect as it is pressed -- which is what an inline control should do.
+          Repeating it inside a sheet that also says "Apply" asked the same question twice and
+          answered it two different ways. */}
+      <Small>{t("category")}</Small>
+      <Chips
+        value={draftCategory}
+        onChange={setDraftCategory}
+        options={categories.map((c) => ({ value: c, label: t(`cat.${c}` as TxKey) }))}
       />
-      <BoardButton label={t("apply")} onPress={() => setFilters(false)} />
+      <BoardButton
+        label={t("apply")}
+        onPress={() => {
+          setCategory(draftCategory);
+          setFilters(false);
+        }}
+      />
+      <BoardButton tone="ghost" label={t("telegramCancel")} onPress={() => setFilters(false)} />
     </SafeAreaView>
     </View>,
   );
@@ -83,7 +99,7 @@ export default function Results() {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setFilters(true)}
+              onPress={openFilters}
               style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: space.md, minHeight: 40, borderRadius: radius.pill, backgroundColor: color.ice }}
             >
               <Icon name="options-outline" size={17} />
@@ -99,7 +115,14 @@ export default function Results() {
               { value: "seats", label: t("sortSeats") },
             ]}
           />
-          <Chips value={category} onChange={setCategory} options={categories.map((c) => ({ value: c, label: t(`cat.${c}` as TxKey) }))} />
+          {category !== "all" && (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Tag label={t(`cat.${category}` as TxKey)} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t("clearSearch")} onPress={() => setCategory("all")} hitSlop={8}>
+                <Icon name="close-circle" size={18} />
+              </Pressable>
+            </View>
+          )}
         </Sheet>
 
         <ErrorText error={error} />

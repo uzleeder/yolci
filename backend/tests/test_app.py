@@ -160,3 +160,49 @@ def test_private_profile_photo(app_factory, settings):
     r = c.patch(url, json={"profile_photo": None}, headers=auth)
     assert r.json()["display_name"] == "Ali" and r.json()["profile_photo"] is None
     assert c.get(url, headers=auth).json()["user"]["profile_photo"] is None
+
+
+def home_only_client(app_factory, settings) -> TestClient:
+    """A client configured the way the Sariosiyo pilot actually runs: both ends in Surxondaryo."""
+    strict = settings.model_copy(update={"taxi_home_routes_only": True})
+    return TestClient(app_factory(settings=strict))
+
+
+@pytest.mark.parametrize(
+    ("lang", "marker"),
+    [("uz", "Surxondaryo"), ("ru", "Сурхандарь"), ("en", "Surxondaryo")],
+)
+def test_tai_refuses_a_route_out_of_the_region_in_the_language_it_was_asked_in(
+    app_factory, settings, lang, marker
+):
+    # The refusal used to come back in English whatever the question was, because it was the
+    # API's own error text passed straight through to a person.
+    text = {
+        "uz": "Sariosiyodan Toshkentga ertaga",
+        "ru": "Из Сариасии в Ташкент завтра",
+        "en": "From Sariosiyo to Tashkent tomorrow",
+    }[lang]
+    with home_only_client(app_factory, settings) as client:
+        reply = ask(client, text, lang)
+    assert reply["language"] == lang
+    assert reply["search"] is None
+    assert marker in reply["answer"]
+    if lang == "ru":
+        assert not re.search(r"[A-Za-z]{4}", reply["answer"]), reply["answer"]
+
+
+def test_tai_only_offers_examples_the_pilot_can_answer(app_factory, settings):
+    # An example that the rule refuses teaches the shape of a question and then rejects it.
+    with home_only_client(app_factory, settings) as client:
+        reply = ask(client, "salom", "uz")
+        assert reply["quick_replies"], reply
+        for chip in reply["quick_replies"]:
+            answered = ask(client, chip["text"], "uz")
+            assert answered["search"] or answered["places"], chip
+
+
+def test_the_app_is_told_which_route_rule_is_in_force(app_factory, settings):
+    with home_only_client(app_factory, settings) as client:
+        assert client.get(f"{API}/taxi/config").json()["home_routes_only"] is True
+    with TestClient(app_factory()) as client:
+        assert client.get(f"{API}/taxi/config").json()["home_routes_only"] is False

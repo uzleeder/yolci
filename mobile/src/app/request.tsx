@@ -10,7 +10,7 @@ import { INTER } from "@/lib/typeface";
 
 /** Ask drivers: the passenger's route and time window; drivers answer with a price. */
 export default function RequestScreen() {
-  const { t } = useApp();
+  const { t, config } = useApp();
   const p = useLocalSearchParams<{ origin?: string; destination?: string; date?: string; seats?: string }>();
   const [places, setPlaces] = useState<Place[]>([]);
   const [origin, setOrigin] = useState(p.origin ?? "");
@@ -86,7 +86,7 @@ export default function RequestScreen() {
             if (r) setSent(true);
           }}
         />
-        <Small>{t("pilot")}</Small>
+        <Small>{t(config?.home_routes_only ? "pilotHome" : "pilot")}</Small>
       </Card>
     </Screen>
   );
