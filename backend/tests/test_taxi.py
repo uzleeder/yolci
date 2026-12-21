@@ -154,7 +154,7 @@ def test_admins_come_from_the_configured_phones(taxi):
 
 
 # --- mode A: published trips ------------------------------------------------------------------------
-def test_publish_search_book_confirm_and_phone_privacy(taxi):
+def test_holding_seats_then_confirming_them_and_phone_privacy(taxi):
     app = taxi()
     admin = sign_in(app, 1, ADMIN_PHONE)
     driver = approved_driver(app, admin)
@@ -168,18 +168,34 @@ def test_publish_search_book_confirm_and_phone_privacy(taxi):
     assert public.json()[0]["driver"]["vehicle"]["plate"] is None  # hidden from the public
 
     passenger = sign_in(app, 20, "+998901000020")
-    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    seats = TestClient(app).get(f"{API}/trips/{trip['id']}/seats").json()
+    assert [s["label"] for s in seats] == ["A1", "B1", "B2"] and not any(s["taken"] for s in seats)
+
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2, "labels": ["B1", "B2"]}).json()
+    # Held, not booked: the seats are the passenger's while they read the fare, the driver has
+    # not been told, and there is no boarding code because there is nothing yet to board.
     assert (b["status"], b["total"], b["payment_method"], b["other"]["phone"]) == (
-        "pending",
+        "held",
         100_000,
         "cash",
         None,
     )
-    assert app.state.taxi_sender.heard(501, "Yangi band qilish: 2 joy")
+    assert b["seat_labels"] == ["B1", "B2"] and b["boarding_code"] is None
+    assert not app.state.taxi_sender.heard(501, "Yangi yoʻlovchi")
+    assert [s["taken"] for s in TestClient(app).get(f"{API}/trips/{trip['id']}/seats").json()] == [
+        False,
+        True,
+        True,
+    ]
 
-    assert post(passenger, f"/bookings/{b['id']}/confirm").status_code == 403  # only the driver
-    confirmed = post(driver, f"/bookings/{b['id']}/confirm").json()
-    assert confirmed["status"] == "confirmed" and confirmed["other"]["phone"] == "+998901000020"
+    assert post(driver, f"/bookings/{b['id']}/confirm").status_code == 403  # only the passenger
+    confirmed = post(passenger, f"/bookings/{b['id']}/confirm").json()
+    # The passenger now sees the driver's number; "other" is the far side of the booking.
+    assert confirmed["status"] == "confirmed" and confirmed["other"]["phone"] == "+998901112233"
+    assert len(confirmed["boarding_code"]) == 6 and confirmed["seat_labels"] == ["B1", "B2"]
+    assert app.state.taxi_sender.heard(501, "Yangi yoʻlovchi: B1, B2")
+    # "A repeated confirmation returns the original booking."
+    assert post(passenger, f"/bookings/{b['id']}/confirm").json()["id"] == b["id"]
     mine = passenger.get(f"{API}/bookings/mine").json()[0]
     assert mine["other"]["phone"] == "+998901112233" and mine["trip"]["driver"]["vehicle"]["plate"]
     assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"] == 1
@@ -192,6 +208,7 @@ def test_two_passengers_never_get_the_same_seat(taxi):
     trip = post(driver, "/trips", trip_body(seats=2)).json()
     a, b = sign_in(app, 21, "+998901000021"), sign_in(app, 22, "+998901000022")
     first = post(a, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert first["seat_labels"] == ["A1", "B1"]
     assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["status"] == "full"
     assert post(b, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 409
     assert post(a, f"/bookings/{first['id']}/cancel").json()["status"] == "cancelled_by_passenger"
@@ -200,18 +217,20 @@ def test_two_passengers_never_get_the_same_seat(taxi):
     assert post(b, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 201
 
 
-def test_unanswered_booking_expires_and_frees_the_seats(taxi, clock):
+def test_an_unconfirmed_hold_expires_and_frees_the_seats(taxi, clock):
     app = taxi()
     admin = sign_in(app, 1, ADMIN_PHONE)
     driver = approved_driver(app, admin)
     trip = post(driver, "/trips", trip_body()).json()
     passenger = sign_in(app, 23, "+998901000023")
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 3}).json()
-    clock.at = NOW + timedelta(minutes=11)
+    assert b["seat_labels"] == ["A1", "B1", "B2"]
+    clock.at = NOW + timedelta(minutes=6)  # the hold is five
     assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "expired"
     assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"] == 3
-    assert post(driver, f"/bookings/{b['id']}/confirm").status_code == 409
-    assert app.state.taxi_sender.heard(23, "Haydovchi javob bermadi")
+    # The seats go back on the map by name, not just back into the count.
+    assert not any(s["taken"] for s in TestClient(app).get(f"{API}/trips/{trip['id']}/seats").json())
+    assert post(passenger, f"/bookings/{b['id']}/confirm").status_code == 409
 
 
 def test_trips_must_start_or_end_in_surxondaryo(taxi):
@@ -234,9 +253,12 @@ def test_trip_lifecycle_and_ratings(taxi, clock):
     trip = post(driver, "/trips", trip_body()).json()
     passenger = sign_in(app, 24, "+998901000024")
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
-    post(driver, f"/bookings/{b['id']}/confirm")
+    code = post(passenger, f"/bookings/{b['id']}/confirm").json()["boarding_code"]
     assert post(driver, f"/trips/{trip['id']}/start").status_code == 409  # too early
     clock.at = TOMORROW_9 - timedelta(minutes=30)
+    # Nothing leaves with a paid seat unaccounted for.
+    assert post(driver, f"/trips/{trip['id']}/start").status_code == 409
+    post(driver, f"/bookings/{b['id']}/check-in", {"code": code})
     assert post(driver, f"/trips/{trip['id']}/start").json()["status"] == "in_progress"
     assert post(passenger, f"/bookings/{b['id']}/cancel").status_code == 409
     assert post(driver, f"/trips/{trip['id']}/complete").json()["status"] == "completed"
@@ -324,7 +346,7 @@ def test_online_payment_in_the_sandbox_and_refund(taxi):
     )  # choose a method
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2, "payment_method": "test"}).json()
     assert (b["price"], b["commission"], b["total"]) == (120_000, 6_000, 126_000)
-    assert post(driver, f"/bookings/{b['id']}/confirm").json()["status"] == "awaiting_payment"
+    assert post(passenger, f"/bookings/{b['id']}/confirm").json()["status"] == "awaiting_payment"
     pay = post(passenger, f"/bookings/{b['id']}/payments").json()
     assert pay["amount"] == 126_000 and pay["checkout_url"].endswith(pay["payment_id"])
     paid = post(passenger, f"/payments/test/{pay['payment_id']}/complete", {"paid": True}).json()
@@ -353,7 +375,7 @@ def test_unpaid_booking_expires(taxi, clock):
     trip = post(driver, "/trips", trip_body()).json()
     passenger = sign_in(app, 41, "+998901000041")
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1, "payment_method": "test"}).json()
-    post(driver, f"/bookings/{b['id']}/confirm")
+    post(passenger, f"/bookings/{b['id']}/confirm")
     clock.at = NOW + timedelta(minutes=16)
     assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "expired"
     assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"] == 3
@@ -598,14 +620,14 @@ def test_notifications_inbox_records_telegram_delivery(taxi):
     passenger = sign_in(app, 80, "+998901000080")
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
     assert b["payment_status"] == "unpaid"
-    post(driver, f"/bookings/{b['id']}/confirm")
+    post(passenger, f"/bookings/{b['id']}/confirm")
     inbox = passenger.get(f"{API}/notifications").json()
     assert inbox["unread"] == 1
     assert inbox["items"][0]["kind"] == "booking_confirmed" and inbox["items"][0]["telegram_status"] == "sent"
     assert passenger.post(f"{API}/notifications/read", headers=csrf_headers(passenger)).status_code == 204
     assert passenger.get(f"{API}/notifications").json()["unread"] == 0
     kinds = {n["kind"] for n in driver.get(f"{API}/notifications").json()["items"]}
-    assert {"booking_request", "driver_approved"} <= kinds
+    assert {"booking_made", "driver_approved"} <= kinds
 
 
 # --- admin: journeys, people, history, analytics -------------------------------------------------------
@@ -652,7 +674,7 @@ def test_admin_analytics_uses_real_numbers_and_marks_missing_ones(taxi):
     trip = post(driver, "/trips", trip_body()).json()
     p1 = sign_in(app, 91, "+998901000091")
     b = post(p1, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
-    post(driver, f"/bookings/{b['id']}/confirm")
+    post(p1, f"/bookings/{b['id']}/confirm")
     stats = admin.get(f"{API}/admin/analytics").json()
     assert stats["bookings_total"] == 1 and stats["booking_conversion"] == 1.0
     assert stats["average_booking_value"] == 100_000 and stats["active_drivers_30d"] == 1
@@ -752,11 +774,15 @@ def test_boarding_then_start_and_cash_recording_with_earnings(taxi, clock):
     passenger = sign_in(app, 96, "+998901000096")
     b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
     assert post(driver, f"/bookings/{b['id']}/cash-paid").status_code == 409  # not confirmed yet
-    post(driver, f"/bookings/{b['id']}/confirm")
+    b = post(passenger, f"/bookings/{b['id']}/confirm").json()
     assert post(driver, f"/trips/{trip['id']}/board").status_code == 409  # too early
     clock.at = TOMORROW_9 - timedelta(minutes=20)
     assert post(driver, f"/trips/{trip['id']}/board").json()["status"] == "boarding"
     assert passenger.get(f"{API}/notifications").json()["items"][0]["kind"] == "driver_arrival"
+    assert post(driver, f"/bookings/{b['id']}/check-in", {"code": "000000"}).status_code in (200, 422)
+    assert post(passenger, f"/bookings/{b['id']}/check-in").status_code == 403  # the driver's job
+    aboard = post(driver, f"/bookings/{b['id']}/check-in", {"code": b["boarding_code"]}).json()
+    assert aboard["boarded_at"] is not None
     assert post(passenger, f"/bookings/{b['id']}/cash-paid").status_code == 403
     paid = post(driver, f"/bookings/{b['id']}/cash-paid").json()
     assert paid["payment_status"] == "paid"
@@ -1141,3 +1167,132 @@ def test_a_driver_can_save_who_they_are_before_naming_a_car(taxi):
     second = post(d, "/driver/profile", body)
     assert second.status_code == 200, second.text
     assert second.json()["vehicle"]["plate"] == "75A601BC"
+
+
+# --- the pilot document's seat and departure rules ---------------------------------------------------
+def test_a_pair_of_seats_is_taken_whole_or_not_at_all(taxi):
+    """"If either seat is taken, reject the entire pair and reload the seat map.\""""
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    first = sign_in(app, 40, "+998901000040")
+    second = sign_in(app, 41, "+998901000041")
+    post(first, f"/trips/{trip['id']}/bookings", {"seats": 1, "labels": ["B1"]})
+    clash = post(second, f"/trips/{trip['id']}/bookings", {"seats": 2, "labels": ["B1", "B2"]})
+    assert clash.status_code == 409
+    # B2 was never quietly handed over on its own: the whole request was refused.
+    seats = {s["label"]: s["taken"] for s in TestClient(app).get(f"{API}/trips/{trip['id']}/seats").json()}
+    assert seats == {"A1": False, "B1": True, "B2": False}
+    rest = post(second, f"/trips/{trip['id']}/bookings", {"seats": 2, "labels": ["A1", "B2"]})
+    assert rest.status_code == 201
+
+
+def test_the_seat_map_and_the_free_seat_count_never_disagree(taxi, clock):
+    """Two records of the same fact, so a test has to hold them together."""
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+
+    def agree() -> int:
+        free_by_map = sum(
+            0 if s["taken"] else 1
+            for s in TestClient(app).get(f"{API}/trips/{trip['id']}/seats").json()
+        )
+        counted = TestClient(app).get(f"{API}/trips/{trip['id']}").json()["seats_free"]
+        assert free_by_map == counted, f"map says {free_by_map} free, counter says {counted}"
+        return counted
+
+    assert agree() == 3
+    passenger = sign_in(app, 42, "+998901000042")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert agree() == 1
+    post(passenger, f"/bookings/{b['id']}/confirm")
+    assert agree() == 1
+    post(passenger, f"/bookings/{b['id']}/cancel")
+    assert agree() == 3
+    held = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    assert agree() == 2
+    clock.at = NOW + timedelta(minutes=6)  # the hold runs out
+    assert passenger.get(f"{API}/bookings/{held['id']}").json()["status"] == "expired"
+    assert agree() == 3
+
+
+def test_a_car_that_waits_to_fill_must_say_when_it_leaves_anyway(taxi, clock):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    # "Show a latest departure time before booking."
+    no_cutoff = post(driver, "/trips", trip_body(fills_when_full=True))
+    assert no_cutoff.status_code == 422
+    backwards = post(
+        driver,
+        "/trips",
+        trip_body(fills_when_full=True, latest_at=(TOMORROW_9 - timedelta(hours=1)).isoformat()),
+    )
+    assert backwards.status_code == 422
+    assert post(driver, "/trips", trip_body(latest_at=TOMORROW_9.isoformat())).status_code == 422
+
+    cutoff = TOMORROW_9 + timedelta(hours=2)
+    trip = post(driver, "/trips", trip_body(fills_when_full=True, latest_at=cutoff.isoformat())).json()
+    assert trip["fills_when_full"] and trip["latest_at"]
+
+    passenger = sign_in(app, 43, "+998901000043")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    post(passenger, f"/bookings/{b['id']}/confirm")
+
+    # Past the cutoff the seats stop selling and the driver is asked to decide.
+    clock.at = cutoff + timedelta(minutes=1)
+    late = sign_in(app, 44, "+998901000044")
+    assert post(late, f"/trips/{trip['id']}/bookings", {"seats": 1}).status_code == 409
+    assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["status"] == "full"
+    assert app.state.taxi_sender.heard(501, "Oxirgi joʻnash vaqti oʻtdi")
+
+    # An hour of silence later, nobody is left waiting for a car that is not coming.
+    clock.at = cutoff + timedelta(hours=1, minutes=1)
+    assert TestClient(app).get(f"{API}/trips/{trip['id']}").json()["status"] == "cancelled"
+    assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "cancelled_by_driver"
+
+
+def test_a_finished_ride_whose_cash_never_arrived_is_raised_for_the_operator(taxi, clock):
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    passenger = sign_in(app, 45, "+998901000045")
+    b = post(passenger, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    code = post(passenger, f"/bookings/{b['id']}/confirm").json()["boarding_code"]
+    clock.at = TOMORROW_9 - timedelta(minutes=10)
+    post(driver, f"/bookings/{b['id']}/check-in", {"code": code})
+    post(driver, f"/trips/{trip['id']}/start")
+    post(driver, f"/trips/{trip['id']}/complete")
+
+    # The ride happened and the booking says so; the money is a separate record and it is short.
+    assert passenger.get(f"{API}/bookings/{b['id']}").json()["status"] == "completed"
+    open_issues = admin.get(f"{API}/admin/complaints").json()
+    unpaid = [c for c in open_issues if c["kind"] == "payment"]
+    assert len(unpaid) == 1 and "50000" in unpaid[0]["text"].replace(" ", "")
+
+
+def test_nobody_is_left_behind_without_the_driver_saying_so(taxi, clock):
+    """"Block departure until all bookings are accounted for." A no-show counts as accounted."""
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    driver = approved_driver(app, admin)
+    trip = post(driver, "/trips", trip_body()).json()
+    here = sign_in(app, 46, "+998901000046")
+    missing = sign_in(app, 47, "+998901000047")
+    a = post(here, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    bb = post(missing, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    a = post(here, f"/bookings/{a['id']}/confirm").json()
+    post(missing, f"/bookings/{bb['id']}/confirm")
+
+    clock.at = TOMORROW_9 - timedelta(minutes=15)
+    post(driver, f"/trips/{trip['id']}/board")
+    post(driver, f"/bookings/{a['id']}/check-in", {"code": a["boarding_code"]})
+    assert post(driver, f"/trips/{trip['id']}/start").status_code == 409  # one still unaccounted for
+
+    clock.at = TOMORROW_9 + timedelta(minutes=5)
+    assert post(driver, f"/bookings/{bb['id']}/no-show").json()["status"] == "no_show"
+    assert post(driver, f"/trips/{trip['id']}/start").json()["status"] == "in_progress"

@@ -100,7 +100,13 @@ class Settings(BaseSettings):
     # "test" is a sandbox for development and automated tests; it is refused in production.
     taxi_payment_methods: list[Literal["test", "click", "uzum", "wallet"]] = Field(default_factory=list)
     taxi_commission_percent: int = Field(default=0, ge=0, le=50)  # when no fare rule sets one
+    # How long a passenger's chosen seats are theirs while they read the fare and the pickup
+    # point. The pilot document proposes five minutes; it is a setting because the right number
+    # is the one the Sariosiyo drivers find bearable, and they have not run it yet.
+    taxi_seat_hold_minutes: int = Field(default=5, ge=1, le=60)
     taxi_driver_reply_minutes: int = Field(default=10, ge=1, le=120)
+    # How long a host has to answer a room request before the operator is told it is overdue.
+    taxi_stay_reply_hours: int = Field(default=12, ge=1, le=168)
     taxi_payment_minutes: int = Field(default=15, ge=1, le=120)
     taxi_offer_ttl_minutes: int = Field(default=30, ge=1, le=24 * 60)
     taxi_max_days_ahead: int = Field(default=30, ge=1, le=90)

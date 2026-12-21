@@ -7,6 +7,7 @@ at the start of every taxi request, so no background scheduler is needed on Verc
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -28,7 +29,9 @@ from app.text.uz import uz_out
 
 REQUIRED_DOCUMENTS = ("driving_licence", "vehicle_registration", "driver_photo")
 PRICE_FLOOR, PRICE_CEILING = 1_000, 10_000_000  # soʻm; sanity bounds when no fare rule applies
-ACTIVE_BOOKINGS = ("pending", "awaiting_payment", "confirmed")
+# Every state in which a booking is holding seats. "held" is in it: a hold is exactly that, and
+# a trip being cancelled under somebody mid-choice has to let go of their seats too.
+ACTIVE_BOOKINGS = ("held", "pending", "awaiting_payment", "confirmed")
 
 
 def som(amount: int) -> str:
@@ -197,16 +200,20 @@ class TaxiService:
         now = self.now
         for b in self._all(
             select(t.Booking).where(
-                t.Booking.status.in_(("pending", "awaiting_payment")), t.Booking.respond_by < now
+                t.Booking.status.in_(("held", "pending", "awaiting_payment")),
+                t.Booking.respond_by < now,
             )
         ):
+            held = b.status == "held"
             waiting_driver = b.status == "pending"
             self._set(
                 b,
                 "booking",
                 "expired",
                 None,
-                "driver did not answer" if waiting_driver else "not paid in time",
+                "hold ran out"
+                if held
+                else ("driver did not answer" if waiting_driver else "not paid in time"),
             )
             self._release(b)
             for p in self._all(
@@ -215,7 +222,9 @@ class TaxiService:
                 )
             ):
                 self._set(p, "payment", "failed", None, "booking expired")
-            if waiting_driver:
+            if held:
+                pass  # nothing was promised and nobody was told: there is nothing to undo
+            elif waiting_driver:
                 self._notify(
                     b.passenger,
                     f"Haydovchi javob bermadi: {self._when(b.trip, time=False)} band qilish bekor boʻldi.",
@@ -225,6 +234,29 @@ class TaxiService:
                 self._notify(
                     b.passenger, "Toʻlov vaqtida qilinmadi, band qilish bekor boʻldi.", kind="payment_expired"
                 )
+        for trip in self._all(
+            select(t.Trip).where(
+                t.Trip.status.in_(("published", "full")),
+                t.Trip.fills_when_full == true(),
+                t.Trip.latest_at.is_not(None),
+                t.Trip.latest_at < now,
+            )
+        ):
+            # Past the cutoff the car is the driver's decision, not the system's: they leave
+            # with whoever booked, or they cancel. All the sweep does is stop selling seats and
+            # say so. An hour later, with the driver still silent, it cancels rather than leave
+            # passengers waiting at a pickup point for a car nobody has spoken for.
+            if now < trip.latest_at + timedelta(hours=1):
+                if trip.status == "published":
+                    self._set(trip, "trip", "full", None, "past its latest departure")
+                    self._notify(
+                        trip.driver.user,
+                        f"Oxirgi joʻnash vaqti oʻtdi: {self._when(trip)}. Bor yoʻlovchilar bilan "
+                        "joʻnang yoki safarni bekor qiling.",
+                        kind="trip_cutoff",
+                    )
+                continue
+            self.cancel_trip(None, trip, "the driver did not leave by the latest departure")
         for o in self._all(select(t.Offer).where(t.Offer.status == "sent", t.Offer.expires_at < now)):
             self._set(o, "offer", "expired", None)
         for r in self._all(
@@ -235,6 +267,62 @@ class TaxiService:
                 if o.status == "sent":
                     self._set(o, "offer", "expired", None, "request expired")
         self.db.flush()
+
+    def _make_seats(self, trip: t.Trip) -> None:
+        """Draw the car's seat map the moment the trip exists, so seats have names from the start.
+
+        The women's block is taken from the back of the car. The driver sets a count, not a
+        seating plan, and the back is where those seats are kept in practice.
+        """
+        labels = t.seat_labels(trip.seats_total)
+        women_from = len(labels) - trip.women_seats
+        self.db.add_all(
+            t.TripSeat(trip_id=trip.id, label=label, for_women=i >= women_from)
+            for i, label in enumerate(labels)
+        )
+        self.db.flush()
+
+    def seat_map(self, trip: t.Trip) -> list[t.TripSeat]:
+        return self._all(
+            select(t.TripSeat).where(t.TripSeat.trip_id == trip.id).order_by(t.TripSeat.label)
+        )
+
+    def _take_seats(self, trip: t.Trip, labels: list[str], booking: t.Booking) -> None:
+        """Assign named seats to a booking: all of them, or none.
+
+        One UPDATE, so two passengers reaching for the same seat cannot both get it -- the second
+        one's row count comes back short and the whole request is rolled back. "If either seat is
+        taken, reject the entire pair", as the pilot document puts it, falls out of that: the
+        passenger is told to look again rather than quietly given one seat of the two.
+        """
+        if len(set(labels)) != len(labels):
+            raise ValidationFailed("The same seat twice.")
+        taken = self.db.execute(
+            update(t.TripSeat)
+            .where(
+                t.TripSeat.trip_id == trip.id,
+                t.TripSeat.label.in_(labels),
+                t.TripSeat.booking_id.is_(None),
+                t.TripSeat.for_women == booking.for_women,
+            )
+            .values(booking_id=booking.id)
+            .execution_options(synchronize_session=False)
+        ).rowcount
+        if taken != len(labels):
+            raise Conflict("Someone took one of those seats. Choose again from the seat map.")
+
+    def _free_seats(self, b: t.Booking) -> None:
+        self.db.execute(
+            update(t.TripSeat)
+            .where(t.TripSeat.booking_id == b.id)
+            .values(booking_id=None)
+            .execution_options(synchronize_session=False)
+        )
+
+    def seats_of(self, b: t.Booking) -> list[str]:
+        return sorted(
+            self.db.scalars(select(t.TripSeat.label).where(t.TripSeat.booking_id == b.id)).all()
+        )
 
     def _hold(self, trip: t.Trip, seats: int, *, for_women: bool = False) -> None:
         """Take seats atomically: two passengers can never get the same seat.
@@ -271,6 +359,7 @@ class TaxiService:
 
     def _release(self, b: t.Booking) -> None:
         trip = b.trip
+        self._free_seats(b)
         if trip.whole_car:  # a private trip made from a request: nobody else can take the seats
             if trip.status in ("published", "full"):
                 self._set(trip, "trip", "cancelled", None, "its only booking ended")
@@ -427,6 +516,8 @@ class TaxiService:
         seats: int,
         seat_price: int,
         women_seats: int = 0,
+        fills_when_full: bool = False,
+        latest_at: datetime | None = None,
         pickup_point_id: uuid.UUID | None,
         pickup_note: str | None,
         note: str | None,
@@ -452,6 +543,26 @@ class TaxiService:
                 details=[{"field": "women_seats", "message": "Too many."}],
             )
         self._check_price(origin_id, destination_id, seat_price, 1, whole_car=False)
+        # A car that waits for its last seat has to say by when it goes anyway. Without that
+        # hour a passenger is buying a seat in a car that might never move, which is the one
+        # thing the pilot document says to show them before they book.
+        if fills_when_full:
+            if latest_at is None:
+                raise ValidationFailed(
+                    "Say by when you will leave even if the car is not full.",
+                    details=[{"field": "latest_at", "message": "Required."}],
+                )
+            if latest_at < departs_at:
+                raise ValidationFailed(
+                    "The latest departure cannot be before the earliest one.",
+                    details=[{"field": "latest_at", "message": "Too early."}],
+                )
+            self._check_departure(latest_at, "latest_at")
+        elif latest_at is not None:
+            raise ValidationFailed(
+                "A fixed departure has no cutoff.",
+                details=[{"field": "latest_at", "message": "Not for a fixed time."}],
+            )
         if pickup_point_id is not None:
             point = self.db.get(t.PickupPoint, pickup_point_id)
             if point is None or not point.is_active or point.location_id != origin_id:
@@ -472,12 +583,15 @@ class TaxiService:
             women_seats=women_seats,
             women_free=women_seats,
             seat_price=seat_price,
+            fills_when_full=fills_when_full,
+            latest_at=latest_at,
             whole_car=False,
             note=note,
             status="published" if publish else "draft",
         )
         self.db.add(trip)
         self.db.flush()
+        self._make_seats(trip)
         self._log("trip", trip.id, None, trip.status, user)
         return trip
 
@@ -594,12 +708,51 @@ class TaxiService:
                 )
         return trip
 
+    def check_in(self, user: m.User, booking_id: uuid.UUID, code: str | None = None) -> t.Booking:
+        """Step 04: the driver reads the boarding code and marks the passenger present.
+
+        The code is checked when one is given. A driver standing in front of somebody whose
+        phone is flat can still check them in without it -- refusing would leave the passenger
+        on the pavement over a dead battery, and the driver can see who is in front of them.
+        Either way the booking records that it was the driver who said so, and when.
+        """
+        b, side = self.booking_for(user, booking_id)
+        if side != "driver":
+            raise Forbidden("Only the driver checks passengers in.")
+        if b.status != "confirmed":
+            raise Conflict("Only a confirmed booking can be checked in.")
+        if b.trip.status not in ("published", "full", "boarding"):
+            raise Conflict("The trip has already left.")
+        if code is not None and b.boarding_code is not None and code.strip() != b.boarding_code:
+            raise ValidationFailed(
+                "That is not this passenger's code.",
+                details=[{"field": "code", "message": "Does not match."}],
+            )
+        if b.boarded_at is None:
+            b.boarded_at = self.now
+            self._log("booking", b.id, "confirmed", "boarded", user)
+        return b
+
+    def boarding_state(self, trip: t.Trip) -> tuple[int, int]:
+        """How many people are accounted for, out of how many are expected."""
+        live = [b for b in self.trip_bookings(trip) if b.status == "confirmed"]
+        return sum(1 for b in live if b.boarded_at is not None), len(live)
+
     def start_trip(self, user: m.User, trip_id: uuid.UUID) -> t.Trip:
         trip = self.own_trip(user, trip_id)
         if trip.status not in ("published", "full", "boarding"):
             raise Conflict("This trip cannot be started.")
         if self.now < trip.departs_at - timedelta(hours=1):
             raise Conflict("A trip can be started at most one hour before departure.")
+        # "Block departure until all bookings are accounted for." Accounted for means boarded or
+        # marked a no-show: the driver is not stopped from leaving, only from leaving without
+        # saying what happened to somebody who paid for a seat.
+        present, expected = self.boarding_state(trip)
+        if present < expected:
+            raise Conflict(
+                f"{expected - present} passenger(s) are neither on board nor marked as not "
+                "showing up. Check them in or mark the no-show first."
+            )
         self._set(trip, "trip", "in_progress", user)
         for b in self.trip_bookings(trip):
             if b.status == "confirmed":
@@ -617,7 +770,11 @@ class TaxiService:
         self._set(trip, "trip", "completed", user)
         for b in self.trip_bookings(trip):
             if b.status == "confirmed":
+                # The trip's outcome and the money are two different records, which is why the
+                # booking completes whether or not the fare arrived. An unpaid cash fare is
+                # raised for the operator instead of being written off here.
                 self._set(b, "booking", "completed", user)
+                self._flag_if_unpaid(b, user)
                 self._notify(
                     b.passenger,
                     "Safar yakunlandi. Haydovchini baholang: TBOR → Mening safarlarim.",
@@ -626,6 +783,30 @@ class TaxiService:
             elif b.status in ("pending", "awaiting_payment"):
                 self._set(b, "booking", "expired", None, "trip completed")
         return trip
+
+    def _flag_if_unpaid(self, b: t.Booking, actor: m.User) -> None:
+        """A finished ride whose cash never got recorded goes to the operator, once."""
+        if b.payment_method != "cash" or b.price <= 0:
+            return
+        if self.db.scalar(
+            select(t.Payment).where(t.Payment.booking_id == b.id, t.Payment.status == "paid")
+        ):
+            return
+        raised = select(t.Complaint).where(
+            t.Complaint.booking_id == b.id, t.Complaint.kind == "payment"
+        )
+        if self.db.scalar(raised):
+            return
+        self.db.add(
+            t.Complaint(
+                booking_id=b.id,
+                author_id=actor.id,
+                kind="payment",
+                text=f"Naqd toʻlov qayd etilmadi: {b.price} soʻm.",
+                status="open",
+            )
+        )
+        self.db.flush()
 
     def cancel_trip(self, user: m.User | None, trip: t.Trip, reason: str) -> t.Trip:
         if trip.status not in ("published", "full", "boarding"):
@@ -650,12 +831,23 @@ class TaxiService:
         payment_method: str | None,
         *,
         for_women: bool = False,
+        labels: list[str] | None = None,
     ) -> t.Booking:
+        """Hold seats while the passenger reads the fare and the pickup point.
+
+        This is step 02 of the pilot document, and it does not book anything: the seats are the
+        passenger's for a few minutes and go back on sale if they walk away. ``confirm_hold`` is
+        what issues the booking. Naming the seats is optional only so that an older build of the
+        app keeps working -- without labels the first free seats of the right kind are taken,
+        which is what the count-only flow always did, except that now they have names.
+        """
         trip = self.trip(trip_id)
         if trip.whole_car:
             raise NotFound("Trip not found.")
         if trip.driver.user_id == user.id:
             raise Conflict("You cannot book your own trip.")
+        if trip.latest_at is not None and trip.latest_at < self.now:
+            raise Conflict("This car is past its latest departure time.")
         method = self._payment_method(payment_method)
         pending = self.db.scalar(
             select(func.count())
@@ -689,20 +881,48 @@ class TaxiService:
             price=price,
             commission=self._commission(price, percent),
             payment_method=method,
-            status="pending",
-            respond_by=self.now + timedelta(minutes=self.s.taxi_driver_reply_minutes),
+            status="held",
+            respond_by=self.now + timedelta(minutes=self.s.taxi_seat_hold_minutes),
             created_at=self.now,
         )
         self.db.add(booking)
         self.db.flush()
-        self._log("booking", booking.id, None, "pending", user)
-        self._notify(
-            trip.driver.user,
-            f"Yangi band qilish: {seats} joy{' (ayollar uchun)' if for_women else ''}, {self._when(trip)}. "
-            f"{self.s.taxi_driver_reply_minutes} daqiqa ichida tasdiqlang.",
-            kind="booking_request",
-        )
+        if labels is None:
+            free = [s.label for s in self.seat_map(trip) if s.booking_id is None and s.for_women == for_women]
+            labels = free[:seats]
+        if len(labels) != seats:
+            raise ValidationFailed(
+                f"Choose {seats} seat(s).", details=[{"field": "seats", "message": "Wrong number."}]
+            )
+        self._take_seats(trip, labels, booking)
+        self._log("booking", booking.id, None, "held", user)
         return booking
+
+    def confirm_hold(self, user: m.User, booking_id: uuid.UUID) -> t.Booking:
+        """Step 03: the passenger confirms once, and the booking exists.
+
+        Confirming twice returns the same booking rather than making a second one or an error --
+        the pilot document asks for that by name, because a tap that does not seem to land is
+        the one people repeat, and on a bad connection the first tap may well have arrived.
+        """
+        b, side = self.booking_for(user, booking_id)
+        if side != "passenger":
+            raise Forbidden("Only the passenger confirms their own seats.")
+        if b.status in ("confirmed", "awaiting_payment"):
+            return b  # already done: the same booking, not a second one
+        if b.status != "held":
+            raise Conflict("These seats are no longer held for you.")
+        if b.respond_by is not None and b.respond_by < self.now:
+            raise Conflict("The hold ran out. Choose your seats again.")
+        b.boarding_code = f"{secrets.randbelow(1000000):06d}"
+        self._issue(b, user)
+        seats = ", ".join(self.seats_of(b))
+        self._notify(
+            b.trip.driver.user,
+            f"Yangi yoʻlovchi: {seats} ({b.seats} joy), {self._when(b.trip)}.",
+            kind="booking_made",
+        )
+        return b
 
     def booking(self, booking_id: uuid.UUID) -> t.Booking:
         b = self.db.get(t.Booking, booking_id)
@@ -719,7 +939,8 @@ class TaxiService:
             return b, "driver"
         raise NotFound("Booking not found.")
 
-    def _after_driver_yes(self, b: t.Booking, actor: m.User | None) -> None:
+    def _issue(self, b: t.Booking, actor: m.User | None) -> None:
+        """The booking becomes real: cash is settled in the car, anything else is due now."""
         if b.payment_method == "cash":
             self._set(b, "booking", "confirmed", actor)
             b.respond_by = None
@@ -737,30 +958,6 @@ class TaxiService:
                 "aks holda band qilish bekor boʻladi.",
                 kind="payment_due",
             )
-
-    def confirm(self, user: m.User, booking_id: uuid.UUID) -> t.Booking:
-        b, side = self.booking_for(user, booking_id)
-        if side != "driver":
-            raise Forbidden("Only the driver can confirm.")
-        if b.status != "pending":
-            raise Conflict("This booking is no longer waiting for you.")
-        self._after_driver_yes(b, user)
-        return b
-
-    def reject(self, user: m.User, booking_id: uuid.UUID, reason: str | None) -> t.Booking:
-        b, side = self.booking_for(user, booking_id)
-        if side != "driver":
-            raise Forbidden("Only the driver can reject.")
-        if b.status != "pending":
-            raise Conflict("This booking is no longer waiting for you.")
-        self._set(b, "booking", "rejected", user, reason)
-        self._release(b)
-        self._notify(
-            b.passenger,
-            f"Haydovchi band qilishni rad etdi: {self._when(b.trip, time=False)}.",
-            kind="booking_rejected",
-        )
-        return b
 
     def cancel(self, user: m.User, booking_id: uuid.UUID, reason: str | None) -> t.Booking:
         b, side = self.booking_for(user, booking_id)
@@ -1048,7 +1245,11 @@ class TaxiService:
             f"{self._local(offer.departs_at)}.",
             kind="offer_accepted",
         )
-        self._after_driver_yes(booking, None)  # the driver already agreed by offering
+        # The driver agreed by making the offer, so there is nothing left to ask them.
+        booking.boarding_code = f"{secrets.randbelow(1000000):06d}"
+        self._make_seats(trip)
+        self._take_seats(trip, [s.label for s in self.seat_map(trip)][: booking.seats], booking)
+        self._issue(booking, None)
         return booking
 
     # --- payments ------------------------------------------------------------------------------

@@ -174,6 +174,11 @@ class Trip(TimestampMixin, Base):
         CheckConstraint("women_seats between 0 and seats_total", name="ck_trip_women_seats"),
         CheckConstraint("women_free between 0 and women_seats", name="ck_trip_women_free"),
         CheckConstraint("seat_price > 0", name="ck_trip_price"),
+        CheckConstraint(
+            "(fills_when_full = 0 and latest_at is null) or (fills_when_full = 1 and latest_at is not null)",
+            name="ck_trip_cutoff",
+        ),
+        CheckConstraint("latest_at is null or latest_at >= departs_at", name="ck_trip_cutoff_order"),
         Index("ix_trip_route_time", "origin_id", "destination_id", "departs_at"),
         Index("ix_trip_driver", "driver_id"),
     )
@@ -197,6 +202,12 @@ class Trip(TimestampMixin, Base):
     women_seats: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     women_free: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     seat_price: Mapped[int] = mapped_column(BigInteger)
+    # A car that waits for the last seat. ``departs_at`` is then the earliest it will leave and
+    # ``latest_at`` the hour it goes anyway -- the cutoff the pilot document says a passenger
+    # must see before booking, so nobody buys a seat in a car that may never move. A fixed
+    # departure leaves ``latest_at`` empty and goes at ``departs_at`` whether it filled or not.
+    fills_when_full: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    latest_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     whole_car: Mapped[bool] = mapped_column(Boolean, default=False)  # created from a whole-car request
     note: Mapped[str | None] = mapped_column(String(280))
     status: Mapped[str] = mapped_column(String(12), default="published")
@@ -204,6 +215,55 @@ class Trip(TimestampMixin, Base):
     driver: Mapped[DriverProfile] = relationship()
     vehicle: Mapped[Vehicle] = relationship()
     pickup_point: Mapped[PickupPoint | None] = relationship()
+
+
+def seat_labels(total: int) -> list[str]:
+    """The seats of a car, named the way people name them when they point at one.
+
+    A1 is beside the driver; the rows behind it are B, C and D, three across. A four-seat Nexia
+    is A1, B1, B2, B3, which is why the pilot document can say "Aziza holds B1 and B2" and mean a
+    pair on the back seat. Nothing here describes a real car's geometry -- an eight-seat Damas
+    does not seat three abreast in row D -- but it names every seat once, in the order people
+    fill them, which is what a seat map needs.
+    """
+    out = ["A1"]
+    for row in "BCD":
+        for n in (1, 2, 3):
+            if len(out) >= total:
+                return out[:total]
+            out.append(f"{row}{n}")
+    return out[:total]
+
+
+class TripSeat(Base):
+    """One seat of one trip, and who holds it.
+
+    Seat identity lives here and nowhere else. ``Trip.seats_free`` still counts how many are
+    open, because every search and every published listing reads that counter and it is already
+    the thing two concurrent bookings race over; this table answers the different question of
+    *which* seat, so the driver's list can say B1 and B2 rather than "two seats". The two are
+    written in one transaction and a test asserts they agree.
+
+    ``booking_id`` is the whole state: a seat with a booking is taken, a seat without one is for
+    sale. A booking that is only held still owns its seats -- that is what a hold is -- and when
+    the hold runs out the booking expires and the seats come back.
+    """
+
+    __tablename__ = "taxi_trip_seats"
+    __table_args__ = (
+        UniqueConstraint("trip_id", "label", name="uq_trip_seat_label"),
+        Index("ix_trip_seat_booking", "booking_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    trip_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("taxi_trips.id", ondelete="CASCADE"))
+    label: Mapped[str] = mapped_column(String(3))
+    # Part of the driver's women-only block. Taken from the back of the car, because that is
+    # where the seats are kept in practice; the driver sets a count, not a seating plan.
+    for_women: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    booking_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("taxi_bookings.id", ondelete="SET NULL")
+    )
 
 
 class RideRequest(TimestampMixin, Base):
@@ -256,6 +316,9 @@ class Offer(TimestampMixin, Base):
 
 
 BOOKING_STATUSES = (
+    # The seats are the passenger's while they read the fare and the pickup point, and nobody
+    # else's. A hold that is not confirmed in time expires and the seats go back on sale.
+    "held",
     "pending",  # waiting for the driver
     "awaiting_payment",
     "confirmed",
@@ -293,7 +356,14 @@ class Booking(TimestampMixin, Base):
     payment_method: Mapped[str] = mapped_column(String(8), default="cash")
     status: Mapped[str] = mapped_column(String(24), default="pending")
     status_reason: Mapped[str | None] = mapped_column(String(280))
-    respond_by: Mapped[datetime | None] = mapped_column(UTCDateTime)  # driver / payment deadline
+    # While held: when the seats go back on sale. While pending: when the driver's time runs out.
+    respond_by: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # What the passenger shows at the pickup point and the driver reads off their list. Six
+    # digits, one booking, however many seats: the spec checks the booking in, not each seat.
+    # It is not a secret worth protecting -- it tells a driver that this is the right person,
+    # and nothing it unlocks is worth more than the seat itself.
+    boarding_code: Mapped[str | None] = mapped_column(String(6))
+    boarded_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     passenger: Mapped[User] = relationship()
     trip: Mapped[Trip] = relationship()

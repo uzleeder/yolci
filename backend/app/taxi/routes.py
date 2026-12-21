@@ -314,6 +314,8 @@ def create_trip(body: s.TripIn, tx: TaxiDep, p: Writer) -> s.TripOut:
         seats=body.seats,
         women_seats=body.women_seats,
         seat_price=body.seat_price,
+        fills_when_full=body.fills_when_full,
+        latest_at=body.latest_at,
         pickup_point_id=body.pickup_point_id,
         pickup_note=body.pickup_note,
         note=body.note,
@@ -438,10 +440,40 @@ def cancel_trip(trip_id: uuid.UUID, tx: TaxiDep, p: Writer, body: s.ReasonIn | N
 
 
 # --- bookings -------------------------------------------------------------------------------------
+@router.get("/trips/{trip_id}/seats", response_model=list[s.SeatOut])
+def trip_seats(trip_id: uuid.UUID, tx: TaxiDep) -> list[s.SeatOut]:
+    """The car's seat map: which seats exist, which are for women, which are still free."""
+    trip = tx.svc.trip(trip_id)
+    out = [s.SeatOut.of(seat) for seat in tx.svc.seat_map(trip)]
+    tx.done()
+    return out
+
+
 @router.post("/trips/{trip_id}/bookings", response_model=s.BookingOut, status_code=201)
 def book(trip_id: uuid.UUID, body: s.BookingIn, tx: TaxiDep, p: Writer) -> s.BookingOut:
-    b = tx.svc.book(p.user, trip_id, body.seats, body.payment_method, for_women=body.for_women)
+    """Hold the chosen seats. Nothing is booked until the passenger confirms."""
+    b = tx.svc.book(
+        p.user, trip_id, body.seats, body.payment_method, for_women=body.for_women, labels=body.labels
+    )
     out = s.BookingOut.of(tx.svc, b, "passenger")
+    tx.done()
+    return out
+
+
+@router.post("/bookings/{booking_id}/confirm", response_model=s.BookingOut)
+def confirm_hold(booking_id: uuid.UUID, tx: TaxiDep, p: Writer) -> s.BookingOut:
+    """The passenger confirms their held seats. Confirming twice returns the same booking."""
+    b = tx.svc.confirm_hold(p.user, booking_id)
+    out = s.BookingOut.of(tx.svc, b, "passenger")
+    tx.done()
+    return out
+
+
+@router.post("/bookings/{booking_id}/check-in", response_model=s.BookingOut)
+def check_in(booking_id: uuid.UUID, tx: TaxiDep, p: Writer, body: s.CheckInIn | None = None) -> s.BookingOut:
+    """The driver marks a passenger present, having read their boarding code."""
+    b = tx.svc.check_in(p.user, booking_id, body.code if body else None)
+    out = s.BookingOut.of(tx.svc, b, "driver")
     tx.done()
     return out
 
@@ -465,11 +497,7 @@ def _booking_action(name: str):
     def action(booking_id: uuid.UUID, tx: TaxiDep, p: Writer, body: s.ReasonIn | None = None) -> s.BookingOut:
         svc = tx.svc
         body = body or s.ReasonIn()
-        if name == "confirm":
-            b = svc.confirm(p.user, booking_id)
-        elif name == "reject":
-            b = svc.reject(p.user, booking_id, body.reason)
-        elif name == "cancel":
+        if name == "cancel":
             b = svc.cancel(p.user, booking_id, body.reason)
         else:
             b = svc.mark_no_show(p.user, booking_id)
@@ -482,7 +510,7 @@ def _booking_action(name: str):
     return action
 
 
-for _name in ("confirm", "reject", "cancel", "no-show"):
+for _name in ("cancel", "no-show"):
     router.add_api_route(
         f"/bookings/{{booking_id}}/{_name}",
         _booking_action(_name),

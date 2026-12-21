@@ -211,6 +211,12 @@ class TripIn(_Text):
     # Of those seats, how many are kept for women.
     women_seats: int = Field(default=0, ge=0, le=8)
     seat_price: int = Field(gt=0, le=10_000_000, description="Soʻm for one seat.")
+    fills_when_full: bool = Field(
+        default=False, description="True: wait for the last seat. departs_at is then the earliest."
+    )
+    latest_at: AwareDatetime | None = Field(
+        default=None, description="Required when waiting: the hour you leave even if seats are free."
+    )
     pickup_point_id: uuid.UUID | None = None
     pickup_note: str | None = Field(default=None, max_length=280)
     note: str | None = Field(default=None, max_length=280)
@@ -224,6 +230,12 @@ class TripOut(BaseModel):
     destination_id: str
     destination_name: str
     departs_at: datetime
+    fills_when_full: bool = Field(
+        default=False, description="True: departs_at is the earliest it leaves, not a promise."
+    )
+    latest_at: datetime | None = Field(
+        default=None, description="A waiting car's cutoff: it leaves or is cancelled by this hour."
+    )
     seats_total: int
     seats_free: int
     women_seats: int = Field(default=0, description="Seats kept for women; part of seats_total.")
@@ -249,6 +261,8 @@ class TripOut(BaseModel):
             if trip.destination_id in PLACES
             else trip.destination_id,
             departs_at=trip.departs_at,
+            fills_when_full=trip.fills_when_full,
+            latest_at=trip.latest_at,
             seats_total=trip.seats_total,
             seats_free=trip.seats_free,
             women_seats=trip.women_seats,
@@ -264,10 +278,33 @@ class TripOut(BaseModel):
 
 
 # --- bookings ------------------------------------------------------------------------------------
+class SeatOut(BaseModel):
+    label: str = Field(description="A1 beside the driver, then rows B, C and D behind it.")
+    for_women: bool
+    taken: bool
+
+    @classmethod
+    def of(cls, seat: t.TripSeat) -> SeatOut:
+        return cls(label=seat.label, for_women=seat.for_women, taken=seat.booking_id is not None)
+
+
 class BookingIn(BaseModel):
     seats: int = Field(ge=1, le=8)
     for_women: bool = Field(default=False, description="Take the seats from the trip's women-only block.")
     payment_method: PaymentMethod | None = None
+    labels: list[str] | None = Field(
+        default=None,
+        max_length=8,
+        description="The seats chosen on the map, e.g. ['B1','B2']. Omitted: the first free ones.",
+    )
+
+
+class CheckInIn(BaseModel):
+    code: str | None = Field(
+        default=None,
+        max_length=6,
+        description="The passenger's boarding code. Omitted: the driver vouches for them in person.",
+    )
 
 
 class ReasonIn(_Text):
@@ -297,7 +334,14 @@ class BookingOut(BaseModel):
     )
     status: str
     status_reason: str | None
-    respond_by: datetime | None
+    respond_by: datetime | None = Field(
+        description="While held: when the seats go back on sale. While awaiting payment: the deadline."
+    )
+    seat_labels: list[str] = Field(description="The seats this booking holds, e.g. ['B1','B2'].")
+    boarding_code: str | None = Field(
+        description="Shown at the pickup point. Only once the booking exists, and only to its two sides."
+    )
+    boarded_at: datetime | None = Field(description="When the driver marked this passenger present.")
     created_at: datetime
     other: PersonOut = Field(description="The driver for a passenger, the passenger for a driver.")
     can_rate: bool
@@ -327,6 +371,9 @@ class BookingOut(BaseModel):
             status=b.status,
             status_reason=b.status_reason,
             respond_by=b.respond_by,
+            seat_labels=svc.seats_of(b),
+            boarding_code=b.boarding_code,
+            boarded_at=b.boarded_at,
             created_at=b.created_at,
             other=PersonOut(
                 name=(b.trip.driver.full_name if role == "passenger" else other_user.display_name),
