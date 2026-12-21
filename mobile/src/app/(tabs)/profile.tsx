@@ -7,6 +7,14 @@ import { useApp } from "@/lib/state";
 import { color, font, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
+/** The four drawn objects, for the four rows that are the product rather than its plumbing. */
+const ART = {
+  wheel: require("../../../assets/icons/wheel.webp"),
+  cabin: require("../../../assets/icons/cabin.webp"),
+  wallet: require("../../../assets/icons/wallet.webp"),
+  calendar: require("../../../assets/icons/calendar.webp"),
+};
+
 /** Profile: the account and the menu (settings are on their own screen). */
 export default function Profile() {
   return <AccountMenu driving={false} />;
@@ -36,10 +44,10 @@ export function AccountMenu({ driving }: { driving: boolean }) {
       <Card style={{ gap: 0 }}>
         {driving && <MenuRow icon="search-outline" label={t("rideAsPassenger")} onPress={() => router.navigate("/(tabs)")} />}
         <MenuRow icon="person-outline" label={t("myAccount")} onPress={edit} />
-        <MenuRow icon="receipt-outline" label={t("myTrips")} onPress={() => router.push("/(tabs)/trips")} />
-        <MenuRow icon="car-sport-outline" label={driverStatus ? t("driverMode") : t("becomeTitle")} onPress={() => router.push("/(tabs)/driver")} />
-        {features.includes("stays") && <MenuRow icon="bed-outline" label={t("sangardakHotels")} onPress={() => router.push("/stays")} />}
-        <MenuRow icon="wallet-outline" label={t("wallet")} onPress={() => router.push("/payments")} />
+        <MenuRow icon="receipt-outline" art={ART.calendar} label={t("myTrips")} onPress={() => router.push("/(tabs)/trips")} />
+        <MenuRow icon="car-sport-outline" art={ART.wheel} label={driverStatus ? t("driverMode") : t("becomeTitle")} onPress={() => router.push("/(tabs)/driver")} />
+        {features.includes("stays") && <MenuRow icon="bed-outline" art={ART.cabin} label={t("sangardakHotels")} onPress={() => router.push("/stays")} />}
+        <MenuRow icon="wallet-outline" art={ART.wallet} label={t("wallet")} onPress={() => router.push("/payments")} />
         <MenuRow icon="notifications-outline" label={t("notifications")} badge={unread} onPress={() => router.push("/(tabs)/inbox")} />
         {features.includes("explore") && <MenuRow icon="compass-outline" label={t("exploreTitle")} onPress={() => router.push("/explore")} />}
         {features.includes("tai") && <MenuRow icon="sparkles-outline" label={t("taiTitle")} onPress={() => router.push("/tai")} />}

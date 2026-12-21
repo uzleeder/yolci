@@ -745,12 +745,24 @@ export function Chips<T extends string>({ value, options, onChange }: { value: T
 }
 
 /** A row of a settings-style menu. */
-export function MenuRow({ icon, label, onPress, badge = 0, danger }: { icon: IconName; label: string; onPress: () => void; badge?: number; danger?: boolean }) {
+/**
+ * A row in the account menu.
+ *
+ * `art` puts a drawn object in place of the line icon. Four rows have one -- driver mode, the
+ * Sangardak houses, the wallet and your bookings -- because those four are what the product is,
+ * and a list of twelve identical line icons gives a reader no way to see that. The rest keep
+ * the line icon: if everything is a picture, nothing is.
+ */
+export function MenuRow({ icon, art, label, onPress, badge = 0, danger }: { icon: IconName; art?: number; label: string; onPress: () => void; badge?: number; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.menuRow}>
-      <View style={[styles.menuIcon, danger && { backgroundColor: "#FDECEC" }]}>
-        <Ionicons name={icon} size={18} color={danger ? color.error : color.primary} />
-      </View>
+      {art !== undefined ? (
+        <Image alt="" source={art} resizeMode="contain" style={{ width: 34, height: 34, marginHorizontal: 2 }} />
+      ) : (
+        <View style={[styles.menuIcon, danger && { backgroundColor: "#FDECEC" }]}>
+          <Ionicons name={icon} size={18} color={danger ? color.error : color.primary} />
+        </View>
+      )}
       <Text style={[font.body, { flex: 1 }, danger && { fontFamily: INTER.bold, color: color.error, fontWeight: "600" }]}>{label}</Text>
       {badge > 0 && (
         <View style={[styles.badgeDot, { position: "relative", top: 0, right: 0 }]}>
