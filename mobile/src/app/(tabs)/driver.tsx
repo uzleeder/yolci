@@ -26,7 +26,7 @@ export default function Driver() {
   const [applying, setApplying] = useState(false);
   if (profile?.status === "approved") return <Dashboard profile={profile} />;
   return (
-    <Screen title={t("driverTitle")} onRefresh={reload}>
+    <Screen surface="drive" title={t("driverTitle")} onRefresh={reload}>
       <ErrorText error={error} />
       {profile === undefined && !error ? (
         <Loading />
@@ -181,7 +181,7 @@ function Dashboard({ profile }: { profile: DriverProfile }) {
     const count = bookings.filter(b => ["confirmed", "pending", "awaiting_payment"].includes(b.status)).length;
     return { next, count, requests, earnings, rating: trips.find(x => x.driver.rating !== null)?.driver.rating };
   });
-  if (!data) return <Screen title={t("driverTitle")} onRefresh={reload}>
+  if (!data) return <Screen surface="drive" title={t("driverTitle")} onRefresh={reload}>
     {error ? <ErrorText error={error} /> : <Loading />}
   </Screen>;
   const { next, count, requests, earnings, rating } = data;

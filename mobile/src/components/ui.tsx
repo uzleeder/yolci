@@ -2,7 +2,7 @@
  * TBOR interface kit: frosted cards, clear buttons, form fields, the place picker, date chips.
  * Text always comes from the translation table (lib/strings.ts) via useApp().t.
  */
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { type ReactNode, createContext, useContext, useId, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -18,6 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { DrivePage, DriveSheet } from "@/components/driver";
 import { useOverlay } from "@/components/Overlay";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -27,7 +28,7 @@ import { GlassLayers, PageBackground, Sheet } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
-import { BUTTON_SHADOW, color, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+import { BUTTON_SHADOW, color, drive, font, radius, shadow, space, touch, themedStyles } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 export function Screen({
@@ -38,9 +39,12 @@ export function Screen({
   title,
   right,
   onBack,
+  surface = "ride",
 }: {
   children: ReactNode;
   scroll?: boolean;
+  /** Which of the design's two systems to draw in. Driver screens pass "drive". */
+  surface?: SurfaceKind;
   onRefresh?: () => void;
   refreshing?: boolean;
   /** Pass this and the header is drawn the design's way: on the page, above the sheet, in white. */
@@ -48,16 +52,21 @@ export function Screen({
   right?: ReactNode;
   onBack?: () => void;
 }) {
+  const onDrive = surface === "drive";
   const body = <View style={styles.screenBody}>{children}</View>;
   // The design's own structure: a coloured page, and the content inside a sheet whose two top
   // corners are rounded to 36. Glass also needs something behind it to blur -- on a flat
   // background every surface reads as a plain translucent box rather than as frosted.
   return (
+    <Surface kind={surface}>
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <PageBackground sheet={false} />
+      {onDrive ? <DrivePage /> : <PageBackground sheet={false} />}
 
       {title !== undefined && <PageHeader title={title} right={right} onBack={onBack} />}
-      <Sheet style={{ marginTop: title === undefined ? space.sm : 0 }}>
+      <SheetFor
+        surface={surface}
+        style={{ marginTop: title === undefined ? space.sm : 0 }}
+      >
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -73,12 +82,50 @@ export function Screen({
       ) : (
         body
       )}
-      </Sheet>
+      </SheetFor>
     </SafeAreaView>
+    </Surface>
   );
 }
 
+/** The sheet for whichever system the screen is in: the two are different shapes, not tints. */
+function SheetFor({ surface, style, children }: { surface: SurfaceKind; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  if (surface === "drive") return <DriveSheet style={style}>{children}</DriveSheet>;
+  return <Sheet style={style}>{children}</Sheet>;
+}
+
+/**
+ * Which of the design's two systems a screen is drawn in.
+ *
+ * The file gives the driver a system of its own, and the difference is not a colour: smaller
+ * type, a tighter card on a lighter shadow, a taller-cornered button. Rather than a driver copy
+ * of every component -- two things to keep in step, and one of them always behind -- the shared
+ * parts read the surface they are standing on. A driver screen wraps itself once, in its shell,
+ * and everything inside comes out in the driver's system.
+ */
+export type SurfaceKind = "ride" | "drive";
+const SurfaceContext = createContext<SurfaceKind>("ride");
+export const useSurface = () => useContext(SurfaceContext);
+export function Surface({ kind, children }: { kind: SurfaceKind; children: ReactNode }) {
+  return <SurfaceContext.Provider value={kind}>{children}</SurfaceContext.Provider>;
+}
+
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  if (useSurface() === "drive") {
+    return (
+      <View style={[styles.dCard, style]}>
+        <LinearGradient
+          colors={[drive.cardFrom, drive.cardTo]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+        {children}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.card, style]}>
       <GlassLayers />
@@ -143,7 +190,8 @@ export function Button({
 }) {
   const primary = kind === "primary";
   const danger = kind === "danger";
-  const ink = primary ? color.white : danger ? color.error : color.navy;
+  const onDrive = useSurface() === "drive";
+  const ink = onDrive && primary ? "#FFFFFF" : primary ? color.white : danger ? color.error : color.navy;
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,14 +200,23 @@ export function Button({
       disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.btn,
+        onDrive ? styles.dBtn : styles.btn,
         (disabled || busy) && { opacity: 0.5 },
         pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
         style,
       ]}
     >
-      <GlassLayers tone="deep" corner={radius.pill} sheen={false} />
-      {primary && (
+      {!onDrive && <GlassLayers tone="deep" corner={radius.pill} sheen={false} />}
+      {primary && onDrive && (
+        <LinearGradient
+          colors={[drive.btnFrom, drive.btnMid, drive.btnTo]}
+          locations={[0, 0.5, 1]}
+          start={{ x: 0.15, y: 0 }}
+          end={{ x: 0.85, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      {primary && !onDrive && (
         <LinearGradient
           colors={[color.btnFrom, color.btnTo]}
           start={{ x: 0.18, y: 0 }}
@@ -523,6 +580,16 @@ export function Stars({ rating, count }: { rating: number | null; count: number 
 }
 
 const styles = themedStyles(() => ({
+  // The driver system, measured from the design file. Kept beside the passenger ones rather
+  // than in a second sheet so that the two stay visible to each other when either is changed.
+  dCard: { borderRadius: 24, borderWidth: 1, borderColor: drive.cardEdge, overflow: "hidden", padding: 17, gap: 10, boxShadow: drive.cardShadow },
+  dBtn: { height: 55, borderRadius: 30, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, borderWidth: 1, borderColor: drive.btnEdge, overflow: "hidden", boxShadow: drive.btnShadow },
+  dLine: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 64, paddingVertical: 11, borderTopWidth: 1, borderTopColor: drive.divider },
+  dLineIcon: { width: 38, height: 38, borderRadius: 14, backgroundColor: drive.icFill, alignItems: "center", justifyContent: "center" },
+  dLineValue: { fontFamily: INTER.bold, fontSize: 15.5, fontWeight: "700", color: drive.ink, letterSpacing: -0.4, lineHeight: 21 },
+  dLineLabel: { fontFamily: INTER.regular, fontSize: 13, color: drive.sub, letterSpacing: -0.22, lineHeight: 18 },
+  dNote: { flexDirection: "row", alignItems: "flex-start", gap: 9, borderRadius: 17, borderWidth: 1, borderColor: "#FFFFFF", backgroundColor: drive.note, padding: 13 },
+  dNoteText: { flex: 1, fontFamily: INTER.regular, fontSize: 14, color: drive.sub, letterSpacing: -0.4, lineHeight: 19 },
   screen: { flex: 1, backgroundColor: color.background },
 
   scroll: { paddingBottom: 42 },
@@ -939,22 +1006,24 @@ export function Line({
   tone?: "good" | "warn";
   onPress?: () => void;
 }) {
+  const onDrive = useSurface() === "drive";
   const inner = (
     <>
-      <View style={styles.lineIcon}>
-        <Ionicons name={icon} size={17} color={color.primary} />
+      <View style={onDrive ? styles.dLineIcon : styles.lineIcon}>
+        <Ionicons name={icon} size={onDrive ? 19 : 17} color={onDrive ? drive.icInk : color.primary} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text style={styles.lineValue}>{value}</Text>
-        {label ? <Text style={font.small}>{label}</Text> : null}
+        <Text style={onDrive ? styles.dLineValue : styles.lineValue}>{value}</Text>
+        {label ? <Text style={onDrive ? styles.dLineLabel : font.small}>{label}</Text> : null}
       </View>
       {tag ? <Tag label={tag} tone={tone} /> : null}
-      {onPress ? <Ionicons name="chevron-forward" size={17} color={color.muted} /> : null}
+      {onPress ? <Ionicons name="chevron-forward" size={17} color={onDrive ? drive.sub : color.muted} /> : null}
     </>
   );
-  if (!onPress) return <View style={styles.line}>{inner}</View>;
+  const box = onDrive ? styles.dLine : styles.line;
+  if (!onPress) return <View style={box}>{inner}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ? `${value}, ${label}` : value} onPress={onPress} style={styles.line}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ? `${value}, ${label}` : value} onPress={onPress} style={box}>
       {inner}
     </Pressable>
   );
@@ -973,10 +1042,11 @@ export function Tag({ label, tone }: { label: string; tone?: "good" | "warn" }) 
 
 /** The design's `note`: a quiet line of guidance under a card, with an icon to mark it as such. */
 export function Note({ children, icon = "information-circle-outline" }: { children: ReactNode; icon?: IconName }) {
+  const onDrive = useSurface() === "drive";
   return (
-    <View style={styles.note}>
-      <Ionicons name={icon} size={16} color={color.muted} style={{ marginTop: 1 }} />
-      <Text style={[font.small, { flex: 1 }]}>{children}</Text>
+    <View style={onDrive ? styles.dNote : styles.note}>
+      <Ionicons name={icon} size={onDrive ? 18 : 16} color={onDrive ? drive.sub : color.muted} style={{ marginTop: 1 }} />
+      <Text style={onDrive ? styles.dNoteText : [font.small, { flex: 1 }]}>{children}</Text>
     </View>
   );
 }

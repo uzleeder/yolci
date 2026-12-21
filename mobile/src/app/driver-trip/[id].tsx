@@ -21,9 +21,9 @@ export default function DriverTrip() {
   }, [id]);
   const { data, error, reload } = useLoad(load);
   const action = useAction();
-  if (!data) return <Screen>{error ? <ErrorText error={error} /> : <Loading />}</Screen>;
+  if (!data) return <Screen surface="drive">{error ? <ErrorText error={error} /> : <Loading />}</Screen>;
   const { trip, bookings } = data;
-  if (!trip) return <Screen><Empty text={t("nothingYet")} /></Screen>;
+  if (!trip) return <Screen surface="drive"><Empty text={t("nothingYet")} /></Screen>;
   const act = async (a: "board" | "start" | "complete" | "cancel") => {
     await action.run(() => taxi.tripAction(trip.id, a));
     reload();
@@ -34,7 +34,7 @@ export default function DriverTrip() {
   const taken = live.reduce((n, b) => n + b.seats, 0);
 
   return (
-    <Screen onRefresh={reload} title={`${trip.origin_name} → ${trip.destination_name}`} onBack={goBack}>
+    <Screen surface="drive" onRefresh={reload} title={`${trip.origin_name} → ${trip.destination_name}`} onBack={goBack}>
       <Stack.Screen options={{ headerShown: false }} />
       {/* The trip, as the design lays it out: when and whether it is on time, the road it takes,
           then how full the car is. */}

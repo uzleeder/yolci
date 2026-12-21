@@ -10,8 +10,9 @@
 import type { ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PageBackground, GlassLayers, Sheet } from "@/components/Glass";
-import { Footer, PageHeader, goBack } from "@/components/ui";
+import { GlassLayers } from "@/components/Glass";
+import { DrivePage, DriveSheet } from "@/components/driver";
+import { Footer, PageHeader, Surface, goBack } from "@/components/ui";
 import { color, radius, space } from "@/theme";
 
 export function SignupScreen({
@@ -24,17 +25,21 @@ export function SignupScreen({
   action?: ReactNode;
 }) {
   return (
+    // Everything below is drawn in the driver's system, not the passenger's.
+    <Surface kind="drive">
     <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-      <PageBackground sheet={false} />
+      {/* The driver's own page and sheet: the deep colour with its one lit corner, and the
+          36-corner panel lifted off it. The passenger's page is a different system. */}
+      <DrivePage />
       <PageHeader title={title} onBack={goBack} />
-      <Sheet>
+      <DriveSheet>
         <ScrollView
           contentContainerStyle={{ padding: 18, paddingTop: 22, paddingBottom: space.xxl, gap: space.lg }}
           keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
-      </Sheet>
+      </DriveSheet>
       {action ? (
         <View style={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>
           <View style={{ borderRadius: radius.lg, overflow: "hidden", padding: space.md, backgroundColor: color.glassFill }}>
@@ -44,5 +49,6 @@ export function SignupScreen({
         </View>
       ) : null}
     </SafeAreaView>
+    </Surface>
   );
 }

@@ -28,7 +28,7 @@ function DriverRides() {
   const past = data?.trips.filter(x => ["completed", "cancelled"].includes(x.status)) ?? [];
   const shown = tab === "active" ? active : past;
   return (
-    <Screen title={t("viewMyRides")} onRefresh={reload} refreshing={busy}>
+    <Screen surface="drive" title={t("viewMyRides")} onRefresh={reload} refreshing={busy}>
       <ErrorText error={error} />
       {!data && !error && <Loading />}
       {data && <>

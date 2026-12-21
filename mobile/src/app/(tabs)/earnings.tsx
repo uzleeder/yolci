@@ -17,7 +17,7 @@ function DriverEarnings() {
   const { t } = useApp();
   const { data, error, reload, busy } = useLoad(taxi.earnings);
   return (
-    <Screen title={t("navEarnings")} onRefresh={reload} refreshing={busy}>
+    <Screen surface="drive" title={t("navEarnings")} onRefresh={reload} refreshing={busy}>
       <ErrorText error={error} />
       {!data && !error && <Loading />}
       {data && <>

@@ -332,6 +332,113 @@ const STAYS: Record<ThemeName, StaySurface> = { green: stayGreen, blue: stayBlue
 /** The stays palette, mutated in place alongside `color` so imports stay live. */
 export const stay: StaySurface = { ...stayBlue };
 
+/**
+ * The driver side, which the design file gives a system of its own -- the second of its three.
+ *
+ * It is not the passenger system recoloured. Its card is a two-stop wash on a lighter shadow
+ * (`--edge`, three layers) where the passenger's is four stops on `--lift` (four layers); its
+ * corner is 24 against 25; its button is a 166deg ramp at radius 30 and 55 tall against a
+ * 172deg ramp at 28 and 56; its type runs a size smaller throughout (b 15.5 not 16, small 13
+ * not 14) because a driver reads this at arm's length on a cradle, with more on screen at once.
+ * Measured from the file with getComputedStyle, not matched by eye:
+ *
+ *   main     radial(ellipse 93% 22%, #16c6ff, transparent 38%)
+ *            + linear(145deg,#010925,#092bae 32%,#124bff 50%,#a3ceff)
+ *   .sheet   linear(149deg,#e6f2fff5,#f7fbfff5 33%,#d2e6fff5 75%,#f7fcff)  r36 top
+ *   .card    linear(123deg,#ffffffee,#ffffff83)  r24  #fff
+ *            0 6px 20px #274d9712, inset 0 2px 3px #fff, inset 0 -2px 4px #89c0ff29
+ *   .line    min-height 64  gap 11  pad 11 0   divider #173a6420
+ *   .ic      38  r14  #e2efff on #0847db
+ *   .btn     linear(166deg,#398aff,#154ffb 50%,#082dc0)  r30  h55  border #4999ff
+ *   .note    #f8fcff81  r17  #fff  ink #425a7c
+ *   .tag     good #c7fae9/#00654d   warn #ffe9c6/#794109   r24  13/700/-0.2
+ *   .label   12/700/+1.4 uppercase #425a7c
+ *   .bar     h9 r9 #e2efff   fill linear(90deg,#184bfd,#00d2fa)
+ *   .amount  29/700/-1.3   em 16/700/-0.2
+ *   .dark    radial(at 115% 25%,#00a3ed,transparent 54%) + linear(154deg,#031342,#114fff)
+ */
+export interface DriveSurface {
+  pageFrom: string; pageMid: string; pageVivid: string; pageTo: string; pageGlow: string;
+  sheetFrom: string; sheetMid: string; sheetTo: string;
+  ink: string; sub: string; link: string; divider: string;
+  cardFrom: string; cardTo: string; cardEdge: string; cardShadow: string;
+  icFill: string; icInk: string;
+  btnFrom: string; btnMid: string; btnTo: string; btnEdge: string; btnShadow: string;
+  note: string;
+  goodFill: string; goodInk: string; warnFill: string; warnInk: string;
+  barTrack: string; barFrom: string; barTo: string;
+  darkFrom: string; darkTo: string; darkGlow: string; darkEdge: string;
+}
+
+const driveBlue: DriveSurface = {
+  pageFrom: "#010925", pageMid: "#092BAE", pageVivid: "#124BFF", pageTo: "#A3CEFF", pageGlow: "#16C6FF",
+  sheetFrom: "#E6F2FF", sheetMid: "#F7FBFF", sheetTo: "#D2E6FF",
+  ink: "#07173C", sub: "#425A7C", link: "#0847DB", divider: "rgba(23,58,100,0.125)",
+  cardFrom: "rgba(255,255,255,0.933)", cardTo: "rgba(255,255,255,0.514)", cardEdge: "#FFFFFF",
+  cardShadow: "0 6px 20px rgba(39,77,151,0.07), inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(137,192,255,0.16)",
+  icFill: "#E2EFFF", icInk: "#0847DB",
+  btnFrom: "#398AFF", btnMid: "#154FFB", btnTo: "#082DC0", btnEdge: "#4999FF",
+  btnShadow: "inset 0 2px 4px #91EAFF, inset 0 -3px 4px rgba(7,30,180,0.53), 0 6px 13px rgba(12,67,201,0.22)",
+  note: "rgba(248,252,255,0.506)",
+  goodFill: "#C7FAE9", goodInk: "#00654D", warnFill: "#FFE9C6", warnInk: "#794109",
+  barTrack: "#E2EFFF", barFrom: "#184BFD", barTo: "#00D2FA",
+  darkFrom: "#031342", darkTo: "#114FFF", darkGlow: "#00A3ED", darkEdge: "rgba(98,155,255,0.67)",
+};
+
+// The same system in the house green. The mint of a good tag and the amber of a warning do not
+// move: they have to stay legible as "yes" and "careful" once the brand itself is green.
+const driveGreen: DriveSurface = {
+  pageFrom: "#08150A", pageMid: "#234512", pageVivid: "#4D9124", pageTo: "#C8E8A8", pageGlow: "#A8F07A",
+  sheetFrom: "#EDF7E2", sheetMid: "#FAFDF6", sheetTo: "#DCEFC8",
+  ink: "#0F2606", sub: "#3F5B2E", link: "#2F6315", divider: "rgba(46,76,26,0.125)",
+  cardFrom: "rgba(255,255,255,0.933)", cardTo: "rgba(255,255,255,0.514)", cardEdge: "#FFFFFF",
+  cardShadow: "0 6px 20px rgba(60,102,30,0.07), inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(164,206,124,0.16)",
+  icFill: "#E7F4D9", icInk: "#2F6315",
+  btnFrom: "#6FBB38", btnMid: "#3B6E1D", btnTo: "#1E4210", btnEdge: "#86C65C",
+  btnShadow: "inset 0 2px 4px #D8F7B6, inset 0 -3px 4px rgba(20,62,10,0.53), 0 6px 13px rgba(45,96,20,0.22)",
+  note: "rgba(250,253,246,0.506)",
+  goodFill: "#C7FAE9", goodInk: "#00654D", warnFill: "#FFE9C6", warnInk: "#794109",
+  barTrack: "#E7F4D9", barFrom: "#3B6E1D", barTo: "#A8F07A",
+  darkFrom: "#0C2208", darkTo: "#2F6315", darkGlow: "#7CD93C", darkEdge: "rgba(134,198,92,0.67)",
+};
+
+const driveOrange: DriveSurface = {
+  ...driveBlue,
+  pageFrom: "#2A1203", pageMid: "#8A3D06", pageVivid: "#E07A17", pageTo: "#FFD9AC", pageGlow: "#FFB347",
+  sheetFrom: "#FFF1E2", sheetMid: "#FFFBF6", sheetTo: "#FFE4C8",
+  ink: "#3A1C05", sub: "#7A5634", link: "#9A4A08", divider: "rgba(110,66,20,0.125)",
+  cardShadow: "0 6px 20px rgba(151,88,39,0.07), inset 0 2px 3px #FFFFFF, inset 0 -2px 4px rgba(255,200,137,0.16)",
+  icFill: "#FFEBD6", icInk: "#9A4A08",
+  btnFrom: "#FFA02E", btnMid: "#E07A17", btnTo: "#A14D05", btnEdge: "#FFBE6B",
+  btnShadow: "inset 0 2px 4px #FFE2B8, inset 0 -3px 4px rgba(120,55,5,0.53), 0 6px 13px rgba(160,80,10,0.22)",
+  note: "rgba(255,251,246,0.506)",
+  barTrack: "#FFEBD6", barFrom: "#E07A17", barTo: "#FFC773",
+  darkFrom: "#2A1203", darkTo: "#A14D05", darkGlow: "#FFA02E", darkEdge: "rgba(255,190,107,0.67)",
+};
+
+// Night. The sheet is the part that changes character: by day it is a bright panel lifted off a
+// dark page, by night a dark panel lifted off a darker one, so the page has to drop further than
+// the sheet or the two read as a single slab.
+const driveDark: DriveSurface = {
+  pageFrom: "#040A02", pageMid: "#0E1A09", pageVivid: "#1E4210", pageTo: "#16240F", pageGlow: "#2F6315",
+  sheetFrom: "#16240F", sheetMid: "#1C2E13", sheetTo: "#101B0B",
+  ink: "#EAF6DE", sub: "#9CB68A", link: "#A8E07C", divider: "rgba(168,224,124,0.18)",
+  cardFrom: "rgba(40,60,28,0.86)", cardTo: "rgba(28,44,20,0.70)", cardEdge: "rgba(168,224,124,0.22)",
+  cardShadow: "0 6px 20px rgba(0,0,0,0.45), inset 0 2px 3px rgba(168,224,124,0.10), inset 0 -2px 4px rgba(0,0,0,0.30)",
+  icFill: "rgba(168,224,124,0.14)", icInk: "#A8E07C",
+  btnFrom: "#86C65C", btnMid: "#4D9124", btnTo: "#2C5A12", btnEdge: "#A8E07C",
+  btnShadow: "inset 0 2px 4px rgba(216,247,182,0.5), inset 0 -3px 4px rgba(10,30,5,0.6), 0 6px 13px rgba(0,0,0,0.4)",
+  note: "rgba(28,46,19,0.6)",
+  goodFill: "#123A2C", goodInk: "#7FE3C2", warnFill: "#3A2A10", warnInk: "#FFD79A",
+  barTrack: "rgba(168,224,124,0.16)", barFrom: "#4D9124", barTo: "#A8E07C",
+  darkFrom: "#050D03", darkTo: "#2C5A12", darkGlow: "#6FBB38", darkEdge: "rgba(134,198,92,0.5)",
+};
+
+const DRIVES: Record<ThemeName, DriveSurface> = { green: driveGreen, blue: driveBlue, orange: driveOrange, dark: driveDark };
+
+/** The driver palette, mutated in place alongside `color` so imports stay live. */
+export const drive: DriveSurface = { ...driveGreen };
+
 
 /** The active palette (mutated in place by applyTheme, so existing imports see the change). */
 export const color: typeof blue = { ...blue };
@@ -385,6 +492,7 @@ export function applyTheme(name: ThemeName) {
   version += 1;
   Object.assign(color, PALETTES[name]);
   Object.assign(stay, STAYS[name]);
+  Object.assign(drive, DRIVES[name]);
   const f = makeFont();
   for (const k of Object.keys(f) as (keyof typeof f)[]) Object.assign(font[k], f[k]);
 }
