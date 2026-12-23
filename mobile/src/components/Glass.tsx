@@ -2,7 +2,7 @@ import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { BLUR, BLUR_TINT, color, currentTheme, drive, radius, shadow } from "@/theme";
+import { BLUR, BLUR_TINT, color, currentTheme, drive, radius, shadowOf } from "@/theme";
 
 /**
  * The frosted surface every card, bar and sheet in Yölçi is made of.
@@ -40,7 +40,7 @@ export function Glass({
 }) {
   const fill = tone === "card" ? color.glassFill : tone === "deep" ? color.glassDeep : color.glassFill;
   return (
-    <View style={[{ borderRadius: corner, overflow: "hidden", borderWidth: 1, borderColor: color.glassEdge }, lift && shadow, style]}>
+    <View style={[{ borderRadius: corner, overflow: "hidden", borderWidth: 1, borderColor: color.glassEdge }, lift && shadowOf(), style]}>
       <BlurView
         intensity={tone === "bar" ? BLUR + 12 : BLUR}
         tint={BLUR_TINT[currentTheme()]}

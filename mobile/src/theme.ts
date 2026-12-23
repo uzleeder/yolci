@@ -99,7 +99,13 @@ const day = {
   // near-white and does the work the fill no longer does.
   btnGlass: "rgba(255,253,250,0.42)",
   btnGlassTo: "rgba(255,248,240,0.24)",
-  btnRim: "rgba(255,255,255,0.88)",
+  btnRim: "rgba(255,255,255,0.88)",
+  // The bottom bar's own two: the hairline round it, and the ring that lifts the raised middle
+  // button clear of it. Both were written as literals and so stayed the day's colours at night,
+  // where a pure-white line round the bar and a cream ring round the button are the brightest
+  // things on a charcoal screen.
+  barRim: "rgba(255,255,255,0.92)",
+  barRing: "#FFF0E2",
   // The sunset ramp, as the palette card gives it: EA6113, F88F22, FBB931, FFE3B3. The filled
   // button uses the first three and stops there. The fourth is too pale to carry white text --
   // about 1.7:1, where 4.5 is the floor -- so it belongs on a bar or a wash, not under a label.
@@ -156,7 +162,8 @@ const night: typeof day = {
   glassFill: "rgba(41,39,41,0.58)", glassDeep: "rgba(41,39,41,0.90)",
   glassEdge: "rgba(255,228,210,0.20)", glassSheen: "rgba(255,228,210,0.16)",
   btnGlass: "rgba(62,58,62,0.52)", btnGlassTo: "rgba(41,39,41,0.34)",
-  btnRim: "rgba(255,232,214,0.26)",
+  btnRim: "rgba(255,232,214,0.26)",
+  barRim: "rgba(255,232,214,0.22)", barRing: "rgba(41,39,41,0.92)",
   sunset1: "#EA6113", sunset2: "#F88F22", sunset3: "#FBB931", sunset4: "#FFE3B3",
   topFrom: "#201E20", topTo: "#141316", topInk: "#FAF4EE", topRule: "rgba(250,244,238,0.12)",
   topWash: "rgba(255,255,255,0.05)",
@@ -467,6 +474,42 @@ export const GLASS_BUTTON_SHADOW_NIGHT =
   "inset 0 1.5px 2px rgba(255,235,215,0.22), inset 0 -1.5px 2px rgba(0,0,0,0.30), " +
   "0 8px 18px rgba(0,0,0,0.38), 0 2px 5px rgba(0,0,0,0.26)";
 
+// The night lift.
+//
+// The day lift ends in `inset 1.5px 2px 3px rgba(255,255,255,0.93)` -- a near-opaque white glow
+// inside the top-left corner, which is right on paper and wrong on charcoal, where it is a pale
+// smear in the corner of every card. Night keeps the same geometry and swaps what the light is
+// made of: a thin warm inset instead of a white one, and black drops instead of brown.
+export const LIFT_NIGHT =
+  "0 10px 26px rgba(0,0,0,0.42), 0 2px 5px rgba(0,0,0,0.30), " +
+  "inset 1.5px 2px 3px rgba(255,235,215,0.13), inset -2px -3px 6px rgba(0,0,0,0.22)";
+
+/**
+ * The lift for the palette in force.
+ *
+ * It is a function and not a constant on purpose: a constant is read once, at module load, and
+ * every card in the app then carries the day's shadow for the rest of the session however many
+ * times the theme is switched. Called from inside a `themedStyles` factory, this is rebuilt
+ * with the rest of the sheet.
+ */
+export function lift(): string {
+  return current === "night" ? LIFT_NIGHT : LIFT;
+}
+
+export function shadowOf(): object {
+  return Platform.select({
+    ios: {
+      shadowColor: current === "night" ? "#000000" : "#84300F",
+      shadowOpacity: current === "night" ? 0.42 : 0.13,
+      shadowRadius: 26,
+      shadowOffset: { width: 0, height: 10 },
+    },
+    android: { elevation: 4 },
+    default: { boxShadow: lift() },
+  }) as object;
+}
+
+/** @deprecated Frozen at the day palette; use `shadowOf()` inside a themed style factory. */
 export const shadow = Platform.select({
   ios: { shadowColor: "#84300F", shadowOpacity: 0.13, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },
   android: { elevation: 4 },

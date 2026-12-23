@@ -5,7 +5,7 @@ import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
 import { PageHeader, goBack, type IconName } from "@/components/ui";
-import { color, radius, shadow, space } from "@/theme";
+import { color, radius, shadowOf, space } from "@/theme";
 
 import { INTER } from "@/lib/typeface";
 
@@ -138,7 +138,7 @@ export function BoardButton({
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [{ borderRadius: radius.pill, overflow: "hidden", opacity: disabled ? 0.45 : pressed ? 0.9 : 1 }, !ghost && shadow]}
+      style={({ pressed }) => [{ borderRadius: radius.pill, overflow: "hidden", opacity: disabled ? 0.45 : pressed ? 0.9 : 1 }, !ghost && shadowOf()]}
     >
       {ghost ? (
         <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.pill, borderWidth: 1, borderColor: color.glassEdge, overflow: "hidden" }}>

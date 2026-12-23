@@ -6,7 +6,7 @@ import { useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import { REGION_ART, taxi } from "@/lib/taxi";
 import { uzOut } from "@/lib/uz";
-import { color, radius, shadow, space } from "@/theme";
+import { color, radius, shadowOf, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 /** Explore Uzbekistan: the 14 regions of the guide. */
@@ -24,7 +24,7 @@ export default function Explore() {
         {data?.map((r) => {
           const name = r.names[lang] ?? r.name;
           return (
-            <Pressable key={r.id} accessibilityRole="button" onPress={() => router.push(`/explore/${r.id}`)} style={[{ width: "47%", height: 150, borderRadius: radius.lg, overflow: "hidden" }, shadow]}>
+            <Pressable key={r.id} accessibilityRole="button" onPress={() => router.push(`/explore/${r.id}`)} style={[{ width: "47%", height: 150, borderRadius: radius.lg, overflow: "hidden" }, shadowOf()]}>
               {REGION_ART[r.id] && <Image source={REGION_ART[r.id]} style={{ width: "100%", height: "100%" }} resizeMode="cover" accessibilityIgnoresInvertColors />}
               <LinearGradient colors={["rgba(43,22,14,0)", "rgba(43,22,14,0.8)"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 80 }} />
               <Text style={{ fontFamily: INTER.bold, position: "absolute", left: space.md, right: space.md, bottom: space.md, color: color.white, fontWeight: "800", fontSize: 15 }}>

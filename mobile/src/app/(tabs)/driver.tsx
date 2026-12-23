@@ -9,7 +9,7 @@ import { useAction, useLoad } from "@/hooks/useLoad";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { tashkentDate, tashkentDay, tashkentIso, tashkentTime, taxi, type DriverProfile, type RideRequest } from "@/lib/taxi";
-import { color, font, radius, shadow, space } from "@/theme";
+import { color, font, radius, shadowOf, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 /** Driver mode: registration and documents until Yölçi approves, then the driver dashboard. */
@@ -50,7 +50,7 @@ export function Become({ onApply }: { onApply: () => void }) {
   const { t } = useApp();
   return (
     <View style={{ gap: space.lg }}>
-      <LinearGradient colors={[color.ice, color.surface]} style={[{ borderRadius: radius.lg, alignItems: "center", padding: space.xl, gap: space.md }, shadow]}>
+      <LinearGradient colors={[color.ice, color.surface]} style={[{ borderRadius: radius.lg, alignItems: "center", padding: space.xl, gap: space.md }, shadowOf()]}>
         <LinearGradient colors={[color.headerFrom, color.btnFrom]} start={{x:0,y:0}} end={{x:1,y:1}} style={{ width: "100%", borderRadius: 23, padding: 10 }}>
           <Image alt="" source={require("../../../assets/sangardak/car.webp")} resizeMode="contain" style={{ width: "100%", height: 145 }} />
         </LinearGradient>

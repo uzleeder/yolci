@@ -29,7 +29,7 @@ import { GlassLayers, PageBackground, Sheet } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
-import { BUTTON_SHADOW, GLASS_BUTTON_SHADOW, GLASS_BUTTON_SHADOW_NIGHT, color, currentTheme, drive, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+import { BUTTON_SHADOW, GLASS_BUTTON_SHADOW, GLASS_BUTTON_SHADOW_NIGHT, color, currentTheme, drive, font, radius, shadowOf, space, touch, themedStyles } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 export function Screen({
@@ -659,7 +659,7 @@ const styles = themedStyles(() => ({
     borderRadius: radius.lg,
     padding: 17,
     gap: 14,
-    ...shadow,
+    ...shadowOf(),
   },
   // The design's button, from its glass layer: `height:56; border-radius:28; border:1px #598fff`
   // over the `--blue` gradient, carrying `--buttonshadow` -- a bright inset along the top, a

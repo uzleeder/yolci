@@ -1,11 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
-import { LIFT, color, radius } from "@/theme";
+import { color, lift, radius, themedStyles } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 type Glyph = keyof typeof Ionicons.glyphMap;
@@ -75,7 +75,7 @@ export function BottomBar({ selected, onSelect, onLongPress }: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   // Bar B of the design, to its glass layer's numbers:
   //   nav { height:69; margin:auto 13px 23px; padding:5px 6px; border-radius:37;
   //         border:1.4px solid white; box-shadow: var(--lift), 0 4px 22px #2555ab29 }
@@ -84,8 +84,8 @@ const styles = StyleSheet.create({
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     height: 70, paddingHorizontal: 5, paddingVertical: 5, borderRadius: radius.bar,
     backgroundColor: "transparent",
-    borderWidth: 1.4, borderColor: "#FFFFFF",
-    boxShadow: LIFT + ", 0 4px 22px rgba(115,39,4,0.16)",
+    borderWidth: 1.4, borderColor: color.barRim,
+    boxShadow: lift() + ", 0 4px 22px rgba(115,39,4,0.16)",
   },
   tab: { flexBasis: 0, flexGrow: 1, minWidth: 0, alignItems: "stretch", justifyContent: "center" },
   /** The middle one is the action: wider, and lifted clear of the bar. */
@@ -97,15 +97,17 @@ const styles = StyleSheet.create({
     width: 61, height: 61, borderRadius: 31,
     alignItems: "center", justifyContent: "center", overflow: "hidden",
     borderWidth: 2, borderColor: color.sunset3,
-    boxShadow: "inset 1px 3px 5px #FFD79B, inset 0 -3px 8px #9A3105, 0 5px 13px rgba(230,81,0,0.27), 0 0 0 4px #FFF0E2",
+    boxShadow:
+      "inset 1px 3px 5px rgba(255,215,155,0.85), inset 0 -3px 8px rgba(154,49,5,0.75), " +
+      `0 5px 13px rgba(230,81,0,0.27), 0 0 0 4px ${color.barRing}`,
   },
   routeGloss: {
-    position: "absolute", top: 3, left: 12, width: 32, height: 14, borderRadius: 7,
-    backgroundColor: "rgba(255,255,255,0.27)",
+    position: "absolute", top: 0, left: 0, right: 0, height: 30, borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30, backgroundColor: "rgba(255,255,255,0.17)",
   },
   badge: {
     position: "absolute", top: 2, right: 8, minWidth: 16, height: 16,
     alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: "#C92B45",
   },
   count: { fontFamily: INTER.bold, color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
-});
+}));
