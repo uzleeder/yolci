@@ -89,6 +89,7 @@ const day = {
   dangerTo: "#A0082B",
   star: "#F5A623",
   successSoft: "#C7FAE9",
+  warnInk: "#8A5A00",
   warnSoft: "#FFEEDA",
   glassFill: "rgba(255,252,248,0.54)",
   glassDeep: "rgba(255,252,248,0.88)",
@@ -106,6 +107,7 @@ const day = {
   // things on a charcoal screen.
   barRim: "rgba(255,255,255,0.92)",
   barRing: "#FFF0E2",
+  sheetRim: "#FFFFFF",
   // The sunset ramp, as the palette card gives it: EA6113, F88F22, FBB931, FFE3B3. The filled
   // button uses the first three and stops there. The fourth is too pale to carry white text --
   // about 1.7:1, where 4.5 is the floor -- so it belongs on a bar or a wash, not under a label.
@@ -159,11 +161,13 @@ const night: typeof day = {
   // charcoal, so night keeps your error colours instead: #FFADB3 on #49272E.
   dangerFrom: "#8E2733", dangerTo: "#49272E",
   successSoft: "#173E34", warnSoft: "#483718",
+  warnInk: "#FFD07A",
   glassFill: "rgba(41,39,41,0.58)", glassDeep: "rgba(41,39,41,0.90)",
   glassEdge: "rgba(255,228,210,0.20)", glassSheen: "rgba(255,228,210,0.16)",
   btnGlass: "rgba(62,58,62,0.52)", btnGlassTo: "rgba(41,39,41,0.34)",
   btnRim: "rgba(255,232,214,0.26)",
   barRim: "rgba(255,232,214,0.22)", barRing: "rgba(41,39,41,0.92)",
+  sheetRim: "rgba(255,232,214,0.16)",
   sunset1: "#EA6113", sunset2: "#F88F22", sunset3: "#FBB931", sunset4: "#FFE3B3",
   topFrom: "#201E20", topTo: "#141316", topInk: "#FAF4EE", topRule: "rgba(250,244,238,0.12)",
   topWash: "rgba(255,255,255,0.05)",
@@ -470,6 +474,18 @@ export const GLASS_BUTTON_SHADOW =
   "inset 0 1.5px 2px rgba(255,255,255,0.95), inset 0 -1.5px 2px rgba(120,72,40,0.10), " +
   "0 8px 18px rgba(96,54,24,0.13), 0 2px 5px rgba(96,54,24,0.09)";
 
+/**
+ * The glass button's shadow for the palette in force.
+ *
+ * The first version of this picked between day and night by asking which surface the button was
+ * on -- the driver's side got the night pair, the passenger's the day pair. That is the wrong
+ * question: the passenger's side has a night palette too, and on it every glass button carried
+ * a 0.95 white inset. Ask the palette, not the surface.
+ */
+export function glassButtonShadow(): string {
+  return current === "night" ? GLASS_BUTTON_SHADOW_NIGHT : GLASS_BUTTON_SHADOW;
+}
+
 export const GLASS_BUTTON_SHADOW_NIGHT =
   "inset 0 1.5px 2px rgba(255,235,215,0.22), inset 0 -1.5px 2px rgba(0,0,0,0.30), " +
   "0 8px 18px rgba(0,0,0,0.38), 0 2px 5px rgba(0,0,0,0.26)";
@@ -483,6 +499,34 @@ export const GLASS_BUTTON_SHADOW_NIGHT =
 export const LIFT_NIGHT =
   "0 10px 26px rgba(0,0,0,0.42), 0 2px 5px rgba(0,0,0,0.30), " +
   "inset 1.5px 2px 3px rgba(255,235,215,0.13), inset -2px -3px 6px rgba(0,0,0,0.22)";
+
+/**
+ * The lit inset that makes a surface look like it has a face.
+ *
+ * On paper it is white; on charcoal white is wrong, and not only because it is too bright. A
+ * warm inset on a dark ground also reads far stronger per unit of alpha than the same figure
+ * does on a light one, so night takes roughly a third of the strength asked for, in the
+ * palette's own warm tint rather than in white.
+ *
+ * `strength` is the day figure, which is how these were all written before: a call site asking
+ * for 0.31 still means "what 0.31 looked like in daylight".
+ */
+export function sheen(strength: number): string {
+  return current === "night"
+    ? `rgba(255,235,215,${(strength * 0.34).toFixed(3)})`
+    : `rgba(255,255,255,${strength})`;
+}
+
+/**
+ * A drop shadow's colour. The day palette drops a warm brown, which on charcoal is invisible at
+ * best and a muddy halo at worst; night drops black, and harder, because a dark surface needs
+ * more of it before the shape lifts at all.
+ */
+export function drop(strength: number): string {
+  return current === "night"
+    ? `rgba(0,0,0,${Math.min(1, strength * 2.2).toFixed(3)})`
+    : `rgba(143,64,13,${strength})`;
+}
 
 /**
  * The lift for the palette in force.

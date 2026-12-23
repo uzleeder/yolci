@@ -1,5 +1,5 @@
 import { Exo2_800ExtraBold_Italic, useFonts } from "@expo-google-fonts/exo-2";
-import { router, Stack, usePathname } from "expo-router";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
@@ -51,6 +51,11 @@ function Themed() {
       <SafeAreaProvider>
         <OverlayHost>
         <StatusBar style="light" />
+        {/* The navigator paints its own container before any screen is drawn, and left to
+            itself that is React Navigation's light grey -- which on the night palette is a
+            pale frame round the app and a flash of it between screens. `contentStyle` below
+            covers the screen but not the container, so the container is told as well. */}
+        <ThemeProvider value={navTheme(theme)}>
         <Stack
           screenOptions={{
             headerShown: false,
@@ -60,8 +65,30 @@ function Themed() {
             headerTitleStyle: { fontFamily: INTER.bold, color: color.text, fontWeight: "700" },
           }}
         />
+        </ThemeProvider>
         </OverlayHost>
       </SafeAreaProvider>
     </PhoneFrame>
   );
+}
+
+/**
+ * React Navigation's own theme, in our colours.
+ *
+ * Only what the navigator itself paints: the container behind the screens, and the card and
+ * border it uses for any chrome it draws. Everything a screen renders comes from `color`.
+ */
+function navTheme(theme: string) {
+  const base = theme === "night" ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: color.background,
+      card: color.surface,
+      text: color.text,
+      border: color.line,
+      primary: color.primary,
+    },
+  };
 }

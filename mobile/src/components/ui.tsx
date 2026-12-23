@@ -29,7 +29,7 @@ import { GlassLayers, PageBackground, Sheet } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
-import { BUTTON_SHADOW, GLASS_BUTTON_SHADOW, GLASS_BUTTON_SHADOW_NIGHT, color, currentTheme, drive, font, radius, shadowOf, space, touch, themedStyles } from "@/theme";
+import { BUTTON_SHADOW, glassButtonShadow, color, currentTheme, drive, drop, font, radius, shadowOf, sheen, space, themedStyles, touch } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 export function Screen({
@@ -213,7 +213,7 @@ export function Button({
         // The rim. On a filled button it is the lit top edge of the orange itself; on glass it
         // is near-white, because there is no fill to catch the light.
         { borderColor: primary ? color.sunset3 : color.btnRim },
-        !primary && { boxShadow: onDrive ? GLASS_BUTTON_SHADOW_NIGHT : GLASS_BUTTON_SHADOW },
+        !primary && { boxShadow: glassButtonShadow() },
         (disabled || busy) && { opacity: 0.5 },
         pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
         style,
@@ -306,7 +306,7 @@ export function Hub({
           borderColor: onDark ? "rgba(255,255,255,0.34)" : color.btnRim,
           boxShadow: onDark
             ? "inset 0 1.5px 2px rgba(255,255,255,0.26), 0 6px 14px rgba(0,0,0,0.20)"
-            : GLASS_BUTTON_SHADOW,
+            : glassButtonShadow(),
         },
         pressed && { opacity: 0.85 },
       ]}
@@ -355,18 +355,26 @@ export function Money({ amount, style }: { amount: number; style?: object }) {
   return <Text style={[font.money, style]}>{som(amount)} {lang === "ru" ? "сум" : lang === "uz" ? "söm" : "soʻm"}</Text>;
 }
 
-const tones = (): Record<string, [string, string]> => ({
-  confirmed: [color.success, "#E3F6EE"],
-  completed: [color.success, "#E3F6EE"],
-  approved: [color.success, "#E3F6EE"],
-  accepted: [color.success, "#E3F6EE"],
-  published: [color.primary, color.ice],
-  in_progress: [color.primary, color.ice],
-  pending: ["#8A5A00", "#FDF1DC"],
-  awaiting_payment: ["#8A5A00", "#FDF1DC"],
-  submitted: ["#8A5A00", "#FDF1DC"],
-  open: ["#8A5A00", "#FDF1DC"],
-});
+// The pills' two colours, ink over fill. These were written as pale literals -- a mint and a
+// cream -- which is right on paper and is a lit lozenge on charcoal. The palette already
+// carries both halves for both themes (successSoft and warnSoft), so the pills ask it.
+const tones = (): Record<string, [string, string]> => {
+  const good: [string, string] = [color.success, color.successSoft];
+  const waiting: [string, string] = [color.warnInk, color.warnSoft];
+  const going: [string, string] = [color.primary, color.ice];
+  return {
+    confirmed: good,
+    completed: good,
+    approved: good,
+    accepted: good,
+    published: going,
+    in_progress: going,
+    pending: waiting,
+    awaiting_payment: waiting,
+    submitted: waiting,
+    open: waiting,
+  };
+};
 
 export function Status({ status }: { status: string }) {
   const { t } = useApp();
@@ -643,7 +651,7 @@ const styles = themedStyles(() => ({
   dLineIcon: { width: 38, height: 38, borderRadius: 14, backgroundColor: drive.icFill, alignItems: "center", justifyContent: "center" },
   dLineValue: { fontFamily: INTER.bold, fontSize: 15.5, fontWeight: "700", color: drive.ink, letterSpacing: -0.4, lineHeight: 21 },
   dLineLabel: { fontFamily: INTER.regular, fontSize: 13, color: drive.sub, letterSpacing: -0.22, lineHeight: 18 },
-  dNote: { flexDirection: "row", alignItems: "flex-start", gap: 9, borderRadius: 17, borderWidth: 1, borderColor: "#FFFFFF", backgroundColor: drive.note, padding: 13 },
+  dNote: { flexDirection: "row", alignItems: "flex-start", gap: 9, borderRadius: 17, borderWidth: 1, borderColor: color.sheetRim, backgroundColor: drive.note, padding: 13 },
   dNoteText: { flex: 1, fontFamily: INTER.regular, fontSize: 14, color: drive.sub, letterSpacing: -0.4, lineHeight: 19 },
   screen: { flex: 1, backgroundColor: color.background },
 
@@ -692,12 +700,12 @@ const styles = themedStyles(() => ({
   segmentActive: { backgroundColor: color.primary },
   segmentText: { fontFamily: INTER.bold, fontWeight: "700", color: color.navy, fontSize: 14 },
   stepper: { flexDirection: "row", alignItems: "center", gap: space.md },
-  stepBtn: { width: touch, height: touch, borderRadius: radius.pill, backgroundColor: color.btnGlass, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.btnRim, boxShadow: GLASS_BUTTON_SHADOW },
+  stepBtn: { width: touch, height: touch, borderRadius: radius.pill, backgroundColor: color.btnGlass, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.btnRim, boxShadow: glassButtonShadow() },
   stepText: { fontFamily: INTER.bold, fontSize: 24, color: color.primary, fontWeight: "700" },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.btnGlass, borderWidth: 1, borderColor: color.btnRim, justifyContent: "center", boxShadow: GLASS_BUTTON_SHADOW },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.btnGlass, borderWidth: 1, borderColor: color.btnRim, justifyContent: "center", boxShadow: glassButtonShadow() },
   chipActive: { backgroundColor: color.primary, borderColor: color.primary },
   chipText: { fontFamily: INTER.bold, fontWeight: "600", color: color.navy },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.btnGlass, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.btnRim, boxShadow: GLASS_BUTTON_SHADOW },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.btnGlass, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.btnRim, boxShadow: glassButtonShadow() },
   badgeDot: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
   pageHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 64, paddingHorizontal: 16, paddingBottom: 8 },
@@ -710,7 +718,7 @@ const styles = themedStyles(() => ({
   headerCircle: {
     width: 43, height: 43, borderRadius: 22, alignItems: "center", justifyContent: "center",
     backgroundColor: color.hubFill, borderWidth: 1, borderColor: color.hubEdge,
-    boxShadow: "inset 0 1px 1px rgba(255,255,255,0.5), 0 5px 12px rgba(66,32,8,0.13)",
+    boxShadow: `inset 0 1px 1px ${sheen(0.5)}, 0 5px 12px ${drop(0.13)}`,
   },
   stepLabel: { fontFamily: INTER.bold, fontSize: 12, fontWeight: "700", color: color.muted, letterSpacing: 0.6, textTransform: "uppercase" },
   bar: { height: 6, borderRadius: radius.pill, backgroundColor: color.ice, overflow: "hidden" },

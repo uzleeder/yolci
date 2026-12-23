@@ -5,7 +5,7 @@ import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassLayers } from "@/components/Glass";
 import { PageHeader, goBack, type IconName } from "@/components/ui";
-import { color, radius, shadowOf, space } from "@/theme";
+import { color, drop, radius, shadowOf, sheen, space } from "@/theme";
 
 import { INTER } from "@/lib/typeface";
 
@@ -60,7 +60,7 @@ export function TripStatus({
         flexDirection: "row", alignItems: "center", gap: 11, minHeight: 100, padding: 15,
         marginHorizontal: 16, marginVertical: 6, borderRadius: 18,
         borderWidth: 1, borderColor: color.liveEdge,
-        boxShadow: "inset 0 2px 3px rgba(255,255,255,0.31), 0 4px 13px rgba(66,32,8,0.18)",
+        boxShadow: `inset 0 2px 3px ${sheen(0.31)}, 0 4px 13px ${drop(0.18)}`,
       }}
     >
       <View

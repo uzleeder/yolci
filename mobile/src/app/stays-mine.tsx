@@ -9,7 +9,7 @@ import { stays, type Stay } from "@/lib/stays";
 import { useApp } from "@/lib/state";
 import type { TxKey } from "@/lib/strings";
 import { INTER } from "@/lib/typeface";
-import { color, radius, space, stay } from "@/theme";
+import { color, drop, radius, space, stay } from "@/theme";
 
 const TONE: Record<string, [string, string]> = {
   requested: ["#794109", "#FFE9C6"],
@@ -33,7 +33,7 @@ export default function MyStays() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 140, gap: 15 }}>
         {/* The design's three-way switch. Each one goes somewhere real: the first two to the
             trips screen on the tab they name, the third being this screen. */}
-        <View style={seg}>
+        <View style={seg()}>
           <SegTab label={t("upcoming")} onPress={() => router.navigate("/(tabs)/trips")} />
           <SegTab label={t("completed")} onPress={() => router.navigate("/(tabs)/trips?tab=completed")} />
           <SegTab label={t("stayHotels")} on />
@@ -60,14 +60,17 @@ export default function MyStays() {
   );
 }
 
-const seg = {
+// A function, not an object. Read once at module load it would copy whichever palette happened
+// to be in force then and keep it for the session, which is how this had the day's pale fill
+// on the night theme.
+const seg = () => ({
   flexDirection: "row" as const,
   gap: 4,
   padding: 4,
   borderRadius: 40,
-  backgroundColor: "rgba(255,255,255,0.55)",
-  boxShadow: "inset 1px 2px 7px rgba(143,64,13,0.10)",
-};
+  backgroundColor: color.btnGlass,
+  boxShadow: `inset 1px 2px 7px ${drop(0.1)}`,
+});
 
 function SegTab({ label, on, onPress }: { label: string; on?: boolean; onPress?: () => void }) {
   return (

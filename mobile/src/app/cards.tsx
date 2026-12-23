@@ -9,7 +9,7 @@ import { BRANDS, expired, expiry, read, spaced } from "@/lib/cards";
 import { useApp } from "@/lib/state";
 import { taxi, type PaymentCard } from "@/lib/taxi";
 import { INTER } from "@/lib/typeface";
-import { color, radius, space } from "@/theme";
+import { color, drop, radius, space } from "@/theme";
 
 export default function Cards() {
   const { t } = useApp();
@@ -59,7 +59,7 @@ function AddButton({ empty, onPress }: { empty: boolean; onPress: () => void }) 
         style={{
           width: 86, height: 86, borderRadius: 43, backgroundColor: color.surface,
           alignItems: "center", justifyContent: "center",
-          boxShadow: "0 10px 24px rgba(143,64,13,0.20)",
+          boxShadow: `0 10px 24px ${drop(0.2)}`,
         }}
       >
         <Icon name="add" size={36} tint={color.primary} />

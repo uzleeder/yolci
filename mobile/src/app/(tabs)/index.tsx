@@ -16,7 +16,7 @@ import { INTER } from "@/lib/typeface";
 
 /** Passenger home with a compact route picker and optional ride preferences. */
 export default function Home() {
-  const { t, me, lang, config, places } = useApp();
+  const { t, me, lang, config, places, unread } = useApp();
   const insets = useSafeAreaInsets();
   const [chosenOrigin, setOrigin] = useState<string>();
   const origin = chosenOrigin ?? config?.default_origin_id ?? "";
@@ -68,8 +68,15 @@ export default function Home() {
           style={{ paddingHorizontal: 21, paddingTop: insets.top + 14, height: 280 + insets.top, overflow: "hidden" }}>
           {/* The scene is painted in daylight; after dark it is dimmed rather than swapped, so
               the header still has a horizon in it without lighting up the top of the screen. */}
+          {/* Flush with the bottom of the header, not 18 above it. Raised, the scene left an
+              18-pixel strip of bare header gradient under it, and the card only covers the
+              middle 370 of 402, so the strip showed down both margins as a warm band cutting
+              across the picture. In daylight it blended into the wash and nobody saw it; at
+              night the header's third stop is a brown, and the band was the first thing you
+              saw. The card still overlaps the scene -- it is pulled up over it -- so nothing
+              is lost by letting the picture reach the edge it is measured from. */}
           <Image alt="" source={require("../../../assets/sangardak/road.webp")} resizeMode="cover"
-            style={{ position: "absolute", bottom: 18, width: "100%", left: 0, height: 163, opacity: night ? 0.38 : 1 }} />
+            style={{ position: "absolute", bottom: 0, width: "100%", left: 0, height: 163, opacity: night ? 0.38 : 1 }} />
           {/* A soft wash of the header's own top colour, so the wordmark and the greeting keep
               their contrast wherever the scene happens to be light. */}
           <LinearGradient pointerEvents="none" colors={[color.heroVeil, color.heroVeilSoft, "transparent"]}
@@ -78,7 +85,12 @@ export default function Home() {
             <Wordmark size={31} />
             <View style={{ flex: 1 }} />
             <Hub icon="globe-outline" label={lang.toUpperCase()} accessibilityLabel={t("language")} onPress={() => router.push("/settings")} />
-            {features.includes("tai") && <Hub icon="sparkles-outline" label="T-AI" accessibilityLabel={t("taiTitle")} onPress={() => router.push("/tai")} />}
+            {/* Alerts, not T-AI. The assistant is not finished, and a hub in the most prominent
+                corner of the home screen is a promise that it is. This one opens the inbox and
+                carries the unread mark from the server, so it says something true. T-AI keeps
+                its row in the account menu, where it is offered rather than advertised. */}
+            <Hub icon="notifications-outline" label={t("navAlerts")} accessibilityLabel={t("tabInbox")}
+              dot={unread > 0} onPress={() => router.push("/(tabs)/inbox")} />
           </View>
           <View style={{ marginTop: 16, alignItems: "flex-start", gap: 3 }}>
             {me?.display_name && <Text style={[font.body, { color: color.muted }]} numberOfLines={1}>{t("hello", { name: me.display_name.split(" ")[0] })}</Text>}
