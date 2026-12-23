@@ -520,7 +520,7 @@ export const TX = {
   ),
   // --- redesign: SMS sign-in, home, explore, T-AI, support ----------------------------------------
   phoneTitle: t("Your phone number", "Telefon raqamingiz", "Ваш номер телефона"),
-  phoneHint: t("We send a 6-digit code by SMS.", "SMS orqali 6 xonali kod yuboramiz.", "Мы отправим 6-значный код по SMS."),
+  phoneHint: t("We send a {n}-digit code by SMS.", "SMS orqali {n} xonali kod yuboramiz.", "Мы отправим {n}-значный код по SMS."),
   sendCode: t("Send code", "Kod yuborish", "Отправить код"),
   codeTitle: t("Enter the code", "Kodni kiriting", "Введите код"),
   codeSent: t("Code sent to {phone}.", "Kod {phone} raqamiga yuborildi.", "Код отправлен на {phone}."),

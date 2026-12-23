@@ -27,6 +27,8 @@ export interface TaxiConfig {
   sms_development?: boolean;
   /** The fixed development code, when one is configured. Never set in production. */
   sms_dev_code?: string | null;
+  /** Digits in a sign-in code. The code box is built to this, never to a guess. */
+  otp_digits?: number;
   payment_methods: string[];
   home_regions: string[];
   /** Where place pickers start (a setting: YOLCI_TAXI_DEFAULT_ORIGIN_ID). */

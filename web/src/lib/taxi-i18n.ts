@@ -26,9 +26,9 @@ export const TX = {
   signInTitle: t("Sign in to Yölçi admin", "Yölçi admin paneliga kirish", "Вход в админ-панель Yölçi"),
   orWithPhone: t("or with your phone", "yoki telefon raqami bilan", "или по номеру телефона"),
   signInWhy: t(
-    "Enter your phone number. We send a 6-digit code by SMS.",
-    "Telefon raqamingizni kiriting. SMS orqali 6 xonali kod yuboramiz.",
-    "Введите номер телефона. Мы отправим 6-значный код по SMS.",
+    "Enter your phone number. We send a {n}-digit code by SMS.",
+    "Telefon raqamingizni kiriting. SMS orqali {n} xonali kod yuboramiz.",
+    "Введите номер телефона. Мы отправим {n}-значный код по SMS.",
   ),
   phone: t("Phone number", "Telefon raqami", "Номер телефона"),
   sendCode: t("Send code", "Kod yuborish", "Отправить код"),

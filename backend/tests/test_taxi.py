@@ -11,6 +11,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.taxi import sms
@@ -992,6 +993,35 @@ def test_the_screens_are_told_the_development_code(taxi):
     assert told["sms_development"] is True and told["sms_dev_code"] == "424242"
     plain = TestClient(sms_app(taxi)).get(f"{API}/config").json()
     assert plain["sms_dev_code"] is None
+
+
+# --- how long a code is --------------------------------------------------------------------------
+def test_a_code_has_the_configured_number_of_digits(taxi):
+    """Four digits where the deployment asks for four, six where it does not say."""
+    short = sms_app(taxi, otp_code_digits=4)
+    c = TestClient(short)
+    assert c.post(f"{API}/auth/sms/send", json={"phone": "+998907775511"}).status_code == 202
+    code = short.state.taxi_sms.code()
+    assert len(code) == 4 and code.isdigit()
+    assert c.post(f"{API}/auth/sms/verify", json={"phone": "+998907775511", "code": code}).status_code == 200
+
+    plain = sms_app(taxi)
+    TestClient(plain).post(f"{API}/auth/sms/send", json={"phone": "+998907775512"})
+    assert len(plain.state.taxi_sms.code()) == 6
+
+
+def test_the_apps_are_told_how_long_a_code_is(taxi):
+    """The code box is built to this, so a client that guessed six would never accept four."""
+    assert TestClient(sms_app(taxi, otp_code_digits=4)).get(f"{API}/config").json()["otp_digits"] == 4
+    assert TestClient(sms_app(taxi)).get(f"{API}/config").json()["otp_digits"] == 6
+
+
+def test_a_development_code_of_the_wrong_length_is_refused_at_startup():
+    """Six digits against a four-digit box is a sign-in nobody can complete; say so early."""
+    with pytest.raises(ValidationError, match="must have 4 digits"):
+        Settings(otp_code_digits=4, otp_dev_code="424242")
+    # And the matching pair is accepted.
+    assert Settings(otp_code_digits=4, otp_dev_code="0000").otp_dev_code == "0000"
 
 
 def test_the_womens_seats_are_kept_for_women(taxi):

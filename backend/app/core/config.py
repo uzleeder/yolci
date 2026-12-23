@@ -148,10 +148,32 @@ class Settings(BaseSettings):
     # log every time. Production refuses it below, because it would let anybody sign in as
     # anybody. It changes only what the code is: the resend wait, the hourly limit, the single
     # use and the expiry all still apply.
-    otp_dev_code: str | None = Field(default=None, pattern=r"^\d{6}$")
+    otp_dev_code: str | None = Field(default=None, pattern=r"^\d{4,8}$")
+    # How many digits a sign-in code has. Four is what most Uzbek services send and what people
+    # here expect to retype; six is the safer default, so a deployment that wants four says so.
+    # It is worth knowing what the trade costs: four digits is ten thousand combinations against
+    # a million, so a single code is a hundred times easier to guess. What keeps that from
+    # mattering is the limits around it -- five attempts per code, five codes per number per
+    # hour, one use, and an expiry -- which together allow far too few guesses to be worth
+    # anybody's while. Those limits are the protection, not the length, and they must stay.
+    otp_code_digits: int = Field(default=6, ge=4, le=8)
     otp_max_per_phone_per_hour: int = Field(default=5, ge=1, le=30)
     # Phone numbers allowed to sign in (country codes). Uzbekistan for the pilot.
     phone_prefixes: list[str] = Field(default_factory=lambda: ["+998"])
+
+    @model_validator(mode="after")
+    def _dev_code_fits(self) -> Settings:
+        """A fixed development code must be as long as the codes this deployment issues.
+
+        Otherwise the sign-in box, which is built to the configured length, can never hold the
+        code it is waiting for, and local sign-in breaks with nothing in the log to say why.
+        """
+        if self.otp_dev_code and len(self.otp_dev_code) != self.otp_code_digits:
+            raise ValueError(
+                f"YOLCI_OTP_DEV_CODE must have {self.otp_code_digits} digits "
+                f"(YOLCI_OTP_CODE_DIGITS); it has {len(self.otp_dev_code)}"
+            )
+        return self
 
     @model_validator(mode="after")
     def _production_safety(self) -> Settings:

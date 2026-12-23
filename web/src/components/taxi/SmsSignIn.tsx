@@ -16,6 +16,9 @@ export function SmsSignIn({ next }: { next?: string }) {
   const tx = useTx();
   const router = useRouter();
   const { config } = useTaxiData();
+  // How long a code is belongs to the server: it issues them, and a box built to a different
+  // length can never hold one. Six until the config arrives, which is what the server defaults to.
+  const digits = config?.otp_digits ?? 6;
   const [local, setLocal] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -81,7 +84,7 @@ export function SmsSignIn({ next }: { next?: string }) {
         <Tx k="signInTitle" />
       </h1>
       <p className="text-sm text-muted">
-        <Tx k="signInWhy" />
+        <Tx k="signInWhy" vars={{ n: digits }} />
       </p>
       {!sentTo && <TelegramLoginButton onSignedIn={done} />}
       {!sentTo ? (
@@ -125,14 +128,14 @@ export function SmsSignIn({ next }: { next?: string }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             required
-            pattern="\d{6}"
-            maxLength={6}
+            pattern={`\\d{${digits}}`}
+            maxLength={digits}
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, digits))}
             className={`${input} text-center text-2xl tracking-[0.5em]`}
             aria-label={tx("code")}
           />
-          <button type="submit" disabled={busy || code.length !== 6} className={`${primary} w-full`}>
+          <button type="submit" disabled={busy || code.length !== digits} className={`${primary} w-full`}>
             <Tx k="verify" />
           </button>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

@@ -60,6 +60,11 @@ class TaxiConfigOut(BaseModel):
     sms_dev_code: str | None = Field(
         default=None, description="The fixed development code, so the sign-in screen can show it."
     )
+    otp_digits: int = Field(
+        default=6,
+        description="Digits in a sign-in code. The apps build their code box to this, rather "
+        "than assuming a length, so changing it on the server changes it everywhere.",
+    )
     support_phone: str | None = None
     support_email: str | None = None
     features: list[str] = Field(
@@ -679,7 +684,12 @@ class SmsSendOut(BaseModel):
 
 class SmsVerifyIn(BaseModel):
     phone: str = Field(min_length=9, max_length=20)
-    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    # Four to eight digits, the range YOLCI_OTP_CODE_DIGITS allows. The exact length is not
+    # pinned here on purpose: a deployment that issues four-digit codes would otherwise have
+    # the API refuse its own codes before verify_code ever sees them, and the caller would get
+    # a schema error rather than "wrong code". Whether the digits are right is verify_code's
+    # business, with the attempt counter behind it.
+    code: str = Field(min_length=4, max_length=8, pattern=r"^\d{4,8}$")
     mobile: bool = Field(default=False, description="The app: return a Bearer token instead of cookies.")
 
 

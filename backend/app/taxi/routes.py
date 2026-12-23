@@ -90,6 +90,7 @@ def config(tx: TaxiDep) -> s.TaxiConfigOut:
         sms_login=tx.request.app.state.taxi_sms is not None,
         sms_development=st.sms_provider == "console",
         sms_dev_code=None if st.is_production else st.otp_dev_code,
+        otp_digits=st.otp_code_digits,
         support_phone=st.taxi_support_phone,
         support_email=st.taxi_support_email,
         features=list(st.taxi_app_features),

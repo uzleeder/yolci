@@ -195,7 +195,8 @@ def issue_code(db: DbSession, settings: Settings, phone: str, now: datetime) -> 
         raise RateLimited("Too many codes for this number. Try again in an hour.")
     # A fixed code is allowed only on a development machine; Settings refuses it in production.
     fixed = settings.otp_dev_code if not settings.is_production else None
-    code = fixed or f"{secrets.randbelow(1_000_000):06d}"
+    n = settings.otp_code_digits
+    code = fixed or f"{secrets.randbelow(10**n):0{n}d}"
     salt = secrets.token_hex(16)
     expires = now + timedelta(minutes=settings.otp_ttl_minutes)
     db.add(

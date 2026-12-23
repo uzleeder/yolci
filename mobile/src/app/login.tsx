@@ -26,6 +26,8 @@ const HOME = (framedAsDriver ? "/(tabs)/driver" : "/(tabs)") as never;
 
 export default function Login() {
   const { t, config, signIn, refreshMe } = useApp();
+  // The server decides how long a sign-in code is; six until its config has arrived.
+  const codeDigits = config?.otp_digits ?? 6;
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const complete = useCallback((hasName: boolean) => {
     if (returnTo === "stay" && router.canGoBack()) {
@@ -110,7 +112,7 @@ export default function Login() {
   }
 
   async function confirm(value = code) {
-    if (!sentTo || value.length !== 6) return;
+    if (!sentTo || value.length !== codeDigits) return;
     const r = await verify.run(() => taxi.smsVerify(sentTo, value));
     if (!r) return;
     await signIn(r.token);
@@ -194,7 +196,9 @@ export default function Login() {
   }
 
   if (sentTo) {
-    const boxes = Array.from({ length: 6 }, (_, i) => code[i] ?? "");
+    // As many boxes as the server issues digits -- drawing six for a four-digit code would
+    // leave two empty squares that never fill, and the eye reads that as a broken screen.
+    const boxes = Array.from({ length: codeDigits }, (_, i) => code[i] ?? "");
     return (
       <Screen>
         {header}
@@ -210,14 +214,14 @@ export default function Login() {
           ref={codeInput}
           value={code}
           onChangeText={(v) => {
-            const next = v.replace(/\D/g, "").slice(0, 6);
+            const next = v.replace(/\D/g, "").slice(0, codeDigits);
             setCode(next);
-            if (next.length === 6) confirm(next);
+            if (next.length === codeDigits) confirm(next);
           }}
           keyboardType="number-pad"
           autoComplete="sms-otp"
           textContentType="oneTimeCode"
-          maxLength={6}
+          maxLength={codeDigits}
           autoFocus
           accessibilityLabel={t("codeTitle")}
           style={{ position: "absolute", opacity: 0, width: 1, height: 1 }}
@@ -226,7 +230,7 @@ export default function Login() {
           {wait > 0 ? t("resendIn", { s: wait }) : ""}
         </Text>
         <ErrorText error={verify.error ?? send.error} />
-        <Button label={t("verify")} busy={verify.busy} disabled={code.length !== 6} onPress={() => confirm()} />
+        <Button label={t("verify")} busy={verify.busy} disabled={code.length !== codeDigits} onPress={() => confirm()} />
         {wait <= 0 && <Button kind="secondary" label={t("resend")} busy={send.busy} onPress={requestCode} />}
         <Pressable accessibilityRole="button" onPress={() => setSentTo(null)} style={{ alignItems: "center", minHeight: 44, justifyContent: "center" }}>
           <Text style={{ fontFamily: INTER.bold, color: color.primary, fontWeight: "700" }}>{t("changePhone")}</Text>
@@ -263,7 +267,7 @@ export default function Login() {
             style={[font.h2, { flex: 1, minWidth: 0, width: "100%", paddingVertical: space.sm }]}
           />
         </View>
-        <Small>{t("phoneHint")}</Small>
+        <Small>{t("phoneHint", { n: codeDigits })}</Small>
         <ErrorText error={send.error} />
         <Button
           label={t("sendOtp")}
