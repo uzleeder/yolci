@@ -93,7 +93,17 @@ const day = {
   glassFill: "rgba(255,252,248,0.54)",
   glassDeep: "rgba(255,252,248,0.88)",
   glassEdge: "rgba(255,255,255,0.86)",
-  glassSheen: "rgba(255,255,255,0.92)",
+  glassSheen: "rgba(255,255,255,0.92)",
+  // A button is a smaller pane than a card and is read at a glance, so it is frosted thinner:
+  // you can see the page move behind it, which is the whole point of the material. The rim is
+  // near-white and does the work the fill no longer does.
+  btnGlass: "rgba(255,253,250,0.42)",
+  btnGlassTo: "rgba(255,248,240,0.24)",
+  btnRim: "rgba(255,255,255,0.88)",
+  // The sunset ramp, as the palette card gives it: EA6113, F88F22, FBB931, FFE3B3. The filled
+  // button uses the first three and stops there. The fourth is too pale to carry white text --
+  // about 1.7:1, where 4.5 is the floor -- so it belongs on a bar or a wash, not under a label.
+  sunset1: "#EA6113", sunset2: "#F88F22", sunset3: "#FBB931", sunset4: "#FFE3B3",
   // `top*` is the sheet the content sits on: the design's `.content`, a 158deg wash with a warm
   // radial in its upper right and the faintest lift where it meets the header.
   topFrom: "#FFF9EF",
@@ -144,7 +154,10 @@ const night: typeof day = {
   dangerFrom: "#8E2733", dangerTo: "#49272E",
   successSoft: "#173E34", warnSoft: "#483718",
   glassFill: "rgba(41,39,41,0.58)", glassDeep: "rgba(41,39,41,0.90)",
-  glassEdge: "rgba(255,228,210,0.20)", glassSheen: "rgba(255,228,210,0.16)",
+  glassEdge: "rgba(255,228,210,0.20)", glassSheen: "rgba(255,228,210,0.16)",
+  btnGlass: "rgba(62,58,62,0.52)", btnGlassTo: "rgba(41,39,41,0.34)",
+  btnRim: "rgba(255,232,214,0.26)",
+  sunset1: "#EA6113", sunset2: "#F88F22", sunset3: "#FBB931", sunset4: "#FFE3B3",
   topFrom: "#201E20", topTo: "#141316", topInk: "#FAF4EE", topRule: "rgba(250,244,238,0.12)",
   topWash: "rgba(255,255,255,0.05)",
   hubFill: "#333034", hubEdge: "#413D41", hubInk: "#FFA16B",
@@ -429,6 +442,30 @@ export const LIFT =
 export const BUTTON_SHADOW =
   "inset 0 1.6px 3px rgba(254,227,201,0.73), inset 0 -2px 2px rgba(126,36,1,0.31), " +
   "0 6px 13px rgba(245,85,11,0.23), 0 1px 3px rgba(179,63,17,0.11)";
+
+/**
+ * The glass button, as the reference sheets draw it.
+ *
+ * Three things make a pane of glass out of a rectangle, and only one of them is the fill:
+ *
+ *   the rim    a hairline of near-white all the way round, which is the lit edge of a piece
+ *              with thickness. It is the single most important part: a translucent fill with
+ *              no rim is a smudge, and a rim with no fill still reads as glass.
+ *   the drop   a wide, soft shadow sitting below the button rather than around it, so the
+ *              piece looks lifted off the page instead of printed on it.
+ *   the inside a bright inset along the top and a faint dark one along the bottom. That pair
+ *              is what curves the face; without it the button is a flat window.
+ *
+ * The fill itself is deliberately thin. These sit on gradients and photographs, and the point
+ * of the material is that you can see what is behind it.
+ */
+export const GLASS_BUTTON_SHADOW =
+  "inset 0 1.5px 2px rgba(255,255,255,0.95), inset 0 -1.5px 2px rgba(120,72,40,0.10), " +
+  "0 8px 18px rgba(96,54,24,0.13), 0 2px 5px rgba(96,54,24,0.09)";
+
+export const GLASS_BUTTON_SHADOW_NIGHT =
+  "inset 0 1.5px 2px rgba(255,235,215,0.22), inset 0 -1.5px 2px rgba(0,0,0,0.30), " +
+  "0 8px 18px rgba(0,0,0,0.38), 0 2px 5px rgba(0,0,0,0.26)";
 
 export const shadow = Platform.select({
   ios: { shadowColor: "#84300F", shadowOpacity: 0.13, shadowRadius: 26, shadowOffset: { width: 0, height: 10 } },

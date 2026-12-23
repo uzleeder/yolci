@@ -14,13 +14,12 @@ import { TX, type TxKey } from "@/lib/taxi-i18n";
 export const input =
   "w-full rounded-xl border border-line bg-[var(--field)] px-3 py-2.5 text-ink placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/10";
 export const label = "mb-1 block text-sm text-muted";
-// The design's button: linear-gradient(155deg,#ff9b4b,#ff702a), its own lit top edge inside.
-export const primary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-linear-[155deg,#ff9b4b,#ff702a] shadow-[0_5px_13px_#eb4f0028,inset_0_2px_2px_#ffbb7780] px-5 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-50";
-export const secondary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-sm font-medium text-ink ring-1 ring-line hover:ring-brand/60 disabled:opacity-50";
-export const danger =
-  "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-danger ring-1 ring-danger/40 hover:bg-danger/10 disabled:opacity-50";
+// Every button is the same piece of glass; the material lives in globals.css. Only the one
+// that carries the page's single real action is filled, on the sunset ramp.
+const btn = "inline-flex items-center justify-center gap-2 rounded-full transition disabled:opacity-50";
+export const primary = `${btn} btn-sunset px-5 py-2.5 text-sm font-semibold text-white`;
+export const secondary = `${btn} btn-glass px-4 py-2 text-sm font-medium text-ink`;
+export const danger = `${btn} btn-glass px-4 py-2 text-sm font-medium text-danger hover:bg-danger/10`;
 export const card = "pane rounded-3xl p-4 sm:p-5";
 
 /** Text in the current language, for attributes and <option>s (visible text uses <Tx>). */

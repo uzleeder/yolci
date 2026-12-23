@@ -19,7 +19,7 @@ import { BLUR, BLUR_TINT, color, currentTheme, drive, radius, shadow } from "@/t
  * that is the most expensive thing on the screen. So blur goes on surfaces, never on long lists
  * of rows — a list puts its rows inside one Glass, not one Glass per row.
  */
-export type Tone = "card" | "deep" | "bar";
+export type Tone = "card" | "deep" | "bar" | "btn";
 
 export function Glass({
   children,
@@ -76,7 +76,14 @@ export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true, s
   // a direction -- bright where the light falls, cooler as it turns away -- which a single
   // translucent fill cannot do however carefully it is tuned.
   const deep = tone === "deep";
-  const [from, to] = surface === "drive" ? [drive.cardFrom, drive.cardTo] : [color.cardFrom, color.cardTo];
+  const btn = tone === "btn";
+  // A button asks for the button fill whichever surface it is on: the driver's card fill is
+  // heavier, and on a control the size of a button it stops being glass and becomes a panel.
+  const [from, to] = btn
+    ? [color.btnGlass, color.btnGlassTo]
+    : surface === "drive"
+      ? [drive.cardFrom, drive.cardTo]
+      : [color.cardFrom, color.cardTo];
   const edge = surface === "drive" ? drive.cardEdge : color.glassSheen;
   return (
     <View
@@ -90,8 +97,16 @@ export function GlassLayers({ tone = "card", corner = radius.xl, sheen = true, s
     >
       <BlurView intensity={tone === "bar" ? BLUR + 12 : BLUR} tint={BLUR_TINT[currentTheme()]} style={StyleSheet.absoluteFill} />
       <LinearGradient
-        colors={deep ? [color.glassDeep, color.glassDeep] : [from, color.glassFill, to, edge]}
-        locations={deep ? [0, 1] : [0, 0.42, 0.84, 1]}
+        colors={
+          deep
+            ? [color.glassDeep, color.glassDeep]
+            : btn
+              // Two stops, not four. A button is small enough that the card's four-stop wash
+              // turns into banding across forty pixels; a straight diagonal reads cleaner.
+              ? [from, to]
+              : [from, color.glassFill, to, edge]
+        }
+        locations={deep || btn ? [0, 1] : [0, 0.42, 0.84, 1]}
         start={{ x: 0.12, y: 0 }}
         end={{ x: 0.88, y: 1 }}
         style={StyleSheet.absoluteFill}

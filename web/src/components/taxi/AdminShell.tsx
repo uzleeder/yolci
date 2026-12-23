@@ -147,12 +147,12 @@ export function AdminShell({
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Menu"
-            className="grid h-9 w-9 place-items-center rounded-xl border border-line lg:hidden"
+            className="btn-glass grid h-9 w-9 place-items-center rounded-xl lg:hidden"
           >
             <Icon name="grid" className="h-4 w-4" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">{label}</h1>
-          <div className="rounded-full border border-line">
+          <div className="btn-glass rounded-full">
             <LanguageSelect compact />
           </div>
           <button
@@ -160,7 +160,7 @@ export function AdminShell({
             onClick={() => setDark(!dark)}
             aria-label={dark ? "Light" : "Dark"}
             aria-pressed={dark}
-            className="grid h-9 w-9 place-items-center rounded-full border border-line hover:bg-brand/10"
+            className="btn-glass grid h-9 w-9 place-items-center rounded-full"
           >
             <Icon name={dark ? "sun" : "moon"} className="h-4 w-4" />
           </button>
@@ -175,7 +175,7 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={signOut}
-                className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:bg-brand/10"
+                className="btn-glass rounded-full px-3 py-1.5 text-sm font-semibold"
               >
                 <T tr={I18N.signOut} />
               </button>

@@ -29,7 +29,7 @@ import { GlassLayers, PageBackground, Sheet } from "@/components/Glass";
 import { useApp, type ThemePref } from "@/lib/state";
 import { TX, type Lang, type TxKey } from "@/lib/strings";
 import { som, tashkentDate, tashkentDay, type Place } from "@/lib/taxi";
-import { BUTTON_SHADOW, color, currentTheme, drive, font, radius, shadow, space, touch, themedStyles } from "@/theme";
+import { BUTTON_SHADOW, GLASS_BUTTON_SHADOW, GLASS_BUTTON_SHADOW_NIGHT, color, currentTheme, drive, font, radius, shadow, space, touch, themedStyles } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 export function Screen({
@@ -210,35 +210,45 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         onDrive ? styles.dBtn : styles.btn,
+        // The rim. On a filled button it is the lit top edge of the orange itself; on glass it
+        // is near-white, because there is no fill to catch the light.
+        { borderColor: primary ? color.sunset3 : color.btnRim },
+        !primary && { boxShadow: onDrive ? GLASS_BUTTON_SHADOW_NIGHT : GLASS_BUTTON_SHADOW },
         (disabled || busy) && { opacity: 0.5 },
         pressed && { opacity: 0.88, transform: [{ scale: 0.985 }] },
         style,
       ]}
     >
-      {!onDrive && <GlassLayers tone="deep" corner={radius.pill} sheen={false} />}
+      {!onDrive && <GlassLayers tone={primary ? "deep" : "btn"} corner={radius.pill} sheen={false} />}
       {primary && onDrive && (
         <LinearGradient
-          colors={[drive.btnFrom, drive.btnMid, drive.btnTo]}
-          locations={[0, 0.5, 1]}
-          start={{ x: 0.15, y: 0 }}
-          end={{ x: 0.85, y: 1 }}
+          colors={[color.sunset1, color.sunset2]}
+          locations={[0, 1]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
       )}
+      {!primary && onDrive && <GlassLayers tone="btn" corner={30} sheen={false} surface="drive" />}
       {primary && !onDrive && (
         <LinearGradient
-          colors={[color.btnFrom, color.btnTo]}
-          start={{ x: 0.18, y: 0 }}
-          end={{ x: 0.82, y: 1 }}
-          style={[StyleSheet.absoluteFill, { opacity: 0.96 }]}
+          colors={[color.sunset1, color.sunset2]}
+          locations={[0, 1]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
+          style={StyleSheet.absoluteFill}
         />
       )}
       {danger && <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(201,43,69,0.10)" }]} />}
       {/* The gloss: bright along the top edge, fading out by the middle. It is what makes the face
           of the button look curved instead of flat, and it goes over the fill, never under it. */}
       <LinearGradient
-        colors={["rgba(255,255,255,0.46)", "rgba(255,255,255,0.10)", "transparent"]}
-        locations={[0, 0.42, 1]}
+        colors={
+          primary
+            ? ["rgba(255,255,255,0.46)", "rgba(255,255,255,0.10)", "transparent"]
+            : ["rgba(255,255,255,0.58)", "rgba(255,255,255,0.08)", "transparent"]
+        }
+        locations={[0, primary ? 0.42 : 0.5, 1]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
@@ -288,10 +298,15 @@ export function Hub({
         {
           height: 44, minWidth: 44, borderRadius: 32, flexDirection: "row", alignItems: "center",
           justifyContent: "center", gap: 6, paddingHorizontal: label ? 13 : 0,
-          backgroundColor: onDark ? "rgba(255,255,255,0.13)" : color.hubFill,
+          backgroundColor: onDark ? "rgba(255,255,255,0.13)" : color.btnGlass,
           borderWidth: 1,
-          borderColor: onDark ? "rgba(255,255,255,0.22)" : color.hubEdge,
-          boxShadow: onDark ? "none" : "0 3px 12px rgba(143,64,13,0.10), inset 0 -2px 2px rgba(255,222,195,0.26)",
+          // Over the dark hero the rim is the only thing holding the shape, so it stays as it
+          // was. On paper it takes the same near-white hairline and the same drop as every
+          // other button, so a round one and a pill one are plainly the same material.
+          borderColor: onDark ? "rgba(255,255,255,0.34)" : color.btnRim,
+          boxShadow: onDark
+            ? "inset 0 1.5px 2px rgba(255,255,255,0.26), 0 6px 14px rgba(0,0,0,0.20)"
+            : GLASS_BUTTON_SHADOW,
         },
         pressed && { opacity: 0.85 },
       ]}
@@ -304,7 +319,7 @@ export function Hub({
         <View
           style={{
             position: "absolute", right: 9, top: 8, width: 8, height: 8, borderRadius: 4,
-            backgroundColor: color.warning, borderWidth: 2, borderColor: color.hubFill,
+            backgroundColor: color.warning, borderWidth: 2, borderColor: color.surface,
           }}
         />
       ) : null}
@@ -677,12 +692,12 @@ const styles = themedStyles(() => ({
   segmentActive: { backgroundColor: color.primary },
   segmentText: { fontFamily: INTER.bold, fontWeight: "700", color: color.navy, fontSize: 14 },
   stepper: { flexDirection: "row", alignItems: "center", gap: space.md },
-  stepBtn: { width: touch, height: touch, borderRadius: radius.pill, backgroundColor: color.ice, alignItems: "center", justifyContent: "center" },
+  stepBtn: { width: touch, height: touch, borderRadius: radius.pill, backgroundColor: color.btnGlass, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.btnRim, boxShadow: GLASS_BUTTON_SHADOW },
   stepText: { fontFamily: INTER.bold, fontSize: 24, color: color.primary, fontWeight: "700" },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: color.btnGlass, borderWidth: 1, borderColor: color.btnRim, justifyContent: "center", boxShadow: GLASS_BUTTON_SHADOW },
   chipActive: { backgroundColor: color.primary, borderColor: color.primary },
   chipText: { fontFamily: INTER.bold, fontWeight: "600", color: color.navy },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.line },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.btnGlass, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: color.btnRim, boxShadow: GLASS_BUTTON_SHADOW },
   badgeDot: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.error, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingVertical: space.sm },
   pageHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 64, paddingHorizontal: 16, paddingBottom: 8 },

@@ -123,10 +123,68 @@ body {
 
 /* The one lit item in the sidebar. */
 .rail-on {
-  background: linear-gradient(155deg, #ff9b4b, #ff702a);
+  background: linear-gradient(145deg, #EA6113 0%, #F88F22 55%, #FBB931 100%);
   color: #23130c;
   box-shadow: 0 5px 13px #eb4f0028, inset 0 2px 2px #ffbb7780, inset 0 -2px 3px #a32d0026;
 }
+
+/* The button material.
+ *
+ * Three parts, and the fill is the least of them. The rim is a near-white hairline that reads
+ * as the lit edge of a piece with thickness; the drop sits below the button rather than around
+ * it, so it looks lifted off the page; and the two insets -- bright along the top, faint and
+ * dark along the bottom -- curve the face. Take the rim away and a translucent button is a
+ * smudge; keep only the rim and it is still glass.
+ *
+ * The fill is thin on purpose. backdrop-filter means what is behind really does come through,
+ * which is the point of the material and the reason it needs the rim to stay legible. */
+.btn-glass {
+  background: linear-gradient(155deg, rgba(255,253,250,0.52), rgba(255,248,240,0.28));
+  backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid rgba(255,255,255,0.88);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255,255,255,0.95),
+    inset 0 -1.5px 2px rgba(120,72,40,0.10),
+    0 8px 18px rgba(96,54,24,0.13),
+    0 2px 5px rgba(96,54,24,0.09);
+}
+.btn-glass:hover { background: linear-gradient(155deg, rgba(255,255,255,0.70), rgba(255,250,244,0.40)); }
+.btn-glass:active { box-shadow: inset 0 2px 4px rgba(120,72,40,0.16), 0 2px 6px rgba(96,54,24,0.10); }
+
+:root.dark .btn-glass {
+  background: linear-gradient(155deg, rgba(62,58,62,0.58), rgba(41,39,41,0.34));
+  border-color: rgba(255,232,214,0.26);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255,235,215,0.22),
+    inset 0 -1.5px 2px rgba(0,0,0,0.30),
+    0 8px 18px rgba(0,0,0,0.38),
+    0 2px 5px rgba(0,0,0,0.26);
+}
+:root.dark .btn-glass:hover { background: linear-gradient(155deg, rgba(78,73,78,0.68), rgba(52,49,52,0.44)); }
+
+/* The one filled button, on the sunset ramp.
+ *
+ * The palette runs EA6113, F88F22, FBB931, FFE3B3, and only the first two are under the label.
+ * Measured against white, the four stops give 3.38, 2.35, 1.74 and 1.24 to one; the pale pair
+ * cannot carry a white word at any size, so they are the rim and the glow instead, where they
+ * are light and not a background. The two that remain are warmer than the gradient this
+ * replaced and read better than it did -- that was 2.76 falling to 2.09.
+ *
+ * Even so, 3.38 is short of the 4.5 a normal-weight label is meant to clear. It is the brand's
+ * orange and it is an improvement on what was here; dark ink on the full four-stop ramp would
+ * clear it outright, at the cost of a filled button that no longer looks filled. */
+.btn-sunset {
+  background: linear-gradient(145deg, #EA6113 0%, #F88F22 100%);
+  border: 1px solid #FBB931;
+  box-shadow:
+    inset 0 1.6px 3px rgba(255,235,210,0.72),
+    inset 0 -2px 2px rgba(126,36,1,0.28),
+    0 0 0 1px rgba(255,227,179,0.28),
+    0 7px 16px rgba(234,97,19,0.32),
+    0 2px 5px rgba(179,63,17,0.16);
+}
+.btn-sunset:hover { filter: brightness(1.05); }
+.btn-sunset:active { box-shadow: inset 0 2px 5px rgba(126,36,1,0.34), 0 2px 6px rgba(234,97,19,0.22); }
 
 /* The warm band the sign-in art stands on: the home header's own radial, in its own colours. */
 .brand-sky {

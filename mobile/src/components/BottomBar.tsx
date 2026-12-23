@@ -58,8 +58,8 @@ export function BottomBar({ selected, onSelect, onLongPress }: {
               <View style={[styles.slot, center && { height: 82, justifyContent: "flex-end" },
                 active && !center && { backgroundColor: color.ice }]}>
                 {center ? (
-                  <LinearGradient colors={[color.electric, color.btnFrom, color.btnTo]}
-                    locations={[0, 0.53, 1]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.route}>
+                  <LinearGradient colors={[color.sunset1, color.sunset2]}
+                    locations={[0, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.route}>
                     <View style={styles.routeGloss} pointerEvents="none" />
                     <Ionicons name={icon} size={name === "publish" ? 32 : 26} color="white" />
                   </LinearGradient>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   route: {
     width: 61, height: 61, borderRadius: 31,
     alignItems: "center", justifyContent: "center", overflow: "hidden",
-    borderWidth: 2, borderColor: "#EFF7FF",
+    borderWidth: 2, borderColor: color.sunset3,
     boxShadow: "inset 1px 3px 5px #FFD79B, inset 0 -3px 8px #9A3105, 0 5px 13px rgba(230,81,0,0.27), 0 0 0 4px #FFF0E2",
   },
   routeGloss: {
