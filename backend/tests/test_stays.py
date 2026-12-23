@@ -208,3 +208,92 @@ def test_a_named_card_is_recorded_and_charged_nothing(app):
         from app.db import taxi_models as tx
 
         assert db.query(tx.Payment).count() == 0  # and no payment row was created anywhere
+
+
+# --- the host's own desk -------------------------------------------------------------------------
+def test_the_host_sees_their_houses_their_rooms_and_what_is_free_tonight(app):
+    owner = sign_in(app, 830, "+998901000830")
+    owner_id = uuid.UUID(owner.get("/api/v1/me").json()["user"]["id"])
+    house(app, host_id=owner_id, rooms=(("Standart", 450_000, 2, 2), ("Oilaviy", 700_000, 4, 1)))
+    # A second house, switched off: still the host's, so still theirs to see.
+    house(app, name="Chinor", host_id=owner_id, active=False)
+
+    rows = owner.get(f"{STAYS}/host/properties").json()
+    assert [r["name"] for r in rows] == ["Chinor", "Sangardak mehmon uyi"]
+    off = next(r for r in rows if r["name"] == "Chinor")
+    assert off["is_active"] is False
+
+    on = next(r for r in rows if r["name"] == "Sangardak mehmon uyi")
+    assert {r["name"]: (r["count"], r["free_tonight"]) for r in on["rooms"]} == {
+        "Standart": (2, 2),
+        "Oilaviy": (1, 1),
+    }
+
+
+def test_another_host_sees_none_of_it(app):
+    owner = sign_in(app, 831, "+998901000831")
+    owner_id = uuid.UUID(owner.get("/api/v1/me").json()["user"]["id"])
+    house(app, host_id=owner_id)
+    stranger = sign_in(app, 832, "+998901000832")
+    assert stranger.get(f"{STAYS}/host/properties").json() == []
+    assert stranger.get(f"{STAYS}/host/requests").json() == []
+    assert stranger.get(f"{STAYS}/host/summary").json()["properties"] == 0
+
+
+def test_the_host_is_given_the_guests_name_and_number_and_the_guest_is_not(app):
+    """The house cannot receive somebody it cannot call; nobody else is told who asked."""
+    owner = sign_in(app, 833, "+998901000833")
+    owner_id = uuid.UUID(owner.get("/api/v1/me").json()["user"]["id"])
+    ids = house(app, host_id=owner_id)
+    guest = sign_in(app, 834, "+998901000834")
+    guest.patch("/api/v1/me", json={"display_name": "Dilnoza A."}, headers=csrf_headers(guest))
+    ask(guest, ids["rooms"]["Standart"])
+
+    row = owner.get(f"{STAYS}/host/requests").json()[0]
+    assert row["guest_phone"] == "+998901000834" and row["guest_name"] == "Dilnoza A."
+    # The guest's own copy of the same stay carries no such field.
+    assert "guest_phone" not in guest.get(f"{STAYS}/mine").json()[0]
+
+
+def test_the_summary_counts_and_never_estimates(app):
+    owner = sign_in(app, 835, "+998901000835")
+    owner_id = uuid.UUID(owner.get("/api/v1/me").json()["user"]["id"])
+    ids = house(app, host_id=owner_id, rooms=(("Standart", 450_000, 2, 3),))
+    room = ids["rooms"]["Standart"]
+
+    first = sign_in(app, 836, "+998901000836")
+    second = sign_in(app, 837, "+998901000837")
+    a = ask(first, room).json()
+    ask(second, room)
+
+    n = owner.get(f"{STAYS}/host/summary").json()
+    assert n["properties"] == 1 and n["rooms"] == 3
+    assert n["awaiting"] == 2 and n["requests"] == 2
+    # Nothing is confirmed, so nothing is owed. An unanswered request is not money.
+    assert n["confirmed_value"] == 0
+
+    post(owner, f"/host/requests/{a['id']}/confirm")
+    n = owner.get(f"{STAYS}/host/summary").json()
+    assert n["awaiting"] == 1
+    assert n["confirmed_value"] == 450_000 * 2  # two nights at the room's price
+
+    # One line per day in the window, quiet days included.
+    assert len(n["daily"]) == 14 and sum(d["count"] for d in n["daily"]) == 2
+
+
+def test_tonight_is_counted_from_the_rooms_actually_let(app):
+    owner = sign_in(app, 838, "+998901000838")
+    owner_id = uuid.UUID(owner.get("/api/v1/me").json()["user"]["id"])
+    ids = house(app, host_id=owner_id, rooms=(("Standart", 450_000, 2, 4),))
+    today = NOW.date()
+
+    n = owner.get(f"{STAYS}/host/summary").json()
+    assert (n["rooms_let_tonight"], n["rooms_tonight"]) == (0, 4)
+
+    guest = sign_in(app, 839, "+998901000839")
+    stay = ask(guest, ids["rooms"]["Standart"], frm=today, to=today + timedelta(days=1)).json()
+    post(owner, f"/host/requests/{stay['id']}/confirm")
+
+    n = owner.get(f"{STAYS}/host/summary").json()
+    assert (n["rooms_let_tonight"], n["rooms_tonight"]) == (1, 4)
+    assert n["arrivals_today"] == 1

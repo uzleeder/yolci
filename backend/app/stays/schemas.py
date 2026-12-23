@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -138,3 +138,84 @@ class StayOut(BaseModel):
             free_cancel_until=free_cancel_until,
             note=stay.note,
         )
+
+
+class HostRoomOut(BaseModel):
+    """A room as its owner sees it: how many there are, and how many are free tonight."""
+
+    id: uuid.UUID
+    name: str
+    price: int
+    capacity: int
+    count: int
+    is_active: bool
+    free_tonight: int
+
+
+class HostPropertyOut(BaseModel):
+    """A house as its owner sees it, switched off or not."""
+
+    id: uuid.UUID
+    name: str
+    area: str | None
+    region: str
+    phone: str
+    is_active: bool
+    check_in_from: str | None
+    check_out_by: str | None
+    free_cancel_days: int | None
+    note: str | None
+    rooms: list[HostRoomOut]
+
+
+class HostStayOut(StayOut):
+    """A request as the host sees it.
+
+    The guest's name and number are here and nowhere else. The house cannot receive somebody
+    it cannot call, so this is what the host needs to answer; it is not in the guest-facing
+    schema, and no other role is served this route (specification, section 22).
+    """
+
+    guest_name: str | None
+    guest_phone: str
+    asked_at: datetime
+    answered_at: datetime | None
+
+    @classmethod
+    def of_host(cls, stay: t.Stay, guest: object, free_cancel_until: date | None) -> HostStayOut:
+        base = StayOut.of(stay, free_cancel_until)
+        return cls(
+            **base.model_dump(),
+            guest_name=getattr(guest, "display_name", None),
+            guest_phone=getattr(guest, "phone", ""),
+            asked_at=stay.created_at,
+            answered_at=stay.answered_at,
+        )
+
+
+class DayCount(BaseModel):
+    day: date
+    count: int
+
+
+class HostSummaryOut(BaseModel):
+    """The figures on the host's first screen. Every one is counted, none is estimated."""
+
+    properties: int
+    rooms: int
+    #: Requests nobody at the house has answered yet. This is the number that needs a person.
+    awaiting: int
+    #: Confirmed stays whose first night is today.
+    arrivals_today: int
+    #: Requests received in the window, and in the window before it, so a change can be shown
+    #: without the screen having to guess at one.
+    requests: int
+    requests_before: int
+    #: What guests owe the house for stays it confirmed in the window. The guest pays the house
+    #: directly: Yölçi handles none of this money, charges no card and takes no commission on
+    #: it, so this is what to expect at the door, not a balance held anywhere.
+    confirmed_value: int
+    confirmed_value_before: int
+    rooms_let_tonight: int
+    rooms_tonight: int
+    daily: list[DayCount]

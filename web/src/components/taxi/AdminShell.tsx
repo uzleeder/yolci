@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { LanguageSelect } from "../LanguageSelect";
 import { T } from "../T";
 import { Icon, type IconName } from "../Icons";
@@ -198,20 +198,31 @@ export function AdminShell({
  * paint is set by a script in the layout, so the page never flashes the wrong one.
  */
 function useDarkMode(): [boolean, (v: boolean) => void] {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"));
-  }, []);
+  // The class on <html> is the truth, and it is set before React runs. Reading it through
+  // useSyncExternalStore rather than copying it into state in an effect means the first
+  // client render already has the right answer, instead of rendering light and correcting
+  // itself a frame later.
+  const dark = useSyncExternalStore(subscribeToTheme, isDark, () => false);
   return [
     dark,
     (v: boolean) => {
-      setDark(v);
       document.documentElement.classList.toggle("dark", v);
       try {
         localStorage.setItem("yolci.theme", v ? "dark" : "light");
       } catch {
         /* a browser with storage turned off still gets the theme, just not next time */
       }
+      themeChanged.forEach((fn) => fn());
     },
   ];
+}
+
+const themeChanged = new Set<() => void>();
+const isDark = () => document.documentElement.classList.contains("dark");
+
+function subscribeToTheme(onChange: () => void): () => void {
+  themeChanged.add(onChange);
+  return () => {
+    themeChanged.delete(onChange);
+  };
 }

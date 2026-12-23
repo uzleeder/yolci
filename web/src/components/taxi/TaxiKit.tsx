@@ -62,6 +62,9 @@ const TONE: Record<string, string> = {
   full: NEWS,
   submitted: WAIT,
   open: WAIT,
+  // A room request waits on a person at the house, so it reads like everything else waiting.
+  requested: WAIT,
+  declined: "bg-danger/15 text-danger",
 };
 
 export function Status({ status }: { status: string }) {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Icon, type IconName } from "../Icons";
 import { T } from "../T";
 import { AdminShell } from "./AdminShell";
@@ -24,6 +25,7 @@ import {
   useTx,
 } from "./TaxiKit";
 import { useMe } from "@/lib/session";
+import { staysApi } from "@/lib/stays";
 import {
   adminApi,
   tashkentDay,
@@ -103,16 +105,37 @@ function AdminGate() {
       .catch(() => setAccess(null));
   }, []);
   if (access === "loading") return <Standalone><p className={card}>…</p></Standalone>;
-  if (!access || !access.role) {
-    return (
-      <Standalone>
-        <p className={card}>
-          <Tx k="adminOnly" />
-        </p>
-      </Standalone>
-    );
-  }
+  if (!access || !access.role) return <Standalone><NoAdminAccess /></Standalone>;
   return <AdminPanel access={access} />;
+}
+
+/**
+ * What somebody with no operations role sees here.
+ *
+ * A guesthouse owner signs in at the same door as an operator and lands on this page, so it
+ * says where their own desk is rather than only turning them away. The check is their own
+ * houses: an account that runs none is told nothing about the host side, because it has none.
+ */
+function NoAdminAccess() {
+  const [houses, setHouses] = useState<number | null>(null);
+  useEffect(() => {
+    staysApi
+      .properties()
+      .then((p) => setHouses(p.length))
+      .catch(() => setHouses(0));
+  }, []);
+  return (
+    <div className={`${card} space-y-3`}>
+      <p>
+        <Tx k="adminOnly" />
+      </p>
+      {!!houses && (
+        <Link href="/partner" className={`${primary} inline-block`}>
+          <Tx k="h.goToDesk" />
+        </Link>
+      )}
+    </div>
+  );
 }
 
 /**

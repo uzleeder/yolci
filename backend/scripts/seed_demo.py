@@ -151,7 +151,7 @@ def remove(db) -> int:
     return len(users)
 
 
-def seed(db) -> tuple[int, int]:
+def seed(db) -> tuple[int, int, int]:
     if db.scalars(select(User).where(User.phone.like("+9989000000%"))).first():
         raise SystemExit("Demo data is already there. Run with --remove first.")
 
@@ -262,8 +262,9 @@ def seed(db) -> tuple[int, int]:
         db.flush()
         seat_a_car(db, trip, rider)
         trips += 1
-    seed_houses(db)
-    return len(drivers), trips
+    rooms = seed_houses(db)
+    stays = seed_stay_requests(db, rider, rooms)
+    return len(drivers), trips, stays
 
 
 def seat_a_car(db, trip: m.Trip, rider: User) -> None:
@@ -304,8 +305,9 @@ def seat_a_car(db, trip: m.Trip, rider: User) -> None:
         seat.booking_id = booking.id
 
 
-def seed_houses(db) -> int:
+def seed_houses(db) -> list[s.Room]:
     """Guesthouses and their rooms, hung off a demo host account so --remove reaches them."""
+    made: list[s.Room] = []
     host = User(
         id=uuid.uuid4(),
         display_name=HOST[0],
@@ -334,12 +336,60 @@ def seed_houses(db) -> int:
         db.add(prop)
         db.flush()
         for room_name, price, capacity, count in rooms:
-            db.add(
-                s.Room(
-                    property_id=prop.id, name=room_name, price=price, capacity=capacity, count=count
-                )
+            room = s.Room(
+                property_id=prop.id, name=room_name, price=price, capacity=capacity, count=count
             )
-    return len(HOUSES)
+            db.add(room)
+            db.flush()
+            made.append(room)
+    return made
+
+
+def seed_stay_requests(db, rider: User, rooms: list[s.Room]) -> int:
+    """A few room requests, so the host's desk has the states it is built to show.
+
+    They all come from the one demo passenger, because that is the whole demo cast: inventing
+    extra guests to make the table look busier would be inventing bookings. The spread of
+    statuses is the point -- two waiting for an answer, two the host said yes to, one it said
+    no to -- so every column on the host's screen is drawn from a row that really exists.
+    """
+    if not rooms:
+        return 0
+    today = datetime.now(UTC).date()
+    #: (room, nights from today, nights long, status, what the guest wrote)
+    WANTED = [
+        (0, 1, 2, "requested", "Ikki kişimiz, kechqurun yetib boramiz."),
+        (0, 4, 1, "requested", None),
+        (1, 0, 2, "confirmed", "Oilaviy xona boʻlsa yaxşi."),
+        (2, 6, 3, "confirmed", None),
+        (3, 2, 1, "declined", None),
+    ]
+    made = 0
+    for index, start, nights, status, note in WANTED:
+        room = rooms[index % len(rooms)]
+        frm = today + timedelta(days=start)
+        stay = s.Stay(
+            room_id=room.id,
+            guest_id=rider.id,
+            from_date=frm,
+            to_date=frm + timedelta(days=nights),
+            guests=min(room.capacity, 2),
+            status=status,
+            price=room.price,
+            pay_method="cash",
+            note=note,
+            # Answered requests hold no room back and wait for nobody, so they carry an answer
+            # time and no expiry; the ones still waiting carry the opposite.
+            answered_at=datetime.now(UTC) if status != "requested" else None,
+            expires_at=None if status != "requested" else datetime.now(UTC) + timedelta(hours=24),
+        )
+        db.add(stay)
+        db.flush()
+        db.add(s.StayEvent(stay_id=stay.id, status="requested", by_id=rider.id))
+        if status != "requested":
+            db.add(s.StayEvent(stay_id=stay.id, status=status, by_id=None))
+        made += 1
+    return made
 
 
 def main() -> None:
@@ -358,11 +408,11 @@ def main() -> None:
             gone = remove(db)
             print(f"Removed {gone} demo accounts and everything hanging off them.")
         else:
-            drivers, trips = seed(db)
+            drivers, trips, stays = seed(db)
             print(
                 f"Seeded {drivers} demo drivers, 1 demo passenger ({PHONE % PASSENGER[1]}), "
-                f"1 demo host ({PHONE % HOST[1]}), 1 demo administrator ({PHONE % ADMIN[1]}) "
-                f"and {trips} departures. Remove them with --remove."
+                f"1 demo host ({PHONE % HOST[1]}), 1 demo administrator ({PHONE % ADMIN[1]}), "
+                f"{trips} departures and {stays} room requests. Remove them with --remove."
             )
 
 

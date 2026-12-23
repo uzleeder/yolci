@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -136,12 +136,76 @@ def cancel(stay_id: uuid.UUID, st: StayDep, p: Writer) -> s.StayOut:
 # ---- the house's own side ----------------------------------------------------------------
 
 
-@router.get("/host/requests", response_model=list[s.StayOut])
-def host_requests(st: StayDep, p: User) -> list[s.StayOut]:
-    """What guests have asked of the houses this account runs."""
-    out = [s.StayOut.of(stay, st.svc.free_cancel_until(stay)) for stay in st.svc.for_host(p.user)]
+@router.get("/host/requests", response_model=list[s.HostStayOut])
+def host_requests(st: StayDep, p: User) -> list[s.HostStayOut]:
+    """What guests have asked of the houses this account runs, newest first.
+
+    Carries the guest's name and number, which the guest-facing schema does not: the house
+    cannot receive somebody it cannot call. Only the host of the room sees this.
+    """
+    stays = st.svc.for_host(p.user)
+    guests = st.svc.guests_of(stays)
+    out = [
+        s.HostStayOut.of_host(stay, guests.get(stay.guest_id), st.svc.free_cancel_until(stay))
+        for stay in sorted(stays, key=lambda x: x.created_at, reverse=True)
+    ]
     st.done()
     return out
+
+
+@router.get("/host/properties", response_model=list[s.HostPropertyOut])
+def host_properties(st: StayDep, p: User) -> list[s.HostPropertyOut]:
+    """The houses this account runs, with their rooms and what is free tonight."""
+    tonight = st.svc.now.date()
+    out = [
+        s.HostPropertyOut(
+            id=prop.id,
+            name=prop.name,
+            area=prop.area,
+            region=prop.region,
+            phone=prop.phone,
+            is_active=prop.is_active,
+            check_in_from=prop.check_in_from,
+            check_out_by=prop.check_out_by,
+            free_cancel_days=prop.free_cancel_days,
+            note=prop.note,
+            rooms=[
+                s.HostRoomOut(
+                    id=room.id,
+                    name=room.name,
+                    price=room.price,
+                    capacity=room.capacity,
+                    count=room.count,
+                    is_active=room.is_active,
+                    free_tonight=st.svc.free(room, tonight, tonight + timedelta(days=1)),
+                )
+                for room in st.svc.rooms_of(prop)
+            ],
+        )
+        for prop in st.svc.properties_of(p.user)
+    ]
+    st.done()
+    return out
+
+
+@router.get("/host/summary", response_model=s.HostSummaryOut)
+def host_summary(st: StayDep, p: User, days: Annotated[int, Query(ge=7, le=90)] = 14) -> s.HostSummaryOut:
+    """The figures on the host's first screen, every one counted from the database."""
+    n = st.svc.host_summary(p.user, days)
+    st.done()
+    return s.HostSummaryOut(
+        properties=n.properties,
+        rooms=n.rooms,
+        awaiting=n.awaiting,
+        arrivals_today=n.arrivals_today,
+        requests=n.requests,
+        requests_before=n.requests_before,
+        confirmed_value=n.confirmed_value,
+        confirmed_value_before=n.confirmed_value_before,
+        rooms_let_tonight=n.rooms_let_tonight,
+        rooms_tonight=n.rooms_tonight,
+        daily=[s.DayCount(day=d, count=c) for d, c in n.daily],
+    )
 
 
 @router.post("/host/requests/{stay_id}/confirm", response_model=s.StayOut)
