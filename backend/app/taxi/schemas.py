@@ -73,6 +73,10 @@ class PlaceOut(BaseModel):
     name: str
     region: str
     home: bool = Field(description="In the pilot's home region (Surxondaryo).")
+    # The other names this place is known by, so a search box can match what a passenger
+    # actually types. Termiz shahri is "Termez" and "Термез" to most of the people who go
+    # there, and a picker that only matches the official spelling finds nothing for them.
+    aliases: list[str] = Field(default_factory=list)
     # Where the district centre is, for the map. Null where the reference data has no coordinates:
     # the map leaves such a place off rather than putting a pin somewhere plausible.
     latitude: float | None = None

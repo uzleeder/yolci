@@ -491,7 +491,12 @@ export function PlacePicker({
   );
   const list = useMemo(() => {
     const needle = typed.trim().toLowerCase();
-    if (needle) return ordered.filter((p) => `${p.name} ${p.region}`.toLowerCase().includes(needle));
+    // Aliases are searched with the name: a passenger looking for Termiz shahri is as likely to
+    // type Termez or Термез, and finding nothing would tell them the city is not served.
+    if (needle)
+      return ordered.filter((p) =>
+        `${p.name} ${p.region} ${(p.aliases ?? []).join(" ")}`.toLowerCase().includes(needle),
+      );
     return scope === "all" ? ordered : ordered.filter((p) => p.home);
   }, [ordered, typed, scope]);
 

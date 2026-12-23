@@ -36,6 +36,8 @@ export interface Place {
   name: string;
   region: string;
   home: boolean;
+  /** Other names this place goes by, so search matches what a passenger types. */
+  aliases: string[];
   /** District centre, for the map. Null where the reference data has none. */
   latitude: number | null;
   longitude: number | null;

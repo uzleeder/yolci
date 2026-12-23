@@ -112,6 +112,7 @@ def places(request: Request) -> list[s.PlaceOut]:
             name=p.name,
             region=p.region,
             home=in_home(p, homes),
+            aliases=list(p.aliases),
             latitude=p.latitude,
             longitude=p.longitude,
         )
