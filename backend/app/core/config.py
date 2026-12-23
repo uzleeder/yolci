@@ -88,9 +88,10 @@ class Settings(BaseSettings):
     # Where the app's place pickers start (the owner-confirmed pilot stand); empty = no default.
     taxi_default_origin_id: str = "district-surxondaryo-sariosiyo"
     # A trip or request must start or end in one of these regions (Location.region values).
-    taxi_home_regions: list[str] = Field(
-        default_factory=lambda: ["Surxondaryo viloyati", "Surkhandarya Region"]
-    )
+    # One entry, because Surxondaryo has one name: the second spelling here used to exist only
+    # to let the city of Termez through, which was written in English while every district
+    # around it was written in Uzbek.
+    taxi_home_regions: list[str] = Field(default_factory=lambda: ["Surxondaryo viloyati"])
     # True: both ends must be in taxi_home_regions, and the place pickers offer nothing else. That
     # is the pilot — Yölçi serves Surxondaryo and has no drivers anywhere else, so offering the rest
     # of the country would be offering trips nobody can take. Set it False to open the long routes

@@ -79,16 +79,24 @@ T-AI). Android and iOS builds need an Expo account (EAS) and the store accounts.
 | Live driver location, route line, arrival times | Google Directions/Routes and live location from drivers' phones, plus a long-running server. |
 | Push notifications | Expo push plus Firebase/APNs credentials. |
 
-### Known limitation: a region has two names
+### A region has two names — fixed for the pilot region, open everywhere else
 
-The place catalogue (`backend/app/data/`) names each region twice: the fourteen hand-written cities
-use English names (`Surkhandarya Region`, `Samarkand Region`) and the generated districts use Uzbek
-ones (`Surxondaryo viloyati`, `Samarqand viloyati`). `YOLCI_TAXI_HOME_REGIONS` already lists both for
-Surxondaryo. The same applies to a role's scope: `region:Surxondaryo viloyati` covers the districts
-but not the city of Termez, which the catalogue files under `Surkhandarya Region`. Until the
-catalogue uses one name per region, give a regional administrator both names, or scope them with
-`place:` entries, which are unambiguous. Deciding the canonical names affects existing fare rules
-and `YOLCI_TAXI_HOME_REGIONS`, so it is left to the project owner.
+The place catalogue (`backend/app/data/`) names each region twice: the fourteen hand-written
+cities use English names (`Samarkand Region`, `Kashkadarya Region`) and the generated districts
+use Uzbek ones (`Samarqand viloyati`, `Qashqadaryo viloyati`).
+
+This was not cosmetic. A role scoped `region:Surxondaryo viloyati` covered every district and
+silently stopped at the city of Termez, which the catalogue filed under `Surkhandarya Region` —
+a regional administrator missing a place inside their own region. The place picker showed the
+same city twice over, once per spelling, as if it sat in two regions.
+
+Surxondaryo now has one name. The city is `Termiz shahri` in `Surxondaryo viloyati`, with
+`Termez` and `Термез` kept as search aliases so nobody has to know that, and
+`YOLCI_TAXI_HOME_REGIONS` is back to a single entry.
+
+The other thirteen regions are untouched, because nothing is scoped to them and no trip can be
+taken in them. Before any of them is served, give it one name the same way: a region a grant
+cannot fully cover is an access bug waiting to be found by whoever is denied.
 
 ## 3. Settings
 

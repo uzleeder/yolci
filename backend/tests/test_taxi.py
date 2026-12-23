@@ -440,7 +440,7 @@ def test_mobile_sign_in_returns_a_bearer_token_that_needs_no_csrf(taxi):
     hook(app, 70, text=f"/start {code}")
     hook(app, 70, contact={"user_id": 70, "phone_number": "998901000070"})
     r = phone_app.post(f"{API}/auth/telegram/finish", json={"code": code, "mobile": True})
-    assert r.status_code == 200 and "tport_session" not in r.cookies
+    assert r.status_code == 200 and "yolci_session" not in r.cookies
     token = r.json()["token"]
     auth = {"Authorization": f"Bearer {token}"}
 
@@ -1040,7 +1040,7 @@ def test_the_pilot_can_be_held_to_its_own_region(taxi):
     offered = TestClient(app).get(f"{API}/places").json()
     assert offered, "the pilot still has places to offer"
     # The reference data spells the region both ways, and both are configured as home.
-    assert {p["region"] for p in offered} <= {"Surxondaryo viloyati", "Surkhandarya Region"}
+    assert {p["region"] for p in offered} == {"Surxondaryo viloyati"}
     assert all(p["home"] for p in offered)
 
     # A trip with one end outside is refused by the server, not merely hidden by the picker.

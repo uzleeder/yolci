@@ -64,8 +64,10 @@ def test_a_whole_region_scope_covers_every_place_in_it():
     staff = Staff(role=Role.REGIONAL_ADMIN, scope=(SURXONDARYO,))
     assert staff.allows_place(SARIOSIYO) and staff.allows_place(DENOV)
     assert staff.allows_place(TASHKENT) is False
-    # The catalogue names this region twice (see docs/yolci.md); a grant covers only the name given.
-    assert staff.allows_place(TERMIZ) is False
+    # Every place, including the region's own city. This used to be False: the catalogue filed
+    # Termez under an English spelling of the region nobody else used, so a grant over
+    # "Surxondaryo viloyati" quietly stopped at the district boundary. One region, one name.
+    assert staff.allows_place(TERMIZ) is True
 
 
 # --- granting and revoking ------------------------------------------------------------------------

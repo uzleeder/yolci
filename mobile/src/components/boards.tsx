@@ -10,7 +10,7 @@ import { color, radius, shadow, space } from "@/theme";
 import { INTER } from "@/lib/typeface";
 
 /**
- * The pieces every screen in the TGo 3.0 boards is built from.
+ * The pieces every board screen in Yölçi is built from.
  *
  * The boards repeat a small vocabulary: a navy-to-blue header with the back button on the left and
  * a language switch on the right; one big frosted sheet holding the content; soft status chips; the route

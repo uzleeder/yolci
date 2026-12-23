@@ -1,6 +1,6 @@
 # Inter
 
-The typeface the TGo driver design is set in. Both faces were taken from the design file
+The typeface the Yölçi design is set in. Both faces were taken from the design file
 itself (`TGo-Driver-Preview.html`), which embeds them, and they carry Inter's own name
 table: family `Inter`, styles `Regular` and `Bold`.
 
