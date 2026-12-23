@@ -19,8 +19,8 @@ from app.api.deps import Principal, get_db, require_csrf, require_principal
 from app.core.errors import AppError, NotFound, ValidationFailed
 from app.db import taxi_models as t
 from app.services.images import InvalidImage, inspect_image
+from app.taxi import click, sms
 from app.taxi import schemas as s
-from app.taxi import sms
 from app.taxi import telegram as tg
 from app.taxi.geography import PLACES, in_home
 from app.taxi.service import REQUIRED_DOCUMENTS, TaxiService
@@ -585,6 +585,34 @@ def start_payment(booking_id: uuid.UUID, tx: TaxiDep, p: Writer) -> s.PaymentSta
     out = s.PaymentStartOut(
         payment_id=payment.id, amount=payment.amount, method=payment.method, checkout_url=url
     )
+    tx.done()
+    return out
+
+
+# --- Click's callbacks (app/taxi/click.py) --------------------------------------------------
+#
+# Public on purpose: Click is a server somewhere else and has no Yölçi session. What stands in
+# for authentication is the signature on every request, checked against the secret key, which is
+# why these two handlers do nothing at all before check_sign has passed.
+#
+# They answer 200 with an "error" field whatever happens, because that is the protocol: Click
+# reads the body, not the status code, and an HTTP error would simply be retried forever.
+#
+# In the Click merchant cabinet these are the Prepare URL and the Complete URL.
+
+
+@router.post("/payments/click/prepare", include_in_schema=False)
+async def click_prepare(request: Request, tx: TaxiDep) -> dict[str, Any]:
+    data = await click.fields_of(request)
+    out = await run_in_threadpool(click.prepare, tx.svc, data)
+    tx.done()
+    return out
+
+
+@router.post("/payments/click/complete", include_in_schema=False)
+async def click_complete(request: Request, tx: TaxiDep) -> dict[str, Any]:
+    data = await click.fields_of(request)
+    out = await run_in_threadpool(click.complete, tx.svc, data)
     tx.done()
     return out
 

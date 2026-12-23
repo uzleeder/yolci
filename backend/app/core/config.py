@@ -101,6 +101,21 @@ class Settings(BaseSettings):
     # "test" is a sandbox for development and automated tests; it is refused in production.
     taxi_payment_methods: list[Literal["test", "click", "uzum", "wallet"]] = Field(default_factory=list)
     taxi_commission_percent: int = Field(default=0, ge=0, le=50)  # when no fare rule sets one
+    # --- Click (my.click.uz) -------------------------------------------------------------------
+    # All four come from the Click merchant cabinet and exist only once a merchant contract is
+    # signed, which needs a registered legal entity. Until then "click" in the list above simply
+    # switches itself off with a line in the log (app/taxi/payments.py); nothing pretends to work.
+    # The secret key signs every callback: anybody holding it can forge a "paid" message, so it
+    # belongs in the environment and never in the repository or a log line.
+    click_service_id: str = ""
+    click_merchant_id: str = ""
+    click_merchant_user_id: str = ""
+    click_secret_key: SecretStr = SecretStr("")
+    click_pay_base_url: str = "https://my.click.uz/services/pay"
+    # Where Click returns the passenger afterwards. Landing there is not proof of payment -- it
+    # is the passenger's own browser and anyone can type the address -- so the page reads the
+    # booking from the API. Only Click's complete callback marks a payment paid.
+    click_return_url: str = ""
     # How long a passenger's chosen seats are theirs while they read the fare and the pickup
     # point. The pilot document proposes five minutes; it is a setting because the right number
     # is the one the Sariosiyo drivers find bearable, and they have not run it yet.
@@ -197,6 +212,11 @@ class Settings(BaseSettings):
             problems.append("YOLCI_TELEGRAM_GATEWAY_TOKEN is required for telegram_gateway")
         if "test" in self.taxi_payment_methods:
             problems.append("YOLCI_TAXI_PAYMENT_METHODS must not include the test sandbox")
+        if "click" in self.taxi_payment_methods and not self.click_ready:
+            problems.append(
+                "YOLCI_CLICK_SERVICE_ID, YOLCI_CLICK_MERCHANT_ID, YOLCI_CLICK_MERCHANT_USER_ID "
+                "and YOLCI_CLICK_SECRET_KEY are required to offer Click"
+            )
         if self.telegram_bot_token and (
             not self.telegram_webhook_secret or len(self.telegram_webhook_secret.get_secret_value()) < 32
         ):
@@ -208,6 +228,16 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def click_ready(self) -> bool:
+        """Every Click credential is present. Missing one means the gateway stays off."""
+        return bool(
+            self.click_service_id
+            and self.click_merchant_id
+            and self.click_merchant_user_id
+            and self.click_secret_key.get_secret_value()
+        )
 
     @property
     def secure_cookies(self) -> bool:
