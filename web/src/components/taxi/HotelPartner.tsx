@@ -275,7 +275,7 @@ function StayTable({ stays, onDone }: { stays: HostStay[] | null; onDone?: () =>
             <th scope="col" className="p-2 font-semibold"><Tx k="h.room" /></th>
             <th scope="col" className="p-2 font-semibold"><Tx k="h.stay" /></th>
             <th scope="col" className="p-2 text-right font-semibold"><Tx k="total" /></th>
-            <th scope="col" className="p-2 font-semibold"><T tr={{ en: "Status", uz: "Holati", ru: "Статус" }} /></th>
+            <th scope="col" className="p-2 font-semibold"><T tr={{ en: "Status", uz: "Holati" }} /></th>
             {onDone && <th scope="col" className="p-2 font-semibold"><Tx k="actions" /></th>}
           </tr>
         </thead>
@@ -299,7 +299,7 @@ function StayTable({ stays, onDone }: { stays: HostStay[] | null; onDone?: () =>
                 </span>
                 <span className="text-xs text-muted">
                   <Tx k={s.nights === 1 ? "h.night" : "h.nights"} vars={{ n: s.nights }} /> · {s.guests}{" "}
-                  <T tr={{ en: "guests", uz: "mehmon", ru: "гостей" }} />
+                  <T tr={{ en: "guests", uz: "mehmon" }} />
                 </span>
               </td>
               <td className="whitespace-nowrap p-2 text-right font-semibold">

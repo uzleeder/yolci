@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#E94700" };
  * light or dark. Both go on <html> here rather than in a component, so the page never paints the
  * wrong language or flashes white before an operator's saved dark theme arrives.
  */
-const BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var l=localStorage.getItem("yolci.lang");if(!l){var n=(navigator.languages||[navigator.language||""]).join(",").toLowerCase();l=/(^|,)uz/.test(n)?"uz":/(^|,)ru/.test(n)?"ru":"en"}if(l==="en"||l==="uz"||l==="ru")d.lang=l;var t=localStorage.getItem("yolci.theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme:dark)").matches))d.classList.add("dark")}catch(e){}})()`;
+const BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var l=localStorage.getItem("yolci.lang");if(l==="ru"){l="uz";localStorage.setItem("yolci.lang","uz")}if(!l){var n=(navigator.languages||[navigator.language||""]).join(",").toLowerCase();l=/(^|,)(uz|ru)/.test(n)?"uz":"en"}if(l==="en"||l==="uz")d.lang=l;var t=localStorage.getItem("yolci.theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme:dark)").matches))d.classList.add("dark")}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

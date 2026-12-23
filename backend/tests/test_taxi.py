@@ -684,6 +684,50 @@ def test_admin_analytics_uses_real_numbers_and_marks_missing_ones(taxi):
     assert stats["bookings_total"] == 1 and stats["booking_conversion"] == 1.0
     assert stats["average_booking_value"] == 100_000 and stats["active_drivers_30d"] == 1
     assert stats["daily_bookings"][-1]["count"] == 1 and len(stats["daily_bookings"]) == 14
+    # No fare rule here, so no commission: the platform carries 100 000 and earns nothing on it.
+    assert stats["gross_booked"] == 100_000 and stats["commission_earned"] == 0
+
+
+def test_admin_analytics_separates_what_was_booked_from_what_yolci_earned(taxi):
+    """The two money figures are different money and the dashboard must not conflate them.
+
+    gross_booked is the fares passengers owe drivers; commission_earned is Yölçi's own cut, the
+    only part that is income. A cancelled booking owes nobody anything and counts in neither.
+    """
+    app = taxi()
+    admin = sign_in(app, 1, ADMIN_PHONE)
+    empty = admin.get(f"{API}/admin/analytics").json()
+    assert empty["gross_booked"] == 0 and empty["commission_earned"] == 0
+
+    driver = approved_driver(app, admin)
+    assert post(
+        admin,
+        "/admin/fare-rules",
+        {
+            "origin": "region:Surxondaryo viloyati",
+            "destination": TERMIZ,
+            "seat_min": 30_000,
+            "seat_max": 80_000,
+            "car_min": 100_000,
+            "car_max": 300_000,
+            "commission_percent": 5,
+        },
+    ).status_code == 200
+    trip = post(driver, "/trips", trip_body(seat_price=60_000)).json()
+
+    kept = sign_in(app, 92, "+998901000092")
+    b = post(kept, f"/trips/{trip['id']}/bookings", {"seats": 2}).json()
+    assert (b["price"], b["commission"], b["total"]) == (120_000, 6_000, 126_000)
+    assert post(kept, f"/bookings/{b['id']}/confirm").json()["status"] == "confirmed"
+
+    gone = sign_in(app, 93, "+998901000093")
+    dropped = post(gone, f"/trips/{trip['id']}/bookings", {"seats": 1}).json()
+    post(gone, f"/bookings/{dropped['id']}/cancel")
+
+    stats = admin.get(f"{API}/admin/analytics").json()
+    assert stats["bookings_total"] == 2  # the cancelled one is still a booking
+    assert stats["gross_booked"] == 126_000  # but its 63 000 is in neither figure
+    assert stats["commission_earned"] == 6_000
 
 
 def test_config_lists_categories_and_emergency_numbers(taxi):

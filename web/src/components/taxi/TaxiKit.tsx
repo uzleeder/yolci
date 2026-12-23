@@ -35,7 +35,7 @@ export function Tx({ k, vars }: { k: TxKey; vars?: Record<string, string | numbe
 export function Som({ amount }: { amount: number }) {
   return (
     <span className="whitespace-nowrap tabular-nums">
-      {som(amount)} <T tr={{ en: "soʻm", uz: "soʻm", ru: "сум" }} />
+      {som(amount)} <T tr={{ en: "soʻm", uz: "soʻm" }} />
     </span>
   );
 }

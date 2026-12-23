@@ -155,8 +155,8 @@ function AdminPanel({ access }: { access: MyAccess }) {
     const work = allowed.filter((s) => WORKSPACE.includes(s)).map(row);
     const manage = allowed.filter((s) => !WORKSPACE.includes(s)).map(row);
     return [
-      { title: <T tr={{ en: "Workspace", uz: "Ish maydoni", ru: "Рабочее место" }} />, items: work },
-      { title: <T tr={{ en: "Management", uz: "Boshqaruv", ru: "Управление" }} />, items: manage },
+      { title: <T tr={{ en: "Workspace", uz: "Ish maydoni" }} />, items: work },
+      { title: <T tr={{ en: "Management", uz: "Boshqaruv" }} />, items: manage },
     ].filter((g) => g.items.length > 0);
   }, [allowed]);
   const region = access.scope?.find((x) => x.startsWith("region:"))?.slice(7);
@@ -202,6 +202,8 @@ interface Analytics {
   booking_conversion: number | null;
   active_drivers_30d: number;
   passengers_registered: number | null; // null for staff limited to regions
+  gross_booked: number;
+  commission_earned: number;
 }
 
 function Dashboard({ onOpen, allowed }: { onOpen: (s: Section) => void; allowed: Section[] }) {
@@ -242,6 +244,7 @@ function Dashboard({ onOpen, allowed }: { onOpen: (s: Section) => void; allowed:
           </button>
         ))}
       </div>
+      <Money gross={data.gross_booked} fee={data.commission_earned} />
       <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
         <div className={card}>
           <h2 className="mb-3 font-semibold">
@@ -291,6 +294,51 @@ function Dashboard({ onOpen, allowed }: { onOpen: (s: Section) => void; allowed:
 }
 
 /** Bookings per day as a line with a soft fill (SVG; no chart library). */
+/**
+ * The money, in the two figures it actually comes in.
+ *
+ * They are kept apart and labelled apart because they are not the same money and adding them
+ * together, or showing only the big one, would say this platform earns something it does not.
+ *
+ *   What was booked   what passengers owe drivers for seats Yölçi arranged. Most of it never
+ *                     touches Yölçi -- the pilot is paid in cash, at the car -- so it is the
+ *                     size of what the platform carries, not of what it holds.
+ *   Yölçi's fee       the only part that is income. Every corridor's commission is set to
+ *                     zero for the pilot, so this reads zero, and the line underneath says
+ *                     why rather than leaving somebody to wonder whether it is broken.
+ *
+ * Nothing here is estimated or annualised. Both come from confirmed and completed bookings in
+ * the database (specification, section 19).
+ */
+function Money({ gross, fee }: { gross: number; fee: number }) {
+  return (
+    <div className={`${card} grid gap-4 sm:grid-cols-2`}>
+      <div>
+        <span className="block text-xs text-muted">
+          <Tx k="d.booked" />
+        </span>
+        <span className="block text-2xl font-extrabold tracking-tight">
+          <Som amount={gross} />
+        </span>
+        <span className="mt-1 block text-xs text-muted">
+          <Tx k="d.bookedNote" />
+        </span>
+      </div>
+      <div className="sm:border-l sm:border-line sm:pl-4">
+        <span className="block text-xs text-muted">
+          <Tx k="d.fee" />
+        </span>
+        <span className="block text-2xl font-extrabold tracking-tight text-brand">
+          <Som amount={fee} />
+        </span>
+        <span className="mt-1 block text-xs text-muted">
+          <Tx k={fee === 0 ? "d.feeZero" : "d.feeNote"} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function LineChart({ points, lang }: { points: { date: string; count: number }[]; lang: string }) {
   const w = 640;
   const h = 200;

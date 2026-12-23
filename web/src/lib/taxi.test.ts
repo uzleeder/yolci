@@ -10,7 +10,8 @@ describe("taxi helpers", () => {
     const iso = "2026-12-14T20:30:00Z"; // 01:30 on the 15th in Tashkent
     expect(tashkentTime(iso)).toBe("01:30");
     expect(tashkentDay(iso, "en")).toBe("15.12, Tue");
-    expect(tashkentDay(iso, "ru")).toBe("15.12, вт");
+    expect(tashkentDay(iso, "uz")).toBe("15.12, Seşanba"); // the 2027 letters, as the page shows them
+    expect(tashkentDay(iso, "ru")).toBe("15.12, Tue"); // a language the panel dropped falls back
     expect(tashkentDate(0, new Date(iso))).toBe("2026-12-15");
     expect(tashkentDate(1, new Date(iso))).toBe("2026-12-16");
   });

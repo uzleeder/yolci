@@ -1669,6 +1669,22 @@ class TaxiService:
             else None,
             "active_drivers_30d": int(active_drivers or 0),
             "average_booking_value": round(sum(b.total for b in good) / len(good)) if good else None,
+            # Money, in two figures, because they are two different things and conflating them
+            # would overstate what this platform earns by the whole of it.
+            #
+            # gross_booked is what passengers owe drivers for seats Yölçi arranged. It is not
+            # Yölçi's money and most of it never touches Yölçi: the pilot is paid in cash, at
+            # the car. It is here because it is the size of what the platform is carrying.
+            #
+            # commission_earned is Yölçi's own fee, the only part it may call income. In the
+            # pilot every corridor's commission_percent is zero and so is the fallback, so this
+            # is zero and the screen says zero. A dashboard that filled it in from the gross
+            # would be inventing revenue (specification, section 19).
+            #
+            # Both count confirmed and completed bookings only. A cancelled seat owes nobody
+            # anything, and a pending one has not been agreed yet.
+            "gross_booked": sum(b.total for b in good),
+            "commission_earned": sum(b.commission for b in good),
             # Registration counts are platform-wide facts and are not shown to scoped staff,
             # who have no business seeing how many people signed up outside their area.
             "passengers_registered": int(

@@ -127,7 +127,7 @@ export function AdminShell({
           <Image src="/scene.webp" alt="" fill sizes="236px" className="object-cover opacity-70" />
           <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-line bg-[var(--chrome)] px-2.5 py-1.5 text-xs font-semibold backdrop-blur">
             <Icon name="info" className="h-3.5 w-3.5 text-brand" />
-            <T tr={{ en: "Demo workspace", uz: "Demo ish maydoni", ru: "Демо-пространство" }} />
+            <T tr={{ en: "Demo workspace", uz: "Demo ish maydoni" }} />
           </span>
         </div>
       </aside>

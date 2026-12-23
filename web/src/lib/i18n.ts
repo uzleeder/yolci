@@ -1,14 +1,19 @@
 /**
- * Interface languages: English, Uzbek (Latin) and Russian. <T> renders all three and CSS shows the
- * one matching <html lang> (set before first paint from the saved choice or the browser's).
+ * Interface languages: English and Uzbek (Latin). <T> renders both and CSS shows the one matching
+ * <html lang> (set before first paint from the saved choice or the browser's).
+ *
+ * Russian was here and is deliberately gone: this panel is operated from Sariosiyo, by staff who
+ * work in Uzbek, and a third column of text nobody reads is a third column to keep correct. An
+ * admin whose saved choice was "ru" is moved to Uzbek rather than left on a language the panel no
+ * longer renders -- see app/layout.tsx, where that is done before the first paint.
  */
 
 import { uzOut } from "./uz-alphabet";
 
-export const LANGS = ["en", "uz", "ru"] as const;
+export const LANGS = ["en", "uz"] as const;
 export type Lang = (typeof LANGS)[number];
-export const LANG_LABEL: Record<Lang, string> = { en: "English", uz: "Oʻzbek", ru: "Русский" };
-export const LANG_SHORT: Record<Lang, string> = { en: "EN", uz: "UZ", ru: "RU" };
+export const LANG_LABEL: Record<Lang, string> = { en: "English", uz: "Oʻzbek" };
+export const LANG_SHORT: Record<Lang, string> = { en: "EN", uz: "UZ" };
 export const LANG_KEY = "yolci.lang";
 
 export type Tr = Record<Lang, string>;
@@ -18,11 +23,11 @@ export function inLang(tr: Tr, lang: Lang): string {
   return lang === "uz" ? uzOut(tr.uz) : tr[lang];
 }
 
-const t = (en: string, uz: string, ru: string): Tr => ({ en, uz, ru });
+const t = (en: string, uz: string): Tr => ({ en, uz });
 
 export const I18N = {
-  "nav.language": t("Language", "Til", "Язык"),
-  signOut: t("Sign out", "Chiqish", "Выйти"),
+  "nav.language": t("Language", "Til"),
+  signOut: t("Sign out", "Chiqish"),
 };
 
 export type Key = keyof typeof I18N;

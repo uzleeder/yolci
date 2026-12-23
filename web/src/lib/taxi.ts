@@ -265,10 +265,9 @@ export function tashkentTime(iso: string): string {
 const WEEKDAYS: Record<string, string[]> = {
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   uz: ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"],
-  ru: ["вс", "пн", "вт", "ср", "чт", "пт", "сб"],
 };
 
-/** "15.12, Tue" in Tashkent time (the same day/month order in all three languages). */
+/** "15.12, Tue" in Tashkent time (the same day/month order in both languages). */
 export function tashkentDay(iso: string, lang: string): string {
   const local = new Date(new Date(iso).getTime() + 5 * 3_600_000);
   const dd = String(local.getUTCDate()).padStart(2, "0");

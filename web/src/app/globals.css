@@ -107,8 +107,7 @@ body {
 /* i18n: <T> renders every language; only the one matching <html lang> is shown (lib/i18n.ts). */
 [data-l] { display: none; }
 :root[lang="en"] [data-l="en"],
-:root[lang="uz"] [data-l="uz"],
-:root[lang="ru"] [data-l="ru"] { display: contents; }
+:root[lang="uz"] [data-l="uz"] { display: contents; }
 
 /* The frosted pane every card and table in the admin is drawn on. */
 .pane {
