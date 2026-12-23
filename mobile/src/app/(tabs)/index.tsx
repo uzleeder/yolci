@@ -81,6 +81,16 @@ export default function Home() {
               their contrast wherever the scene happens to be light. */}
           <LinearGradient pointerEvents="none" colors={[color.heroVeil, color.heroVeilSoft, "transparent"]}
             style={{ position: "absolute", top: 0, left: 0, right: 0, height: 150 + insets.top }} />
+          {/* And one at the foot, settling the header into the page.
+              The header's gradient ends warm -- a brown at night, an orange by day -- and the
+              page below it starts near-black or near-white. Butted together that is a hard
+              colour step straight across the screen, and the card covers only the middle, so
+              it showed down both margins as a band cutting through the scene. The wider the
+              window the more of it there is to see, which is why it was plain at 402 and easy
+              to miss at 375. Twenty-eight pixels of the page's own colour, faded in, and the
+              two meet without a line. */}
+          <LinearGradient pointerEvents="none" colors={["transparent", color.pageFrom]}
+            style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 28 }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             <Wordmark size={31} />
             <View style={{ flex: 1 }} />
