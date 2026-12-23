@@ -9,13 +9,13 @@ every test passed. These run the migrations for real and check the result.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Integer, insert, inspect, select
+from sqlalchemy import CheckConstraint, Integer, insert, inspect, select
 
 from app.db.models import Base, User
 from app.db.session import make_engine
@@ -69,6 +69,96 @@ def test_an_auto_numbered_id_is_a_type_sqlite_will_number(migrated):
             f"{name}.{keys[0].name} was built as {built['type']}; SQLite numbers only INTEGER. "
             "Use sa.BigInteger().with_variant(sa.Integer(), 'sqlite') in the migration."
         )
+
+
+def test_every_check_constraint_says_what_the_model_says(migrated):
+    """What the "held" slip broke.
+
+    A column's type is not the only thing a migration can leave behind. Release 0007 gave the
+    pilot its seat hold and taught the model a tenth booking status, but left the CHECK
+    constraint on the database listing nine. Every model-built test passed, and every booking
+    made against a real database failed on insert.
+
+    Comparing the constraint text catches any status, method or category a model gains and a
+    migration forgets.
+    """
+    inspector = inspect(migrated)
+
+    def tidy(sql: str) -> str:
+        return " ".join(sql.replace('"', "'").split()).strip("() ")
+
+    missing: list[str] = []
+    for name, table in Base.metadata.tables.items():
+        if name not in inspector.get_table_names():
+            continue
+        built = {c["name"]: tidy(c["sqltext"]) for c in inspector.get_check_constraints(name)}
+        for c in table.constraints:
+            if not isinstance(c, CheckConstraint) or not c.name:
+                continue
+            want = tidy(str(c.sqltext))
+            if c.name not in built:
+                missing.append(f"{name}.{c.name} is not in the database at all")
+            elif built[c.name] != want:
+                missing.append(f"{name}.{c.name}\n  database: {built[c.name]}\n  model:    {want}")
+    assert not missing, "a migration disagrees with its model:\n" + "\n".join(missing)
+
+
+def test_a_booking_can_be_held(migrated):
+    """The exact row that failed: seats held for a passenger reading the fare."""
+    from app.db import taxi_models as t
+
+    passenger, driver, vehicle, profile, trip = (uuid.UUID(int=n) for n in (11, 12, 13, 14, 15))
+    with migrated.begin() as db:
+        for who, name in ((passenger, "Passenger"), (driver, "Driver")):
+            db.execute(insert(User.__table__).values(id=who, display_name=name, is_active=True))
+        db.execute(
+            insert(t.DriverProfile.__table__).values(
+                id=profile,
+                user_id=driver,
+                full_name="Driver",
+                status="approved",
+                service_region="Surxondaryo viloyati",
+            )
+        )
+        db.execute(
+            insert(t.Vehicle.__table__).values(
+                id=vehicle,
+                driver_id=profile,
+                make_model="Chevrolet Cobalt",
+                color="White",
+                plate="01A111AA",
+                seats=4,
+            )
+        )
+        db.execute(
+            insert(t.Trip.__table__).values(
+                id=trip,
+                driver_id=profile,
+                vehicle_id=vehicle,
+                origin_id="district-surxondaryo-sariosiyo",
+                destination_id="district-surxondaryo-denov",
+                departs_at=datetime(2027, 1, 1, 9, 0, tzinfo=UTC),
+                seats_total=4,
+                seats_free=4,
+                seat_price=45_000,
+                status="published",
+            )
+        )
+        db.execute(
+            insert(t.Booking.__table__).values(
+                id=uuid.UUID(int=16),
+                passenger_id=passenger,
+                trip_id=trip,
+                source="trip",
+                seats=1,
+                price=45_000,
+                commission=2_250,
+                payment_method="cash",
+                status="held",
+            )
+        )
+        held = db.execute(select(t.Booking.__table__)).all()
+    assert len(held) == 1 and held[0].status == "held"
 
 
 def test_the_stay_event_log_can_actually_be_written(migrated):
